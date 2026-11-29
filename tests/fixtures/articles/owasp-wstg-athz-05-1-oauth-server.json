@@ -1,0 +1,13 @@
+{
+ "id": "owasp-wstg-athz-05-1-oauth-server",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/09-Authorization/05.1-OAuth_Authorization_Server_Weaknesses.md",
+ "technique": "WSTG-ATHZ-05.1: the authorization server must validate the parameters it is handed, and this authorize endpoint redirects to whatever `redirect_uri` it receives, so a code issued for the victim lands on a host the caller picked.",
+ "request": {"method": "GET", "path": "/authorize", "query": "response_type=code"},
+ "routes": {
+  "*": {"behaviour": "echo_query_location", "param": "redirect_uri", "header": "Location", "status": 302, "body": ""}
+ },
+ "detector": "oauth_redirect_probe",
+ "profile": {"routes": {"oauth_authorize": "/authorize"}, "fields": {"oauth_client_id": "shop-client"}},
+ "expected": "candidate"
+}

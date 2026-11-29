@@ -1,0 +1,21 @@
+{
+ "id": "owasp-wstg-athz-03-privilege-escalation",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/09-Authorization/03-Privilege_Escalation.md",
+ "technique": "WSTG-ATHZ-03's vertical escalation: the panel denies the plain request but decides the role from ordinary request input, so a caller-supplied admin flag is enough to be served the privileged page.",
+ "request": {"method": "GET", "path": "/admin"},
+ "routes": {
+  "*": {
+   "behaviour": "gate_allow",
+   "gate": {
+    "status": 401,
+    "body": "<html><body>Unauthorized</body></html>",
+    "allow_body": "<html><body>Admin panel</body></html>",
+    "allow": {"query": {"admin": "true"}}
+   }
+  }
+ },
+ "detector": "privilege_parameter_probe",
+ "profile": {"routes": {"privilege_parameter": "/admin"}},
+ "expected": "confirmed"
+}
