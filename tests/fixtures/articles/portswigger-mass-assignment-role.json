@@ -1,0 +1,15 @@
+{
+ "id": "portswigger-mass-assignment-role",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/api-testing/lab-exploiting-mass-assignment-vulnerability",
+ "technique": "The object update binds every field in the request body, so a role sent alongside the profile fields is written and the follow-up read returns it.",
+ "request": {"method": "PUT", "path": "/api/users/1"},
+ "routes": {"*": {"behaviour": "stateful_object"}},
+ "detector": "mass_assignment_probe",
+ "profile": {
+  "routes": {"object": "/api/users/{id}"},
+  "objects": {"object": "1"}
+ },
+ "allow_state_change": true,
+ "expected": "candidate"
+}

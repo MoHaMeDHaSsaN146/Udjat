@@ -76,6 +76,9 @@ FIXTURES = pathlib.Path("tests/fixtures/articles")
 
 VERDICTS = ("confirmed", "candidate", "negative", "inconclusive", "blocked")
 
+# Per-fixture object store, so a PUT followed by a GET sees the written value.
+_STATE: dict = {}
+
 
 
 
@@ -274,6 +277,57 @@ def _handler(fixture: dict):
 
                 return
 
+            if behaviour == "differential_body":
+                # The login branch answers one body for a real account and a
+                # different one for an unknown account; the submitted value is
+                # what decides which branch runs.
+                cfg = spec.get("differential_body") or {}
+                length = int(self.headers.get("Content-Length") or 0)
+                raw = self.rfile.read(length) if length else b""
+                seen = (raw + self.path.encode()).decode("utf-8", "replace")
+                needle = str(cfg.get("needle") or "")
+                chosen = (cfg.get("match_body") if needle and needle in seen
+                          else cfg.get("else_body"))
+                body = str(chosen or "").encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if behaviour == "count_by_operator":
+                # A literal value matches nothing; a bracket operator widens
+                # the set. The count is the whole answer.
+                raw = urllib.parse.unquote(split.query)
+                widened = any(marker in raw for marker in
+                              ("[$ne]", "[$gt]", "[$nin]", "$ne", "*"))
+                rows = 3 if widened else 0
+                body = json.dumps({"total": rows,
+                                   "items": [{"id": i} for i in range(rows)]}).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if behaviour == "stateful_object":
+                # One stored object: a write stores the body, a read returns
+                # it unchanged, so a field that survives is a field written.
+                store = _STATE.setdefault(id(fixture), {})
+                if self.command in ("PUT", "PATCH", "POST"):
+                    length = int(self.headers.get("Content-Length") or 0)
+                    raw = self.rfile.read(length) if length else b"{}"
+                    try:
+                        store[split.path] = json.loads(raw.decode("utf-8") or "{}")
+                    except ValueError:
+                        store[split.path] = {}
+                body = json.dumps(store.get(split.path) or {"id": 1}).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
             if behaviour == "header_echo":
 
                 # The value is written into the header block, so a CRLF splits
@@ -584,6 +638,110 @@ def _handler(fixture: dict):
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
+                return
+
+            if behaviour == "graphql_stub":
+
+                # One endpoint that answers aliases, a batched array and a
+                # misspelled field the way the article's examples do.
+                length = int(self.headers.get("Content-Length") or 0)
+
+                raw = self.rfile.read(length) if length else b"{}"
+
+                try:
+                    node = json.loads(raw.decode("utf-8", "replace"))
+                except ValueError:
+                    node = {}
+
+                if isinstance(node, list):
+                    body = json.dumps([{"data": {"__typename": "Query"}}
+                                       for _ in node]).encode()
+                else:
+                    query = str((node or {}).get("query") or "")
+                    if "udjatNoSuchField" in query:
+                        body = json.dumps({"errors": [{
+                            "message": "Cannot query field 'udjatNoSuchField' "
+                                       "on type 'Query'. Did you mean "
+                                       "'productInformation'?"}]}).encode()
+                    else:
+                        aliases = re.findall(
+                            r"([A-Za-z_][A-Za-z0-9_]*)\s*:\s*__typename", query)
+                        data = ({alias: "Query" for alias in aliases}
+                                or {"__typename": "Query"})
+                        body = json.dumps({"data": data}).encode()
+
+                self.send_response(200)
+
+                self.send_header("Content-Type", "application/json")
+
+                self.send_header("Content-Length", str(len(body)))
+
+                self.end_headers()
+
+                self.wfile.write(body)
+
+                return
+
+            if behaviour == "jwt_none_accept":
+
+                # The route trusts any Bearer token, including the unsigned
+                # one the capability builds from the captured claims.
+                auth = str(self.headers.get("Authorization") or "")
+
+                if "bearer" in auth.lower():
+                    body = json.dumps({"sub": "udjat-user",
+                                       "role": "user"}).encode()
+                    status = 200
+                else:
+                    body = b'{"error":"unauthorized"}'
+                    status = 401
+
+                self.send_response(status)
+
+                self.send_header("Content-Type", "application/json")
+
+                self.send_header("Content-Length", str(len(body)))
+
+                self.end_headers()
+
+                self.wfile.write(body)
+
+                return
+
+            if behaviour == "cache_deception":
+
+                # A private account page is stored under a static-looking
+                # suffix and replayed without the session.
+                cookie = self.headers.get("Cookie")
+
+                account = (b"<html><body><h1>Account</h1>"
+                           b"<p>owner udjat-user, balance 42, invoice 7</p>"
+                           b"</body></html>")
+
+                if split.path == "/account" and not cookie:
+                    self.send_response(302)
+                    self.send_header("Location", "/login")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+
+                body = account
+
+                self.send_response(200)
+
+                self.send_header("Content-Type", "text/html")
+
+                self.send_header("Cache-Control", "public, max-age=60")
+
+                if split.path != "/account" and not cookie:
+                    self.send_header("Age", "42")
+
+                self.send_header("Content-Length", str(len(body)))
+
+                self.end_headers()
+
+                self.wfile.write(body)
+
                 return
 
             if behaviour == "websocket_upgrade":
