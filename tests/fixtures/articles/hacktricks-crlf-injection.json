@@ -1,0 +1,32 @@
+{
+ "id": "hacktricks-crlf-injection",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/crlf-0d-0a.html",
+ "technique": "A parameter is written into a response header without encoding, so an encoded CRLF inside it closes the header line and starts a new one; the same parameter without the CRLF only changes the body.",
+ "request": {
+  "method": "GET",
+  "path": "/search?q=term"
+ },
+ "profile": {
+  "routes": {
+   "crlf": {
+    "path": "/search",
+    "param": "q"
+   }
+  }
+ },
+ "routes": {
+  "/search": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/html"
+   },
+   "behaviour": "crlf_header",
+   "header": "X-Udjat-Crlf",
+   "value": "mark",
+   "body": "<html><body>no results</body></html>"
+  }
+ },
+ "detector": "crlf_reflection_probe",
+ "expected": "candidate"
+}
