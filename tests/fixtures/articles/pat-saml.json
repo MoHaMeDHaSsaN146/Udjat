@@ -1,0 +1,21 @@
+{
+ "id": "pat-saml",
+ "source": "payloadsallthethings",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/SAML%20Injection/README.md",
+ "technique": "The SAML XML resolves the external entity before signature checks.",
+ "request": {
+  "method": "POST",
+  "path": "/api"
+ },
+ "response": {
+  "status": 200,
+  "behaviour": "xxe_echo"
+ },
+ "detector": "xxe_entity_probe",
+ "profile": {
+  "routes": {
+   "xxe": "/api"
+  }
+ },
+ "expected": "candidate"
+}

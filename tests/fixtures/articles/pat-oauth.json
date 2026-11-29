@@ -1,0 +1,26 @@
+{
+ "id": "pat-oauth",
+ "source": "payloadsallthethings",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/OAuth%20Misconfiguration/README.md",
+ "technique": "The authorization request accepts a redirect target that is not registered.",
+ "request": {
+  "method": "GET",
+  "path": "/authorize",
+  "query": "redirect_uri=https://app.example/cb"
+ },
+ "response": {
+  "status": 302,
+  "behaviour": "echo_query_location",
+  "param": "redirect_uri"
+ },
+ "detector": "oauth_redirect_probe",
+ "profile": {
+  "routes": {
+   "oauth_authorize": "/authorize?redirect_uri=https://app.example/cb"
+  },
+  "fields": {
+   "oauth_client_id": "udjat-client"
+  }
+ },
+ "expected": "candidate"
+}

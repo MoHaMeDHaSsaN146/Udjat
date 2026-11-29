@@ -1,0 +1,25 @@
+{
+ "id": "pat-management-interface",
+ "source": "payloadsallthethings",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/Insecure%20Management%20Interface/README.md",
+ "technique": "The management interface answers without authentication.",
+ "request": {
+  "method": "GET",
+  "path": "/server-status"
+ },
+ "response": {
+  "status": 404,
+  "body": "not found"
+ },
+ "routes": {
+  "/server-status": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/html"
+   },
+   "body": "<html><head><title>Apache Server Status for 127.0.0.1</title></head><body><h1>Apache Server Status</h1><p>Server uptime: 3 days 4 hours</p><table><tr><td>GET /admin HTTP/1.1</td></tr></table></body></html>"
+  }
+ },
+ "detector": "debug_surface_probe",
+ "expected": "confirmed"
+}

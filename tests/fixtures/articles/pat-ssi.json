@@ -1,0 +1,26 @@
+{
+ "id": "pat-ssi",
+ "source": "payloadsallthethings",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/Server%20Side%20Include%20Injection/README.md",
+ "technique": "The SSI directive is evaluated by the server instead of being printed.",
+ "request": {
+  "method": "GET",
+  "path": "/preview",
+  "query": "name=udjat"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "ssti_jinja"
+  }
+ },
+ "detector": "ssti_probe",
+ "profile": {
+  "routes": {
+   "ssti": {
+    "path": "/preview",
+    "param": "name"
+   }
+  }
+ },
+ "expected": "candidate"
+}

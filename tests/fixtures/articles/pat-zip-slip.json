@@ -1,0 +1,39 @@
+{
+ "id": "pat-zip-slip",
+ "source": "payloadsallthethings",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/Zip%20Slip/README.md",
+ "technique": "The archive entry name escapes the extraction directory.",
+ "request": {
+  "method": "GET",
+  "path": "/read",
+  "query": "file=../../robots.txt"
+ },
+ "response": {
+  "status": 404,
+  "headers": {
+   "content-type": "text/plain"
+  },
+  "body": "not found"
+ },
+ "routes": {
+  "/robots.txt": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/plain"
+   },
+   "body": "User-agent: *\nDisallow: /admin\n"
+  },
+  "*": {
+   "behaviour": "traversal_read"
+  }
+ },
+ "detector": "traversal_read_probe",
+ "profile": {
+  "settings": {
+   "file_params": [
+    "file"
+   ]
+  }
+ },
+ "expected": "confirmed"
+}
