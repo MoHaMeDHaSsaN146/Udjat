@@ -1,0 +1,36 @@
+{
+ "id": "hacktricks-iis-appsettings-connection-string",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/iis-internet-information-services.html",
+ "technique": "The deployment leaves appsettings.json in the web root; the file's ConnectionStrings entry embeds the database password, one of the IIS-specific files the article lists for content discovery.",
+ "request": {
+  "method": "GET",
+  "path": "/appsettings.json"
+ },
+ "response": {
+  "status": 404,
+  "body": "not found"
+ },
+ "routes": {
+  "/appsettings.json": {
+   "status": 200,
+   "body_json": {
+    "ConnectionStrings": {
+     "Default": "Server=db.internal;User Id=iisapp;Password=udjat-iis-pass;"
+    },
+    "Logging": {
+     "LogLevel": {
+      "Default": "Information"
+     }
+    }
+   }
+  }
+ },
+ "detector": "config_disclosure_probe",
+ "profile": {
+  "routes": {
+   "config": "/appsettings.json"
+  }
+ },
+ "expected": "confirmed"
+}

@@ -151,6 +151,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
                               "text/yaml")
         if path == "/l3/app.properties":
             return self._send(200, b"mail.password=lab-pass\n", "text/plain")
+        if path == "/l3/web.config":
+            return self._send(
+                200,
+                b"<configuration><system.web><machineKey "
+                b"validationKey=\"ABCDEF123456\"/></system.web></configuration>",
+                "text/xml")
         if path == "/h/config.html":
             return self._send(200, b"<html><body>config</body></html>",
                               "text/html")
@@ -509,7 +515,7 @@ CASES = (
         "levels": {
             "L1": {"profile": {"routes": {"config": "/l1/config.json"}}},
             "L2": {"profile": {"routes": {"config": "/l2/settings.yml"}}},
-            "L3": {"profile": {"routes": {"config": "/l3/app.properties"}}},
+            "L3": {"profile": {"routes": {"config": "/l3/web.config"}}},
             "control": {"profile": {"routes": {"config": "/h/config.html"}}},
         },
         "expect": {"L1": "confirmed", "L2": "confirmed",

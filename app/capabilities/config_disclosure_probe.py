@@ -19,7 +19,9 @@ from __future__ import annotations
 
 import json
 import re
+import urllib.parse
 import uuid
+import xml.etree.ElementTree as ET
 
 from app.capabilities.base import Context, Result, text
 
@@ -30,8 +32,12 @@ ANONYMOUS = True
 
 _CREDENTIAL = re.compile(
     r"(pass(word|wd)?|secret|token|api[_-]?key|private[_-]?key|"
-    r"db[_-]?(pass|password)|mail[._-]?pass|auth[_-]?key)", re.I)
+    r"db[_-]?(pass|password)|mail[._-]?pass|auth[_-]?key|"
+    r"(validation|decryption|machine)[_-]?key)", re.I)
 _KEY_VALUE = re.compile(r"^\s*[\"']?([A-Za-z0-9_.-]{2,64})[\"']?\s*[:=]\s*(.+)$")
+# Credentials are often embedded inside a connection string rather than a
+# dedicated key: Server=...;User Id=...;Password=...;
+_EMBEDDED = re.compile(r"(?i)\b(password|pwd|secret|token|api[_-]?key)\s*=\s*[^;\s]+")
 
 
 def _route(ctx: Context) -> str:
@@ -54,6 +60,27 @@ def _walk_json(node, found: list[str], depth: int = 0) -> None:
     elif isinstance(node, list):
         for item in node[:20]:
             _walk_json(item, found, depth + 1)
+    elif isinstance(node, str):
+        match = _EMBEDDED.search(node)
+        if match:
+            found.append("value:" + match.group(1).lower())
+
+
+def _walk_xml(node, found: list[str], depth: int = 0) -> None:
+    if depth > 8 or len(found) >= 50:
+        return
+    tag = str(node.tag).rsplit("}", 1)[-1]
+    if _CREDENTIAL.search(tag) and (node.text or "").strip():
+        found.append(tag)
+    for key, value in node.attrib.items():
+        name = str(key).rsplit("}", 1)[-1]
+        if _CREDENTIAL.search(name) and value:
+            found.append(name)
+        match = _EMBEDDED.search(str(value))
+        if match:
+            found.append("value:" + match.group(1).lower())
+    for child in list(node)[:50]:
+        _walk_xml(child, found, depth + 1)
 
 
 def _credential_keys(body: str) -> tuple[list[str], str]:
@@ -67,6 +94,16 @@ def _credential_keys(body: str) -> tuple[list[str], str]:
             found: list[str] = []
             _walk_json(node, found)
             return found, "json"
+    if stripped.startswith("<") and not stripped.lower().startswith(
+            ("<!doctype html", "<html")):
+        try:
+            root = ET.fromstring(stripped)
+        except ET.ParseError:
+            root = None
+        if root is not None:
+            found: list[str] = []
+            _walk_xml(root, found)
+            return found, "xml"
     found = []
     for line in body.splitlines()[:500]:
         match = _KEY_VALUE.match(line)
@@ -90,6 +127,14 @@ def _structured(body: str) -> bool:
             return True
         except ValueError:
             return False
+    if stripped.startswith("<"):
+        if stripped.lower().startswith(("<!doctype html", "<html")):
+            return False
+        try:
+            ET.fromstring(stripped)
+            return True
+        except ET.ParseError:
+            return False
     return any(_KEY_VALUE.match(line) for line in body.splitlines()[:200])
 
 
@@ -102,7 +147,8 @@ def run(ctx: Context) -> list[Result]:
             "profile.routes.config (a path or {'path': ...}) is required; the "
             "probe never guesses a product's config endpoint")]
     url = ctx.url(route)
-    control_path = route.rstrip("/").rsplit("/", 1)[0] + \
+    route_path = route.split("?", 1)[0]
+    control_path = route_path.rstrip("/").rsplit("/", 1)[0] + \
         f"/udjat-{uuid.uuid4().hex[:10]}"
     control = ctx.get(ctx.url(control_path), headers=ctx.headers)
     response = ctx.get(url, headers=ctx.headers)

@@ -1,0 +1,45 @@
+{
+ "id": "hacktricks-traefik-api-rawdata",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/traefik.html",
+ "technique": "Traefik's API is exposed on the public entrypoint: /api/http/middlewares returns the middleware configuration, including the basic-auth user list, the read-only map the article says exposes internal hosts and auth settings.",
+ "request": {
+  "method": "GET",
+  "path": "/api/http/middlewares"
+ },
+ "response": {
+  "status": 404,
+  "body": "not found"
+ },
+ "routes": {
+  "/api/http/middlewares": {
+   "status": 200,
+   "body_json": [
+    {
+     "name": "admin-auth@file",
+     "type": "basicauth",
+     "status": "enabled",
+     "basicAuth": {
+      "users": [
+       "admin:$apr1$udjat$hash"
+      ]
+     }
+    },
+    {
+     "name": "forward@file",
+     "type": "forwardauth",
+     "forwardAuth": {
+      "address": "http://auth.internal/verify"
+     }
+    }
+   ]
+  }
+ },
+ "detector": "config_disclosure_probe",
+ "profile": {
+  "routes": {
+   "config": "/api/http/middlewares"
+  }
+ },
+ "expected": "candidate"
+}

@@ -816,11 +816,12 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_route(ctx: Context)` | 37 | راجع التنفيذ والـcallers في الملف. |
-| `_walk_json(node, found: list[str], depth: int=0)` | 46 | راجع التنفيذ والـcallers في الملف. |
-| `_credential_keys(body: str)` | 59 | راجع التنفيذ والـcallers في الملف. |
-| `_structured(body: str)` | 85 | راجع التنفيذ والـcallers في الملف. |
-| `run(ctx: Context)` | 96 | راجع التنفيذ والـcallers في الملف. |
+| `_route(ctx: Context)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `_walk_json(node, found: list[str], depth: int=0)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `_walk_xml(node, found: list[str], depth: int=0)` | 69 | راجع التنفيذ والـcallers في الملف. |
+| `_credential_keys(body: str)` | 86 | راجع التنفيذ والـcallers في الملف. |
+| `_structured(body: str)` | 122 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 141 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/cookie_prefix_probe.py
 
@@ -1163,8 +1164,8 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_read_back(resp: dict, name: str, value)` | 23 | راجع التنفيذ والـcallers في الملف. |
-| `run(ctx: Context)` | 31 | راجع التنفيذ والـcallers في الملف. |
+| `_read_back(resp: dict, name: str, value)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 33 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/method_access_bypass_probe.py
 
@@ -8319,16 +8320,18 @@
 | `Handler.log_message(self, *args)` | 15 | راجع التنفيذ والـcallers في الملف. |
 | `Handler._send(self, body: str, ctype: str='application/json')` | 18 | راجع التنفيذ والـcallers في الملف. |
 | `Handler.do_GET(self)` | 26 | راجع التنفيذ والـcallers في الملف. |
-| `ConfigDisclosureTests.setUpClass(cls)` | 49 | راجع التنفيذ والـcallers في الملف. |
-| `ConfigDisclosureTests.tearDownClass(cls)` | 55 | راجع التنفيذ والـcallers في الملف. |
-| `ConfigDisclosureTests._run(self, path)` | 59 | راجع التنفيذ والـcallers في الملف. |
-| `ConfigDisclosureTests.test_json_with_a_password_is_confirmed(self)` | 64 | راجع التنفيذ والـcallers في الملف. |
-| `ConfigDisclosureTests.test_yaml_with_a_password_is_confirmed(self)` | 69 | راجع التنفيذ والـcallers في الملف. |
-| `ConfigDisclosureTests.test_properties_with_a_password_is_confirmed(self)` | 73 | راجع التنفيذ والـcallers في الملف. |
-| `ConfigDisclosureTests.test_public_json_is_only_a_candidate(self)` | 77 | راجع التنفيذ والـcallers في الملف. |
-| `ConfigDisclosureTests.test_html_is_negative(self)` | 80 | راجع التنفيذ والـcallers في الملف. |
-| `ConfigDisclosureTests.test_a_catch_all_is_blocked(self)` | 83 | راجع التنفيذ والـcallers في الملف. |
-| `ConfigDisclosureTests.test_no_route_is_blocked(self)` | 86 | راجع التنفيذ والـcallers في الملف. |
+| `ConfigDisclosureTests.setUpClass(cls)` | 59 | راجع التنفيذ والـcallers في الملف. |
+| `ConfigDisclosureTests.tearDownClass(cls)` | 65 | راجع التنفيذ والـcallers في الملف. |
+| `ConfigDisclosureTests._run(self, path)` | 69 | راجع التنفيذ والـcallers في الملف. |
+| `ConfigDisclosureTests.test_json_with_a_password_is_confirmed(self)` | 74 | راجع التنفيذ والـcallers في الملف. |
+| `ConfigDisclosureTests.test_yaml_with_a_password_is_confirmed(self)` | 79 | راجع التنفيذ والـcallers في الملف. |
+| `ConfigDisclosureTests.test_properties_with_a_password_is_confirmed(self)` | 83 | راجع التنفيذ والـcallers في الملف. |
+| `ConfigDisclosureTests.test_xml_machine_key_is_confirmed(self)` | 87 | راجع التنفيذ والـcallers في الملف. |
+| `ConfigDisclosureTests.test_embedded_connection_string_is_confirmed(self)` | 92 | راجع التنفيذ والـcallers في الملف. |
+| `ConfigDisclosureTests.test_public_json_is_only_a_candidate(self)` | 97 | راجع التنفيذ والـcallers في الملف. |
+| `ConfigDisclosureTests.test_html_is_negative(self)` | 100 | راجع التنفيذ والـcallers في الملف. |
+| `ConfigDisclosureTests.test_a_catch_all_is_blocked(self)` | 103 | راجع التنفيذ والـcallers في الملف. |
+| `ConfigDisclosureTests.test_no_route_is_blocked(self)` | 106 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_config_surface.py
 
@@ -10341,8 +10344,8 @@
 | `MassAssignmentTests.context(self, path='/mass/object/1', allow=False)` | 22 | راجع التنفيذ والـcallers في الملف. |
 | `MassAssignmentTests.test_without_approval_it_is_a_dossier(self)` | 28 | راجع التنفيذ والـcallers في الملف. |
 | `MassAssignmentTests.test_a_persisted_field_is_a_candidate(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `MassAssignmentTests.test_a_twin_that_ignores_the_body_is_negative(self)` | 39 | راجع التنفيذ والـcallers في الملف. |
-| `MassAssignmentTests.test_no_object_is_blocked(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `MassAssignmentTests.test_a_twin_that_ignores_the_body_is_negative(self)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `MassAssignmentTests.test_no_object_is_blocked(self)` | 44 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_match_all_token_index.py
 

@@ -34,6 +34,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if path == "/app.properties":
             return self._send("mail.password=s3cret\nmail.host=smtp\n",
                               "text/plain")
+        if path == "/web.config":
+            return self._send(
+                "<configuration><system.web><machineKey "
+                "validationKey=\"ABCDEF123456\" decryptionKey=\"123456ABCDEF\"/>"
+                "<connectionStrings><add name=\"db\" connectionString=\"Server=db;"
+                "User Id=app;Password=s3cret;\"/></connectionStrings>"
+                "</system.web></configuration>", "text/xml")
+        if path == "/appsettings.json":
+            return self._send(json.dumps({"ConnectionStrings": {
+                "Default": "Server=db;User Id=app;Password=s3cret;"}}))
         if path == "/public.json":
             return self._send(json.dumps({"theme": "dark", "locale": "en"}))
         if path.startswith("/catchall"):
@@ -73,6 +83,16 @@ class ConfigDisclosureTests(unittest.TestCase):
     def test_properties_with_a_password_is_confirmed(self):
         result = self._run("/app.properties")
         self.assertEqual(result.verdict, "confirmed", result.evidence)
+
+    def test_xml_machine_key_is_confirmed(self):
+        result = self._run("/web.config")
+        self.assertEqual(result.verdict, "confirmed", result.evidence)
+        self.assertEqual(result.raw["format"], "xml")
+
+    def test_embedded_connection_string_is_confirmed(self):
+        result = self._run("/appsettings.json")
+        self.assertEqual(result.verdict, "confirmed", result.evidence)
+        self.assertIn("value:password", result.raw["keys"])
 
     def test_public_json_is_only_a_candidate(self):
         self.assertEqual(self._run("/public.json").verdict, "candidate")
