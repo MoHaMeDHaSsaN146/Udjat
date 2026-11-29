@@ -1,0 +1,18 @@
+{
+ "id": "owasp-wstg-info-03-metafiles",
+ "source": "owasp",
+ "url": "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/01-Information_Gathering/03-Review_Webserver_Metafiles_for_Information_Leakage",
+ "technique": "robots.txt is public and names the directories the owner wanted crawlers to skip; WSTG-INFO-03 treats those Disallow entries as a map of admin, backup and internal paths that are not linked from anywhere.",
+ "request": {"method": "GET", "path": "/robots.txt"},
+ "routes": {
+  "*": {"behaviour": "static", "status": 404, "body": "Not Found"},
+  "/robots.txt": {
+   "behaviour": "static",
+   "body": "User-agent: *\nDisallow: /Admin\nDisallow: /backup\nDisallow: /internal\nDisallow: /uploads\n",
+   "headers": {"Content-Type": "text/plain"}
+  }
+ },
+ "detector": "robots_disclosure_probe",
+ "profile": {},
+ "expected": "candidate"
+}
