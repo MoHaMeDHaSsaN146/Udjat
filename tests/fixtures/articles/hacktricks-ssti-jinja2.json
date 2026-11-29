@@ -1,0 +1,26 @@
+{
+ "id": "hacktricks-ssti-jinja2",
+ "source": "hacktricks",
+ "url": "https://book.hacktricks.wiki/en/pentesting-web/ssti-server-side-template-injection/jinja2-ssti.html",
+ "technique": "Jinja2 evaluates the arithmetic expression instead of printing it.",
+ "request": {
+  "method": "GET",
+  "path": "/preview",
+  "query": "name=udjat"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "ssti_jinja"
+  }
+ },
+ "detector": "ssti_probe",
+ "profile": {
+  "routes": {
+   "ssti": {
+    "path": "/preview",
+    "param": "name"
+   }
+  }
+ },
+ "expected": "candidate"
+}

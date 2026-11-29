@@ -1,0 +1,18 @@
+{
+ "id": "hacktricks-jwt",
+ "source": "hacktricks",
+ "url": "https://book.hacktricks.wiki/en/pentesting-web/hacking-jwt-json-web-tokens.html",
+ "technique": "The claims are read without verifying the signature, so an edited payload is accepted.",
+ "request": {
+  "method": "GET",
+  "path": "/",
+  "note": "offline review; no request is sent"
+ },
+ "detector": "jwt_claims_probe",
+ "profile": {
+  "objects": {
+   "token": "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJ1ZGphdC11c2VyIn0."
+  }
+ },
+ "expected": "candidate"
+}
