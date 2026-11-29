@@ -1,0 +1,25 @@
+{
+ "id": "hacktricks-php-dl",
+ "source": "hacktricks",
+ "url": "https://book.hacktricks.wiki/en/network-services-pentesting/pentesting-web/php-tricks-esp/php-useful-functions-disable_functions-open_basedir-bypass/disable_functions-bypass-dl-function.html",
+ "technique": "The dl() path reaches a system call, and the timing marker shows it ran.",
+ "request": {
+  "method": "GET",
+  "path": "/cgi-bin/status",
+  "query": "cmd='"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "shell_error_on_quote"
+  }
+ },
+ "detector": "command_injection_probe",
+ "profile": {
+  "settings": {
+   "command_params": [
+    "cmd"
+   ]
+  }
+ },
+ "expected": "candidate"
+}

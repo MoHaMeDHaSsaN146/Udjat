@@ -1,0 +1,40 @@
+{
+ "id": "hacktricks-php-rce-object",
+ "source": "hacktricks",
+ "url": "https://book.hacktricks.wiki/en/network-services-pentesting/pentesting-web/php-tricks-esp/php-rce-abusing-object-creation-new-usd_get-a-usd_get-b.html",
+ "technique": "The object-creation gadget chain is reachable from a request parameter.",
+ "request": {
+  "method": "GET",
+  "path": "/bin/querybuilder.json",
+  "query": "path=/"
+ },
+ "response": {
+  "status": 404,
+  "body": "not found"
+ },
+ "routes": {
+  "/bin/querybuilder.json": {
+   "status": 200,
+   "body_json": {
+    "results": [
+     {
+      "path": "/content/home",
+      "jcr:primaryType": "cq:Page"
+     },
+     {
+      "path": "/content/admin",
+      "jcr:primaryType": "cq:Page"
+     }
+    ],
+    "total": 2
+   }
+  }
+ },
+ "detector": "config_disclosure_probe",
+ "profile": {
+  "routes": {
+   "config": "/bin/querybuilder.json?path=/"
+  }
+ },
+ "expected": "candidate"
+}
