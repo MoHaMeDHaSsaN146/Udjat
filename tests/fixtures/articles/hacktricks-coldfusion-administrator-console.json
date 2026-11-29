@@ -1,0 +1,25 @@
+{
+ "id": "hacktricks-coldfusion-administrator-console",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/adobe-coldfusion.html",
+ "technique": "The ColdFusion administrator console answers an anonymous caller at its default /CFIDE/administrator/ path with its own login page, the /CFIDE/ fingerprint the article uses before it reaches for RDS or the CKEditor file manager.",
+ "request": {
+  "method": "GET",
+  "path": "/CFIDE/administrator/"
+ },
+ "routes": {
+  "/CFIDE/administrator/": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/html"
+   },
+   "body": "<html><head><title>ColdFusion Administrator</title></head><body><form name=\"loginform\"><input name=\"adminPassword\"></form></body></html>"
+  },
+  "*": {
+   "status": 404,
+   "body": "not found"
+  }
+ },
+ "detector": "debug_surface_probe",
+ "expected": "confirmed"
+}

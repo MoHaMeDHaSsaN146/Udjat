@@ -1,0 +1,26 @@
+{
+ "id": "hacktricks-django-dtl-ssti",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/django.html",
+ "technique": "The view compiles user input as a Django Template Language string, so the article's arithmetic probe comes back evaluated - 49 - because DTL is a different engine from Jinja2 with the same arithmetic oracle.",
+ "request": {
+  "method": "GET",
+  "path": "/preview",
+  "query": "name=udjat"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "ssti_jinja"
+  }
+ },
+ "detector": "ssti_probe",
+ "profile": {
+  "routes": {
+   "ssti": {
+    "path": "/preview",
+    "param": "name"
+   }
+  }
+ },
+ "expected": "candidate"
+}
