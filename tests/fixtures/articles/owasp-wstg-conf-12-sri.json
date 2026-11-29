@@ -1,0 +1,17 @@
+{
+ "id": "owasp-wstg-conf-12-sri",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/06-Configuration_and_Deployment_Management/12-Additional_Browser_Security_Controls.md",
+ "technique": "The SRI half of WSTG-CONF-12: a script tag that pulls from a third-party host with no `integrity` attribute runs whatever that host serves today, so a change on the CDN is a change to this page.",
+ "request": {"method": "GET", "path": "/"},
+ "routes": {
+  "*": {
+   "behaviour": "static",
+   "body": "<html><head><script src=\"https://cdn.example.test/lib.js\"></script><script src=\"/local.js\"></script></head><body>ok</body></html>",
+   "headers": {"Content-Type": "text/html"}
+  }
+ },
+ "detector": "sri_probe",
+ "profile": {"routes": {"sri": "/"}},
+ "expected": "candidate"
+}

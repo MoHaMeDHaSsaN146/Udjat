@@ -1,0 +1,18 @@
+{
+ "id": "owasp-wstg-athn-11-saml",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/08-Authentication/11-SAML_Authentication.md",
+ "technique": "WSTG-ATHN-11 puts signature validation on the service provider; this entity's published metadata declares `WantAssertionsSigned=\"false\"` and a SHA-1 signature method, which is the federation saying an unsigned or re-signed assertion is acceptable.",
+ "request": {"method": "GET", "path": "/saml/metadata"},
+ "routes": {
+  "/saml/metadata": {
+   "status": 200,
+   "headers": {"content-type": "application/samlmetadata+xml"},
+   "body": "<?xml version=\"1.0\"?><EntityDescriptor xmlns=\"urn:oasis:names:tc:SAML:2.0:metadata\" xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\" entityID=\"https://sp.example.test/saml\"><SPSSODescriptor AuthnRequestsSigned=\"false\" WantAssertionsSigned=\"false\" protocolSupportEnumeration=\"urn:oasis:names:tc:SAML:2.0:protocol\"><KeyDescriptor use=\"signing\"><ds:KeyInfo><ds:X509Data><ds:X509Certificate>udjat</ds:X509Certificate></ds:X509Data></ds:KeyInfo></KeyDescriptor><ds:Signature><ds:SignedInfo><ds:SignatureMethod Algorithm=\"http://www.w3.org/2000/09/xmldsig#rsa-sha1\"/></ds:SignedInfo></ds:Signature></SPSSODescriptor></EntityDescriptor>"
+  },
+  "*": {"status": 404, "body": "not found"}
+ },
+ "detector": "saml_metadata_probe",
+ "profile": {"routes": {"saml_metadata": "/saml/metadata"}},
+ "expected": "candidate"
+}

@@ -1,0 +1,23 @@
+{
+ "id": "owasp-wstg-athn-13-oidc",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/08-Authentication/13-OpenID_Connect_Relying_Party.md",
+ "technique": "WSTG-ATHN-13 has the relying party read the provider's discovery document before it creates a session; this document advertises the deprecated `implicit` grant and names every endpoint, which is where the RP validation has to be checked.",
+ "request": {"method": "GET", "path": "/.well-known/openid-configuration"},
+ "routes": {
+  "/.well-known/openid-configuration": {
+   "status": 200,
+   "headers": {"content-type": "application/json"},
+   "body_json": {
+    "issuer": "https://idp.example.test",
+    "authorization_endpoint": "https://idp.example.test/authorize",
+    "token_endpoint": "https://idp.example.test/token",
+    "userinfo_endpoint": "https://idp.example.test/userinfo",
+    "grant_types_supported": ["authorization_code", "implicit", "refresh_token"]
+   }
+  },
+  "*": {"status": 404, "body": "not found"}
+ },
+ "detector": "oidc_discovery_probe",
+ "expected": "candidate"
+}
