@@ -1,0 +1,14 @@
+{
+ "id": "owasp-wstg-info-02-server-fingerprint",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/05-Information_Gathering/02-Fingerprint_Web_Server.md",
+ "technique": "WSTG-INFO-02 fingerprints the server from what it volunteers; this Apache deployment answers with an ETag of the form inode-size-mtime, so the filesystem layout, the file size and the deploy time are readable from one header.",
+ "request": {"method": "GET", "path": "/"},
+ "response": {
+  "status": 200,
+  "headers": {"content-type": "text/html", "server": "Apache/2.4.58 (Debian)", "etag": "\"34212-42536-1700003418\""},
+  "body": "<html><body>Inventory</body></html>"
+ },
+ "detector": "etag_inode_probe",
+ "expected": "candidate"
+}

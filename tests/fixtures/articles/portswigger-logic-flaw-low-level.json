@@ -1,0 +1,15 @@
+{
+ "id": "portswigger-logic-flaw-low-level",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/logic-flaws/examples/lab-logic-flaws-low-level",
+ "technique": "The lab's low-level flaw is an integer overflow in the cart total: a quantity above the signed 32-bit ceiling wraps the total negative instead of being rejected, and only the quote is requested here — checkout stays manual.",
+ "request": {"method": "GET", "path": "/cart/quote", "query": "quantity=2147483648"},
+ "routes": {
+  "*": {"behaviour": "overflow_quote"}
+ },
+ "detector": "numeric_bounds_probe",
+ "profile": {
+  "routes": {"numeric_bounds": {"path": "/cart/quote", "param": "quantity"}}
+ },
+ "expected": "candidate"
+}
