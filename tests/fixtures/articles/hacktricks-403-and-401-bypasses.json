@@ -1,0 +1,37 @@
+{
+ "id": "hacktricks-403-and-401-bypasses",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/403-and-401-bypasses.html",
+ "technique": "The proxy matches /admin exactly and answers 403, but the backend normalises /admin/ and serves the panel, so one trailing slash walks past the rule.",
+ "request": {
+  "method": "GET",
+  "path": "/admin"
+ },
+ "response": {
+  "status": 403,
+  "headers": {
+   "content-type": "text/html"
+  },
+  "body": "forbidden"
+ },
+ "routes": {
+  "/admin": {
+   "status": 403,
+   "body": "forbidden"
+  },
+  "/admin/": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/html"
+   },
+   "body": "<html>panel</html>"
+  }
+ },
+ "detector": "path_normalization_bypass",
+ "profile": {
+  "routes": {
+   "path_bypass": "/admin"
+  }
+ },
+ "expected": "confirmed"
+}

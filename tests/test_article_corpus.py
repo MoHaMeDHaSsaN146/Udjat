@@ -74,12 +74,29 @@ def _handler(fixture: dict):
             spec = _spec_for(fixture, path)
             headers = {str(k): str(v) for k, v in (spec.get("headers") or {}).items()}
             behaviour = str(spec.get("behaviour") or "")
+            if behaviour == "session_gate":
+                # A page that answers only to a session: 200 with the cookie,
+                # 302 to the login form without it.
+                if not self.headers.get("Cookie"):
+                    self.send_response(302)
+                    self.send_header("Location", "/login")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                body = b"<html>welcome</html>"
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
             if behaviour == "dangling_reflect":
                 # The page reflects the parameter inside an unclosed attribute,
-                # exactly the shape the article describes.
-                value = urllib.parse.parse_qs(split.query).get(
-                    str(spec.get("param") or "q"), [""])[0]
-                body = (f"<html><img src='https://victim.example/track?q={value}"
+                # exactly the shape the article describes.  The whole query is
+                # echoed so whichever parameter the caller used is reflected.
+                body = (f"<html><img src='https://victim.example/track?"
+                        f"{urllib.parse.unquote(split.query)}"
+                        f"<img src=https://victim.example/collect>"
                         f"</html>").encode()
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html")

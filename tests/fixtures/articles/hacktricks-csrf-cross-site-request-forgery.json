@@ -1,0 +1,24 @@
+{
+ "id": "hacktricks-csrf-cross-site-request-forgery",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/csrf-cross-site-request-forgery.html",
+ "technique": "The profile form posts without a per-session token and without SameSite, so another site can submit it with the victim's cookie.",
+ "request": {
+  "method": "GET",
+  "path": "/"
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "text/html"
+  },
+  "body": "<html><form method=post action=/profile><input name=email></form></html>"
+ },
+ "detector": "csrf_form_surface_probe",
+ "profile": {
+  "routes": {
+   "csrf": "/"
+  }
+ },
+ "expected": "candidate"
+}

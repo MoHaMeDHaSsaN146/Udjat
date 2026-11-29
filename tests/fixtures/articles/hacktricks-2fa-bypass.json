@@ -1,0 +1,24 @@
+{
+ "id": "hacktricks-2fa-bypass",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/2fa-bypass.html",
+ "technique": "The post-login dashboard answers before the OTP step, so requesting it directly skips the second factor.",
+ "request": {
+  "method": "GET",
+  "path": "/dashboard"
+ },
+ "response": {
+  "status": 200,
+  "behaviour": "session_gate"
+ },
+ "detector": "mfa_step_skip_probe",
+ "profile": {
+  "routes": {
+   "post_mfa": "/dashboard"
+  }
+ },
+ "expected": "candidate",
+ "headers": {
+  "Cookie": "session=pre-otp"
+ }
+}

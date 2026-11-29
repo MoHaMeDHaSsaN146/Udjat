@@ -1,0 +1,25 @@
+{
+ "id": "hacktricks-content-security-policy-csp-bypass",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/content-security-policy-csp-bypass.html",
+ "technique": "The policy allows 'unsafe-inline' in script-src, so an injected inline script runs and the header stops nothing.",
+ "request": {
+  "method": "GET",
+  "path": "/"
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "text/html",
+   "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'"
+  },
+  "body": "<html>ok</html>"
+ },
+ "detector": "csp_weakness_probe",
+ "profile": {
+  "routes": {
+   "csp": "/"
+  }
+ },
+ "expected": "candidate"
+}

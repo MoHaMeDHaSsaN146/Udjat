@@ -1,0 +1,22 @@
+{
+ "id": "hacktricks-dangling-markup",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/dangling-markup-html-scriptless-injection.html",
+ "technique": "The page reflects the parameter inside an unclosed attribute, so the attacker's text continues into a URL the browser will fetch.",
+ "request": {
+  "method": "GET",
+  "path": "/?q=x"
+ },
+ "response": {
+  "status": 200,
+  "behaviour": "dangling_reflect",
+  "param": "q"
+ },
+ "detector": "dangling_markup_probe",
+ "profile": {
+  "routes": {
+   "dangling": "/?q=x"
+  }
+ },
+ "expected": "confirmed"
+}
