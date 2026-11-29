@@ -1,0 +1,16 @@
+{
+ "id": "owasp-wstg-clnt-18-service-workers",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/15-Client-side/18-Service_Workers.md",
+ "technique": "WSTG-CLNT-18: the worker that controls the page's whole scope builds itself from a script on another origin, so whoever serves that host decides what runs on every navigation the worker intercepts.",
+ "request": {"method": "GET", "path": "/sw.js"},
+ "routes": {
+  "/sw.js": {
+   "status": 200,
+   "headers": {"content-type": "application/javascript"},
+   "body": "self.addEventListener(\"fetch\", (event) => {\n  event.respondWith(fetch(event.request));\n});\nimportScripts(\"https://cdn.partner.example/sw_extra.js\");\n"
+  }
+ },
+ "detector": "service_worker_import_probe",
+ "expected": "candidate"
+}

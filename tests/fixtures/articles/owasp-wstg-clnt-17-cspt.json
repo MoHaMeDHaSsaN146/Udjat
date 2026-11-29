@@ -1,0 +1,15 @@
+{
+ "id": "owasp-wstg-clnt-17-cspt",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/15-Client-side/17-Client-side_Path_Traversal.md",
+ "technique": "WSTG-CLNT-17: the page glues attacker-controlled input from the fragment onto the front end's own request prefix, so `../` makes the browser issue an authenticated same-origin request to an endpoint the application never meant to call.",
+ "request": {"method": "GET", "path": "/"},
+ "response": {
+  "status": 200,
+  "headers": {"content-type": "text/html"},
+  "body": "<html><body><div id=\"note\"></div><script>\nconst url = \"/api/notes/\" + location.hash.slice(1);\nfetch(url).then((r) => r.text());\n</script></body></html>"
+ },
+ "detector": "client_side_path_traversal_probe",
+ "profile": {"routes": {"cspt": "/"}},
+ "expected": "candidate"
+}

@@ -1,7 +1,7 @@
 {
  "id": "owasp-wstg-athn-06-browser-cache",
  "source": "owasp",
- "url": "https://github.com/OWASP/wstg/blob/master/document/4-Web_Application_Security_Testing/04-Authentication/06-Browser_Cache_Weaknesses.md",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/08-Authentication/05-Browser_Cache_Weaknesses.md",
  "technique": "WSTG-ATHN-06: the authenticated account page carries no `Cache-Control` at all, so a shared proxy or the browser's back button may hand the rendered account data to the next person at the same URL.",
  "request": {"method": "GET", "path": "/account"},
  "routes": {

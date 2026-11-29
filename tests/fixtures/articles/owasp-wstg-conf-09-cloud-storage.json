@@ -1,0 +1,17 @@
+{
+ "id": "owasp-wstg-conf-09-cloud-storage",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/06-Configuration_and_Deployment_Management/09-Cloud_Storage.md",
+ "technique": "WSTG-CONF-09: the bucket behind the application's uploads answers an anonymous ListBucket request, returning every key instead of an access error, so object names no longer have to be guessed.",
+ "request": {"method": "GET", "path": "/storage/"},
+ "routes": {
+  "/storage/": {
+   "status": 200,
+   "headers": {"content-type": "application/xml"},
+   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ListBucketResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Name>inventory-uploads</Name><KeyCount>2</KeyCount><Contents><Key>exports/2026-11/customers.csv</Key><Size>91234</Size></Contents><Contents><Key>exports/2026-11/invoices.zip</Key><Size>8811223</Size></Contents></ListBucketResult>"
+  }
+ },
+ "detector": "bucket_listing_probe",
+ "profile": {"routes": {"bucket": "/storage/"}},
+ "expected": "confirmed"
+}

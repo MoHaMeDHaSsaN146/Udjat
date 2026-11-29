@@ -1,7 +1,7 @@
 {
  "id": "owasp-wstg-sess-03-fixation",
  "source": "owasp",
- "url": "https://github.com/OWASP/wstg/blob/master/document/4-Web_Application_Security_Testing/06-Session_Management/03-Session_Fixation.md",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/10-Session_Management/03-Session_Fixation.md",
  "technique": "WSTG-SESS-03: the login form hands out `sid=8f3a2c91` before authentication and the successful POST returns the same identifier, so a value an attacker planted in the victim's browser becomes the authenticated session.",
  "request": {"method": "GET", "path": "/login"},
  "routes": {

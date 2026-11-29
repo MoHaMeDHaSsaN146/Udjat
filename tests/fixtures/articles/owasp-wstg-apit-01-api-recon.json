@@ -1,0 +1,24 @@
+{
+ "id": "owasp-wstg-apit-01-api-recon",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/16-API_Testing/01-API_Reconnaissance.md",
+ "technique": "WSTG-APIT-01: reconnaissance of the API's own published surface — the spec the team ships for its clients answers anonymous callers, naming routes and methods the browsing UI never links to.",
+ "request": {"method": "GET", "path": "/api/openapi.json"},
+ "routes": {
+  "/": {"status": 404, "body": "Not Found"},
+  "/api/openapi.json": {
+   "status": 200,
+   "body_json": {
+    "openapi": "3.0.1",
+    "info": {"title": "inventory api", "version": "2.4"},
+    "paths": {
+     "/api/items": {"get": {}},
+     "/api/items/{id}": {"get": {}, "delete": {}},
+     "/api/admin/reindex": {"post": {}}
+    }
+   }
+  }
+ },
+ "detector": "api_schema_exposure_probe",
+ "expected": "confirmed"
+}

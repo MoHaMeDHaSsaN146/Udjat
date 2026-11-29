@@ -1,0 +1,21 @@
+{
+ "id": "owasp-wstg-clnt-20-sse",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/15-Client-side/20-Server-Sent_Events.md",
+ "technique": "WSTG-CLNT-20: the page subscribes with `new EventSource(...)` to a stream that authenticates by cookie alone, so a request carrying no session reads the same notification events.",
+ "request": {"method": "GET", "path": "/"},
+ "routes": {
+  "/": {
+   "status": 200,
+   "headers": {"content-type": "text/html"},
+   "body": "<html><body><script>const es = new EventSource(\"/events\");</script></body></html>"
+  },
+  "/events": {
+   "status": 200,
+   "headers": {"content-type": "text/event-stream", "cache-control": "no-cache"},
+   "body": "data: {\"order\":\"A-1042\",\"state\":\"paid\"}\n\ndata: {\"order\":\"A-1043\",\"state\":\"shipped\"}\n\n"
+  }
+ },
+ "detector": "sse_stream_probe",
+ "expected": "candidate"
+}
