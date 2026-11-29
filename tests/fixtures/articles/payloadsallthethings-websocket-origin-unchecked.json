@@ -1,0 +1,22 @@
+{
+ "id": "payloadsallthethings-websocket-origin-unchecked",
+ "source": "payloadsallthethings",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/Web%20Sockets/README.md",
+ "technique": "The endpoint completes the WebSocket handshake for a foreign Origin as readily as for its own, so the Origin decision the article tests for cross-site WebSocket hijacking is not made at all.",
+ "request": {
+  "method": "GET",
+  "path": "/socket"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "websocket_upgrade"
+  }
+ },
+ "detector": "websocket_origin_probe",
+ "profile": {
+  "routes": {
+   "websocket": "/socket"
+  }
+ },
+ "expected": "confirmed"
+}

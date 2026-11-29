@@ -1230,6 +1230,12 @@ def _handler(fixture: dict):
 
                              .get(id_param) or [""])[0]
 
+                    if not asked:
+
+                        # A path-identified object: the last segment is the id.
+
+                        asked = split.path.rstrip("/").rsplit("/", 1)[-1]
+
                     if str(asked) != str(wanted):
 
                         body = b'{"error":"not found"}'

@@ -1,0 +1,38 @@
+{
+ "id": "hacktricks-idor-peer-object-replay",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/idor.html",
+ "technique": "Keeping the same low-privilege session and changing only the identifier returns another account's object, with its own owner field still naming the other account - the article's IDOR replay where the absence of an authorization error is the signal.",
+ "request": {
+  "method": "GET",
+  "path": "/api/items/1"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "peer_session",
+   "object_id": 1,
+   "id_param": "id",
+   "owner_body": "{\"id\":1,\"owner\":\"alice\",\"email\":\"alice@example.test\",\"phone\":\"+100\"}"
+  }
+ },
+ "detector": "bola_object_read",
+ "profile": {
+  "routes": {
+   "bola_object": "/api/items/{id}"
+  },
+  "objects": {
+   "vehicle": 1
+  },
+  "values": {
+   "owner_subject": "alice",
+   "peer_subject": "bob"
+  }
+ },
+ "headers": {
+  "Cookie": "session=owner"
+ },
+ "peer_headers": {
+  "Cookie": "session=peer"
+ },
+ "expected": "confirmed"
+}
