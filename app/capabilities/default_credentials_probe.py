@@ -40,9 +40,17 @@ def _declared_pairs(ctx: Context) -> list[tuple[str, str]]:
 
 
 def _accepted(resp: dict) -> bool:
+    cookie = str((resp.get("headers") or {}).get("set-cookie") or "")
+    # A framework that logs in by redirecting answers 302 + Set-Cookie and sends
+    # the browser to the dashboard; the cookie is the acceptance signal and the
+    # Location says the flow moved on rather than back to the form.
+    status = int(resp.get("status") or 0)
+    if status in (301, 302, 303, 307) and cookie:
+        location = str((resp.get("headers") or {}).get("location") or "")
+        if not re.search(r"(login|signin|sign-in|auth|error|failed)", location, re.I):
+            return True
     if not ok(resp):
         return False
-    cookie = str((resp.get("headers") or {}).get("set-cookie") or "")
     node = payload(resp)
     token = False
     if isinstance(node, dict):

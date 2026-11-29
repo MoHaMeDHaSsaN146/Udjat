@@ -1,0 +1,32 @@
+{
+ "id": "hacktricks-login-bypass",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/login-bypass.html",
+ "technique": "The login form accepts the default administrative pair and answers with a session cookie, so the deployment never changed its seed credentials (run only against the declared test account).",
+ "request": {
+  "method": "POST",
+  "path": "/login"
+ },
+ "response": {
+  "status": 302,
+  "headers": {
+   "content-type": "text/html",
+   "set-cookie": "session=abc123; Path=/",
+   "location": "/dashboard"
+  },
+  "body": ""
+ },
+ "detector": "default_credentials_probe",
+ "profile": {
+  "routes": {
+   "login": "/login"
+  },
+  "settings": {
+   "default_credentials": [
+    "admin:admin"
+   ]
+  }
+ },
+ "expected": "candidate",
+ "allow_state_change": true
+}

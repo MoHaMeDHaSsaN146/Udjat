@@ -55,3 +55,56 @@ class DefaultCredentialsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RedirectingLoginTests(unittest.TestCase):
+    """A framework that logs in by redirecting: 302 + Set-Cookie is acceptance."""
+
+    @classmethod
+    def setUpClass(cls):
+        import http.server
+        import threading
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def do_POST(self):  # noqa: N802 - http.server contract
+                self.send_response(302)
+                self.send_header("Location", "/dashboard")
+                self.send_header("Set-Cookie", "session=abc; Path=/")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+        cls.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls.base = f"http://127.0.0.1:{cls.server.server_port}"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def test_a_redirect_with_a_cookie_is_accepted(self):
+        import urllib.error
+
+        class _NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, req, fp, code, msg, headers, newurl):
+                return None
+
+            def http_error_302(self, req, fp, code, msg, headers):
+                return fp
+
+        opener = urllib.request.build_opener(_NoRedirect).open
+        profile = {"routes": {"login": "/login"},
+                   "settings": {"default_credentials": ["admin:admin"]}}
+        ctx = Context(self.base, profile=profile, allow_state_change=True,
+                      opener=opener)
+        result = module.run(ctx)[0]
+        self.assertEqual(result.verdict, "candidate", result.evidence)
+
+    def test_a_redirect_back_to_the_form_is_not_accepted(self):
+        accepted = module._accepted({"status": 302,
+                                     "headers": {"set-cookie": "s=1",
+                                                 "location": "/login?error=1"}})
+        self.assertFalse(accepted)

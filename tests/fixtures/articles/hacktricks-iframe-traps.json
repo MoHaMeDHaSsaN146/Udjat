@@ -1,0 +1,24 @@
+{
+ "id": "hacktricks-iframe-traps",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/iframe-traps.html",
+ "technique": "The page is served without X-Frame-Options or frame-ancestors, so an attacker page can keep it framed and trap the user's clicks.",
+ "request": {
+  "method": "GET",
+  "path": "/"
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "text/html"
+  },
+  "body": "<html><body>account</body></html>"
+ },
+ "detector": "frame_protection_probe",
+ "profile": {
+  "routes": {
+   "frame": "/"
+  }
+ },
+ "expected": "candidate"
+}
