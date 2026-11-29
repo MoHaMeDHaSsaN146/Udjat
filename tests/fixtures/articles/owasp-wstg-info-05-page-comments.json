@@ -1,0 +1,17 @@
+{
+ "id": "owasp-wstg-info-05-page-comments",
+ "source": "owasp",
+ "url": "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/01-Information_Gathering/05-Review_Web_Page_Content_for_Information_Leakage",
+ "technique": "Comments left in the served HTML describe internals the page never shows. WSTG-INFO-05's own example is a query and a database administrator password in an HTML comment, so a page read is enough to see the note before any request is crafted.",
+ "request": {"method": "GET", "path": "/"},
+ "routes": {
+  "/": {
+   "behaviour": "static",
+   "body": "<html><body><div class=\"table2\"><div class=\"col1\">1</div><div class=\"col2\">Mary</div></div><!-- Use the DB administrator password for testing: internal-only --></body></html>",
+   "headers": {"Content-Type": "text/html"}
+  }
+ },
+ "detector": "comment_disclosure_probe",
+ "profile": {},
+ "expected": "candidate"
+}

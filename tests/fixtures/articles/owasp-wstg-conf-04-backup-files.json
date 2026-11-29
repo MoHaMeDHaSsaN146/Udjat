@@ -1,0 +1,18 @@
+{
+ "id": "owasp-wstg-conf-04-backup-files",
+ "source": "owasp",
+ "url": "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management/04-Review_Old_Backup_and_Unreferenced_Files_for_Sensitive_Information",
+ "technique": "Deployments leave renamed copies and dumps beside the live code (`.bak`, `.old`, `.sql`), and a server that does not execute the leftover extension hands out the source or its data. WSTG-CONF-04's own list names database dumps, so a dump preamble in the body is the evidence.",
+ "request": {"method": "GET", "path": "/db.sql"},
+ "routes": {
+  "*": {"behaviour": "static", "status": 404, "body": "Not Found"},
+  "/db.sql": {
+   "behaviour": "static",
+   "body": "-- MySQL dump 10.13\nCREATE TABLE users (id int, username varchar(64), password varchar(255));",
+   "headers": {"Content-Type": "text/plain"}
+  }
+ },
+ "detector": "backup_file_probe",
+ "profile": {},
+ "expected": "confirmed"
+}

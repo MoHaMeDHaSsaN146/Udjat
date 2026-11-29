@@ -1,0 +1,17 @@
+{
+ "id": "owasp-wstg-conf-06-http-methods",
+ "source": "owasp",
+ "url": "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management/06-HTTP_Methods",
+ "technique": "OPTIONS makes the server list the methods a resource supports. WSTG-CONF-06 treats a PUT/DELETE advertisement on an ordinary page as a write surface; the methods are recorded, never exercised.",
+ "request": {"method": "OPTIONS", "path": "/"},
+ "routes": {
+  "*": {
+   "behaviour": "static",
+   "body": "ok",
+   "headers": {"Allow": "GET, HEAD, OPTIONS, PUT, DELETE"}
+  }
+ },
+ "detector": "http_methods_surface_probe",
+ "profile": {},
+ "expected": "candidate"
+}
