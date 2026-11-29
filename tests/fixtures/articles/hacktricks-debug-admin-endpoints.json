@@ -1,0 +1,27 @@
+{
+ "id": "hacktricks-debug-admin-endpoints",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/debug-and-admin-endpoints.html",
+ "technique": "A Spring Boot app ships the actuator endpoints to the public listener, so /actuator/env answers with its property sources and active profiles instead of a 404.",
+ "request": {
+  "method": "GET",
+  "path": "/actuator/env"
+ },
+ "routes": {
+  "*": {
+   "status": 404,
+   "body": "<html><body>Not Found</body></html>"
+  },
+  "/actuator/env": {
+   "status": 200,
+   "body_json": {
+    "activeProfiles": ["prod"],
+    "propertySources": [
+     {"name": "systemEnvironment", "properties": {"JAVA_HOME": {"value": "/usr/lib/jvm"}}}
+    ]
+   }
+  }
+ },
+ "detector": "debug_surface_probe",
+ "expected": "confirmed"
+}
