@@ -7452,3 +7452,28 @@ OK (skipped=4)`. The first attempt at `8444ac4` was red on two curriculum tests
 (`CURRICULUM_INDEX is stale`, `test_cards_cover_every_shipped_playbook`) because
 the three new playbooks were never enrolled: `update_docs.py` does not rebuild
 that index, `scripts/build_curriculum_index.py` does. Rebuilt and re-pinned.
+
+## 2026-11-29 — agent-2: Phase-4 cycle 1 corpus (HackTricks)
+
+45 code units over 42 HackTricks article URLs, all type 3 (article fixture
+replayed on a local stub) except eight type-4 rows whose read-only precursor is
+a shell/DB error and whose card stays dossier-only. Commits `1cbe840`,
+`a621a96`, `1d202aa`, `1d03ce9`, `02dedf2`, `c4e9410`, `dc012df`; ledger
+`Agent Talk/11-29-2026/cycle-1-ledger-agent2.md`, closure
+`cycle-1-closure-agent2.md`.
+
+`tests/test_article_corpus.py` gained general stub behaviours only — NFKC
+folding, SSI evaluation, ESI consumption, shell/Cypher/ORM/DBMS error texts, a
+countable NoSQL result set, SSRF callback, traceback, writable object, GraphQL
+aliases/batching/suggestions, alg=none acceptance, cache deception, PHP filter
+source. Each models a request/response shape the article shows; none was shaped
+to a fixture's expected verdict.
+
+Verification on Kali: `corpus_report.py` → 139 fixtures, 139 passed;
+`test_article_corpus` → 2 tests OK; `update_docs.py --check` → current;
+`detector_levels.py` → 44 levels reached. No full suite (agent-1's single gate).
+
+Limitation recorded, not hidden: cycle 1 is 42 articles against the 100 floor.
+The remaining HackTricks pages are product-specific exploit chains, payload
+catalogues or browser-execution articles; closing the gap needs new generic
+detectors (reflection/config/product-console), recorded as PD-C1 in the closure.
