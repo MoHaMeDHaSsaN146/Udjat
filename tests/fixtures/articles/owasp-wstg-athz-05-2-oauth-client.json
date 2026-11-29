@@ -1,0 +1,17 @@
+{
+ "id": "owasp-wstg-athz-05-2-oauth-client",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/09-Authorization/05.2-OAuth_Client_Weaknesses.md",
+ "technique": "WSTG-ATHZ-05.2: the client publishes its authorization request in the page with no `state` parameter, so the callback it accepts is not tied to the request that started the flow and an attacker-started flow can be bound to the victim's browser.",
+ "request": {"method": "GET", "path": "/login"},
+ "routes": {
+  "/": {
+   "behaviour": "static",
+   "body": "<html><body><a href=\"/authorization?client_id=client-7f3c&redirect_uri=https%3A%2F%2Fapp.example%2Fcallback&response_type=code&scope=openid%20profile%20email\">Sign in with the provider</a></body></html>",
+   "headers": {"Content-Type": "text/html"}
+  }
+ },
+ "detector": "oauth_state_probe",
+ "profile": {},
+ "expected": "candidate"
+}

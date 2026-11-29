@@ -1,0 +1,32 @@
+{
+ "id": "owasp-wstg-apit-05-api-auth",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/16-API_Testing/05-Testing_API_Authentication_Mechanisms.md",
+ "technique": "WSTG-APIT-05: the API authenticates with a bearer JWT and never checks the signature — a token rebuilt with `alg=none` and the same claims is answered exactly like the signed one, so the token is a claim, not a credential.",
+ "request": {
+  "method": "GET",
+  "path": "/api/me",
+  "headers": {
+   "Authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1ZGphdC11c2VyIiwiZXhwIjo0MTAyNDQ0ODAwfQ.c2ln"
+  }
+ },
+ "routes": {
+  "*": {
+   "behaviour": "jwt_none_accept"
+  }
+ },
+ "detector": "jwt_alg_none",
+ "profile": {
+  "objects": {
+   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1ZGphdC11c2VyIiwiZXhwIjo0MTAyNDQ0ODAwfQ.c2ln"
+  },
+  "routes": {
+   "jwt_check": "/api/me"
+  }
+ },
+ "headers": {
+  "Authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1ZGphdC11c2VyIiwiZXhwIjo0MTAyNDQ0ODAwfQ.c2ln"
+ },
+ "allow_critical": true,
+ "expected": "confirmed"
+}

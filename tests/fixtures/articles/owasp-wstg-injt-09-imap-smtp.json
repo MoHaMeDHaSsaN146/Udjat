@@ -1,0 +1,11 @@
+{
+ "id": "owasp-wstg-injt-09-imap-smtp",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/11-Injection/09-IMAP_SMTP_Injection.md",
+ "technique": "WSTG-INJT-09: the contact form hands the caller's address to the mail server as a header value without encoding, so an encoded newline appends a header the form never offered and the preview shows it.",
+ "request": {"method": "POST", "path": "/contact", "query": "email=test@example.tld"},
+ "response": {"status": 200, "behaviour": "echo_param"},
+ "detector": "email_header_injection_probe",
+ "profile": {"settings": {"email_params": ["email"]}},
+ "expected": "candidate"
+}
