@@ -1,7 +1,7 @@
 {
  "id": "portswigger-graphql-alias-amplification",
  "source": "portswigger",
- "url": "https://portswigger.net/web-security/graphql/lab-graphql-bypass-rate-limiting-with-aliases",
+ "url": "https://portswigger.net/web-security/graphql/lab-graphql-brute-force-protection-bypass",
  "technique": "The lab bypasses a per-request rate limit by asking the same field under several aliases in one operation; the probe confirms the endpoint evaluates three aliases and the response grows with them, so resolver work scales per request.",
  "request": {"method": "POST", "path": "/graphql"},
  "routes": {
