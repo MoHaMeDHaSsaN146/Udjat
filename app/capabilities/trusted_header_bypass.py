@@ -32,6 +32,9 @@ def _headers(path: str) -> list[tuple[str, dict]]:
         ("rewrite-url", {"X-Rewrite-URL": path}),
         ("forwarded-host", {"X-Forwarded-Host": "127.0.0.1"}),
         ("forwarded-prefix", {"X-Forwarded-Prefix": path}),
+        # HackTricks "Special HTTP headers": X-Originating-IP is read by some
+        # stacks as "this came from the loopback/internal client".
+        ("originating-ip", {"X-Originating-IP": "127.0.0.1"}),
     ]
 
 

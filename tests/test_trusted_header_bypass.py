@@ -38,6 +38,13 @@ class TrustedHeaderTests(unittest.TestCase):
     def test_rewrite_url_is_confirmed(self):
         self.assertEqual(self.verdict("/internal/reports").verdict, "confirmed")
 
+    def test_originating_ip_is_offered(self):
+        # HackTricks "Special HTTP headers" lists X-Originating-IP among the
+        # headers a stack can read as "this request came from loopback".
+        offered = dict(module._headers("/admin"))
+        self.assertEqual(offered["originating-ip"],
+                         {"X-Originating-IP": "127.0.0.1"})
+
     def test_hardened_twin_stays_negative(self):
         self.assertEqual(self.verdict("/admin/hardened").verdict, "negative")
 

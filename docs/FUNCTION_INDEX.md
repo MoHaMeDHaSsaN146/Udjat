@@ -1620,8 +1620,8 @@
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `_headers(path: str)` | 28 | راجع التنفيذ والـcallers في الملف. |
-| `_routes(ctx: Context)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `run(ctx: Context)` | 59 | راجع التنفيذ والـcallers في الملف. |
+| `_routes(ctx: Context)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 62 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/unauth_object_read.py
 
@@ -16144,9 +16144,10 @@
 | `TrustedHeaderTests.test_forwarded_for_is_confirmed(self)` | 32 | راجع التنفيذ والـcallers في الملف. |
 | `TrustedHeaderTests.test_original_url_is_confirmed(self)` | 35 | راجع التنفيذ والـcallers في الملف. |
 | `TrustedHeaderTests.test_rewrite_url_is_confirmed(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
-| `TrustedHeaderTests.test_hardened_twin_stays_negative(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
-| `TrustedHeaderTests.test_any_header_route_is_only_a_candidate(self)` | 44 | راجع التنفيذ والـcallers في الملف. |
-| `TrustedHeaderTests.test_public_route_is_blocked(self)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `TrustedHeaderTests.test_originating_ip_is_offered(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `TrustedHeaderTests.test_hardened_twin_stays_negative(self)` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `TrustedHeaderTests.test_any_header_route_is_only_a_candidate(self)` | 51 | راجع التنفيذ والـcallers في الملف. |
+| `TrustedHeaderTests.test_public_route_is_blocked(self)` | 55 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_unauth_access.py
 
