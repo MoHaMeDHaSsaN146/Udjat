@@ -928,9 +928,9 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_declared_pairs(ctx: Context)` | 26 | راجع التنفيذ والـcallers في الملف. |
-| `_accepted(resp: dict)` | 43 | راجع التنفيذ والـcallers في الملف. |
-| `run(ctx: Context)` | 66 | راجع التنفيذ والـcallers في الملف. |
+| `_declared_pairs(ctx: Context)` | 27 | راجع التنفيذ والـcallers في الملف. |
+| `_accepted(resp: dict)` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `run(ctx: Context)` | 67 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/capabilities/directory_listing_probe.py
 
@@ -7097,8 +7097,8 @@
 | `_handler(fixture: dict)` | 162 | راجع التنفيذ والـcallers في الملف. |
 | `_handler.Handler.log_message(self, *args)` | 169 | راجع التنفيذ والـcallers في الملف. |
 | `_handler.Handler._serve(self)` | 175 | راجع التنفيذ والـcallers في الملف. |
-| `ArticleCorpusTests.test_every_fixture_is_well_formed(self)` | 1443 | راجع التنفيذ والـcallers في الملف. |
-| `ArticleCorpusTests.test_every_fixture_reaches_its_verdict(self)` | 1461 | راجع التنفيذ والـcallers في الملف. |
+| `ArticleCorpusTests.test_every_fixture_is_well_formed(self)` | 1476 | راجع التنفيذ والـcallers في الملف. |
+| `ArticleCorpusTests.test_every_fixture_reaches_its_verdict(self)` | 1494 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_auth_crawl_har.py
 
@@ -8895,17 +8895,20 @@
 | `DefaultCredentialsTests.test_without_approval_it_is_a_dossier_and_sends_nothing(self)` | 29 | راجع التنفيذ والـcallers في الملف. |
 | `DefaultCredentialsTests.test_with_approval_a_declared_pair_is_reported(self)` | 36 | راجع التنفيذ والـcallers في الملف. |
 | `DefaultCredentialsTests.test_a_hardened_login_is_negative(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
-| `DefaultCredentialsTests.test_basic_auth_pair_is_reported(self)` | 47 | راجع التنفيذ والـcallers في الملف. |
-| `DefaultCredentialsTests.test_basic_auth_rejects_unknown_pairs(self)` | 52 | راجع التنفيذ والـcallers في الملف. |
-| `DefaultCredentialsTests.test_no_declared_pairs_is_blocked(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
-| `RedirectingLoginTests.setUpClass(cls)` | 75 | راجع التنفيذ والـcallers في الملف. |
-| `RedirectingLoginTests.setUpClass.Handler.log_message(self, *args)` | 80 | راجع التنفيذ والـcallers في الملف. |
-| `RedirectingLoginTests.setUpClass.Handler.do_POST(self)` | 83 | راجع التنفيذ والـcallers في الملف. |
-| `RedirectingLoginTests.tearDownClass(cls)` | 95 | راجع التنفيذ والـcallers في الملف. |
-| `RedirectingLoginTests.test_a_redirect_with_a_cookie_is_accepted(self)` | 99 | راجع التنفيذ والـcallers في الملف. |
-| `RedirectingLoginTests.test_a_redirect_with_a_cookie_is_accepted._NoRedirect.redirect_request(self, req, fp, code, msg, headers, newurl)` | 103 | راجع التنفيذ والـcallers في الملف. |
-| `RedirectingLoginTests.test_a_redirect_with_a_cookie_is_accepted._NoRedirect.http_error_302(self, req, fp, code, msg, headers)` | 106 | راجع التنفيذ والـcallers في الملف. |
-| `RedirectingLoginTests.test_a_redirect_back_to_the_form_is_not_accepted(self)` | 117 | راجع التنفيذ والـcallers في الملف. |
+| `DefaultCredentialsTests.test_form_encoded_pair_is_reported(self)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `DefaultCredentialsTests.test_form_encoded_pair_is_reported.Handler.log_message(self, *args)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `DefaultCredentialsTests.test_form_encoded_pair_is_reported.Handler.do_POST(self)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `DefaultCredentialsTests.test_basic_auth_pair_is_reported(self)` | 87 | راجع التنفيذ والـcallers في الملف. |
+| `DefaultCredentialsTests.test_basic_auth_rejects_unknown_pairs(self)` | 92 | راجع التنفيذ والـcallers في الملف. |
+| `DefaultCredentialsTests.test_no_declared_pairs_is_blocked(self)` | 98 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectingLoginTests.setUpClass(cls)` | 115 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectingLoginTests.setUpClass.Handler.log_message(self, *args)` | 120 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectingLoginTests.setUpClass.Handler.do_POST(self)` | 123 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectingLoginTests.tearDownClass(cls)` | 135 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectingLoginTests.test_a_redirect_with_a_cookie_is_accepted(self)` | 139 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectingLoginTests.test_a_redirect_with_a_cookie_is_accepted._NoRedirect.redirect_request(self, req, fp, code, msg, headers, newurl)` | 143 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectingLoginTests.test_a_redirect_with_a_cookie_is_accepted._NoRedirect.http_error_302(self, req, fp, code, msg, headers)` | 146 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectingLoginTests.test_a_redirect_back_to_the_form_is_not_accepted(self)` | 157 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_desync.py
 

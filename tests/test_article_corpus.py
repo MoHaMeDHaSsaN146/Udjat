@@ -1088,6 +1088,39 @@ def _handler(fixture: dict):
                 self.wfile.write(body)
                 return
 
+            if behaviour in ("zabbix_login", "grafana_login"):
+
+                # A vendor login: the documented default pair is accepted and
+                # a session cookie is set; every other pair re-renders the form.
+                length = int(self.headers.get("Content-Length") or 0)
+                raw = self.rfile.read(length) if length else b""
+                if behaviour == "zabbix_login":
+                    values = urllib.parse.parse_qs(
+                        raw.decode("utf-8", "replace"))
+                    accepted = (values.get("name") == ["Admin"]
+                                and values.get("password") == ["zabbix"])
+                else:
+                    try:
+                        node = json.loads(raw.decode("utf-8", "replace"))
+                    except ValueError:
+                        node = {}
+                    accepted = (str((node or {}).get("user")) == "admin"
+                                and str((node or {}).get("password")) == "admin")
+                if accepted:
+                    body = b"<html><body>dashboard</body></html>"
+                    status = 200
+                else:
+                    body = b"<html><body>login</body></html>"
+                    status = 200
+                self.send_response(status)
+                self.send_header("Content-Type", "text/html")
+                if accepted:
+                    self.send_header("Set-Cookie", "session=udjat; Path=/")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+
             if behaviour == "websocket_upgrade":
 
                 # A handshake the server completes for any Origin.

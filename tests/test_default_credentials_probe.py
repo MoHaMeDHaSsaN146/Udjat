@@ -44,6 +44,46 @@ class DefaultCredentialsTests(unittest.TestCase):
         self.assertEqual(result.verdict, "negative", result.evidence)
         self.assertEqual(result.raw["attempts"], 2)
 
+    def test_form_encoded_pair_is_reported(self):
+        import http.server
+        import threading
+        import urllib.parse
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def do_POST(self):  # noqa: N802
+                length = int(self.headers.get("Content-Length") or 0)
+                body = self.rfile.read(length).decode()
+                values = urllib.parse.parse_qs(body)
+                if values.get("name") == ["Admin"] and \
+                        values.get("password") == ["zabbix"]:
+                    self.send_response(200)
+                    self.send_header("Set-Cookie", "zbx_session=abc; Path=/")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                else:
+                    self.send_response(200)
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            base = f"http://127.0.0.1:{server.server_port}"
+            profile = {"routes": {"login": "/index.php"},
+                       "settings": {"default_credentials": ["Admin:zabbix"],
+                                    "default_credentials_format": "form"},
+                       "fields": {"username": "name", "password": "password"}}
+            ctx = Context(base, profile=profile, allow_state_change=True,
+                          opener=urllib.request.urlopen)
+            result = module.run(ctx)[0]
+            self.assertEqual(result.verdict, "candidate", result.evidence)
+        finally:
+            server.shutdown()
+            server.server_close()
+
     def test_basic_auth_pair_is_reported(self):
         result = module.run(self.context(path="/basic/manager", allow=True))[0]
         self.assertEqual(result.verdict, "candidate", result.evidence)

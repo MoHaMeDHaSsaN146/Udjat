@@ -1,0 +1,49 @@
+{
+ "id": "hacktricks-nextjs-source-map",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/nextjs.html",
+ "technique": "The Next.js build ships its source map next to the client chunk: main.js ends with sourceMappingURL=main.js.map and the map answers with the original sources, the article's bundling-secrets exposure.",
+ "request": {
+  "method": "GET",
+  "path": "/"
+ },
+ "response": {
+  "status": 404,
+  "body": "not found"
+ },
+ "routes": {
+  "/": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/html"
+   },
+   "body": "<html><body><div id=\"__next\"></div><script src=\"/_next/static/chunks/main.js\"></script></body></html>"
+  },
+  "/_next/static/chunks/main.js": {
+   "status": 200,
+   "headers": {
+    "content-type": "application/javascript"
+   },
+   "body": "self.webpackChunk=[];console.log(\"next\");\n//# sourceMappingURL=main.js.map"
+  },
+  "/_next/static/chunks/main.js.map": {
+   "status": 200,
+   "body_json": {
+    "version": 3,
+    "file": "main.js",
+    "sources": [
+     "app/page.tsx",
+     "app/admin/page.tsx"
+    ],
+    "mappings": ""
+   }
+  }
+ },
+ "detector": "source_map_probe",
+ "profile": {
+  "routes": {
+   "source_map": "/"
+  }
+ },
+ "expected": "candidate"
+}

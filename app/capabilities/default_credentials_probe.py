@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import base64
 import re
+import urllib.parse
 
 from app.capabilities.base import (Context, ReadyRequest, Result, dossier, ok,
                                    payload, text)
@@ -132,9 +133,18 @@ def run(ctx: Context) -> list[Result]:
                                          "attempts": len(pairs)})]
 
     attempted: list[str] = []
+    form = str(ctx.setting("default_credentials_format") or "json").lower() == "form"
     for user, password in pairs:
-        response = ctx.send("POST", url, json_body={user_field: user,
-                                                    pass_field: password})
+        if form:
+            body = urllib.parse.urlencode({user_field: user,
+                                           pass_field: password}).encode()
+            response = ctx.send(
+                "POST", url, body=body,
+                headers={**ctx.headers,
+                         "Content-Type": "application/x-www-form-urlencoded"})
+        else:
+            response = ctx.send("POST", url, json_body={user_field: user,
+                                                        pass_field: password})
         attempted.append(f"{user}:{response.get('status')}")
         if _accepted(response):
             return [Result(
