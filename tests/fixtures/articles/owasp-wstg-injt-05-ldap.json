@@ -1,0 +1,13 @@
+{
+ "id": "owasp-wstg-injt-05-ldap",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/11-Injection/05-LDAP_Injection.md",
+ "technique": "The search filter is built by concatenating the caller's value into `(cn=<value>)`, so a stray parenthesis ends the filter early and the directory answers with its own filter error instead of a result page.",
+ "request": {"method": "GET", "path": "/ldapsearch?user=John"},
+ "routes": {
+  "*": {"behaviour": "error_on_filter"}
+ },
+ "detector": "ldap_injection_probe",
+ "profile": {"routes": {"ldap": "/ldapsearch?user=John"}},
+ "expected": "candidate"
+}

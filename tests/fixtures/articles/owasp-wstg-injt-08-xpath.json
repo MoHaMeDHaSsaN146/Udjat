@@ -1,0 +1,13 @@
+{
+ "id": "owasp-wstg-injt-08-xpath",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/11-Injection/08-XPath_Injection.md",
+ "technique": "The login query is an XPath expression built from the username, so a single quote breaks the predicate and the parser names the failure; a literal value keeps the query valid.",
+ "request": {"method": "GET", "path": "/login?user=gandalf"},
+ "routes": {
+  "*": {"behaviour": "error_on_quote"}
+ },
+ "detector": "xpath_error_probe",
+ "profile": {"routes": {"xpath": "/login?user=gandalf"}},
+ "expected": "candidate"
+}

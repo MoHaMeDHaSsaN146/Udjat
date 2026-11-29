@@ -1,0 +1,16 @@
+{
+ "id": "owasp-wstg-errh-01-error-output",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/12-Error_Handling/01-Improper_Error_Handling.md",
+ "technique": "WSTG-ERRH-01 triggers errors by sending a type the parser cannot accept; a framework that returns its raw traceback instead of a generic message discloses file paths, framework frames and versions.",
+ "request": {"method": "GET", "path": "/product", "query": "id=example"},
+ "routes": {
+  "*": {"behaviour": "verbose_error_on_non_numeric", "param": "id"}
+ },
+ "detector": "verbose_error_probe",
+ "profile": {
+  "routes": {"verbose_error": "/product"},
+  "fields": {"param": "id"}
+ },
+ "expected": "confirmed"
+}

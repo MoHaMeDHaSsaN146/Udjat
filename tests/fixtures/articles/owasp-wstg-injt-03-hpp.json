@@ -1,0 +1,13 @@
+{
+ "id": "owasp-wstg-injt-03-hpp",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/11-Injection/03-HTTP_Parameter_Pollution.md",
+ "technique": "The same parameter sent twice is handled differently by each stack: WSTG-INJT-03's own ASP.NET example concatenates both values, so a filter that inspects one occurrence and a handler that uses the joined value can disagree.",
+ "request": {"method": "GET", "path": "/search?q=kittens"},
+ "routes": {
+  "*": {"behaviour": "echo_param"}
+ },
+ "detector": "parameter_pollution_probe",
+ "profile": {"routes": {"parameter_pollution": {"path": "/search", "param": "q"}}},
+ "expected": "candidate"
+}
