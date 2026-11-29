@@ -1,0 +1,17 @@
+{
+ "id": "owasp-wstg-clnt-12-xssi",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/15-Client-side/12-Cross_Site_Script_Inclusion.md",
+ "technique": "WSTG-CLNT-12 relies on `<script>` not being subject to the same-origin policy: a bare JSON object served without an anti-hijacking prefix parses as a JavaScript program, so a page on another site includes it and reads the values it assigns.",
+ "request": {"method": "GET", "path": "/api/me.json"},
+ "routes": {
+  "/api/me.json": {
+   "status": 200,
+   "headers": {"content-type": "application/json"},
+   "body_json": {"email": "victim@example.test", "api_key": "sk-live-0000"}
+  }
+ },
+ "detector": "xssi_probe",
+ "profile": {"routes": {"xssi": "/api/me.json"}},
+ "expected": "candidate"
+}

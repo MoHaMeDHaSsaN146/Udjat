@@ -1,0 +1,16 @@
+{
+ "id": "owasp-wstg-clnt-16-xs-leaks",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/15-Client-side/16-Cross_Site_Leaks.md",
+ "technique": "WSTG-CLNT-16's second example: a resource URL answers 200 for an id that exists and 404 for one that does not, so a cross-site page learns the answer from the status alone, one guess per request.",
+ "request": {"method": "GET", "path": "/profile/123"},
+ "routes": {
+  "*": {"behaviour": "numeric_profile"}
+ },
+ "detector": "object_existence_oracle_probe",
+ "profile": {
+  "routes": {"object": "/profile/{id}"},
+  "objects": {"object": "123"}
+ },
+ "expected": "candidate"
+}

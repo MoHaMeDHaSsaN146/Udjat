@@ -1,0 +1,17 @@
+{
+ "id": "owasp-wstg-clnt-13-tabnabbing",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/15-Client-side/13-Reverse_Tabnabbing.md",
+ "technique": "WSTG-CLNT-13: a link that opens a cross-origin page without `rel=noopener` hands it `window.opener`, so the destination rewrites the tab the visitor came from; `window.open()` without the noopener feature has the same effect.",
+ "request": {"method": "GET", "path": "/"},
+ "routes": {
+  "*": {
+   "behaviour": "static",
+   "body": "<html><body><a href=\"https://partner.example/\" target=\"_blank\">partner</a><script>window.open('https://partner.example/','_blank')</script></body></html>",
+   "headers": {"Content-Type": "text/html"}
+  }
+ },
+ "detector": "tabnabbing_probe",
+ "profile": {},
+ "expected": "confirmed"
+}
