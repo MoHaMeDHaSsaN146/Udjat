@@ -1,0 +1,27 @@
+{
+ "id": "hacktricks-django-host-header",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/django.html",
+ "technique": "The password-reset page builds the link it prints from the request host, so a caller-supplied X-Forwarded-Host lands inside the reset URL; the baseline answer prints the site's own host.",
+ "request": {
+  "method": "GET",
+  "path": "/accounts/password_reset/"
+ },
+ "profile": {
+  "routes": {
+   "host_header": "/accounts/password_reset/"
+  }
+ },
+ "routes": {
+  "/accounts/password_reset/": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/html"
+   },
+   "body_from_header": "X-Forwarded-Host",
+   "fallback_body": "<html><body><form action=\"/accounts/password_reset/\" method=\"post\"></form></body></html>"
+  }
+ },
+ "detector": "host_header_probe",
+ "expected": "candidate"
+}
