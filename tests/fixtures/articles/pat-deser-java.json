@@ -1,0 +1,25 @@
+{
+ "source": "payloadsallthethings",
+ "request": {
+  "method": "GET",
+  "path": "/api"
+ },
+ "detector": "serialized_blob_probe",
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "text/html",
+   "set-cookie": "state=AAEAAAD/////AQAAAAAAAAAMAgAAAFRTeXN0ZW0uV2luZG93cy5Gb3Jtcw; Path=/"
+  },
+  "body": "<html>ok</html>"
+ },
+ "profile": {
+  "routes": {
+   "deser": "/api"
+  }
+ },
+ "expected": "candidate",
+ "id": "pat-deser-java",
+ "url": "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/Insecure%20Deserialization/Java.md",
+ "technique": "The Java serialised stream is rebuilt from the request."
+}
