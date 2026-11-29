@@ -1,24 +1,25 @@
 {
- "id": "hacktricks-jsf-viewstate",
  "source": "hacktricks",
- "url": "https://hacktricks.wiki/en/pentesting-web/deserialization/java-jsf-viewstate-.faces-deserialization.html",
- "technique": "A JSF page keeps its component tree in javax.faces.ViewState; the value is a base64 Java serialized stream (rO0A...), so the response hands back an object graph the server will deserialize on the next postback.",
  "request": {
   "method": "GET",
-  "path": "/login.xhtml"
+  "path": "/api"
  },
+ "detector": "serialized_blob_probe",
  "response": {
   "status": 200,
   "headers": {
-   "content-type": "text/html"
+   "content-type": "text/html",
+   "set-cookie": "state=AAEAAAD/////AQAAAAAAAAAMAgAAAFRTeXN0ZW0uV2luZG93cy5Gb3Jtcw; Path=/"
   },
-  "body": "<html><body><form method=\"post\"><input type=\"hidden\" name=\"javax.faces.ViewState\" value=\"rO0ABXNyABFqYXZhLnV0aWwuSGFzaE1hcAAAAAAAAAABAwAAeHBkAA==\" /></form></body></html>"
+  "body": "<html>ok</html>"
  },
- "detector": "serialized_blob_probe",
  "profile": {
   "routes": {
-   "deser": "/login.xhtml"
+   "deser": "/api"
   }
  },
- "expected": "candidate"
+ "expected": "candidate",
+ "id": "hacktricks-jsf-viewstate",
+ "url": "https://book.hacktricks.wiki/en/pentesting-web/deserialization/java-jsf-viewstate-.faces-deserialization.html",
+ "technique": "The JSF ViewState blob is deserialised from the request."
 }
