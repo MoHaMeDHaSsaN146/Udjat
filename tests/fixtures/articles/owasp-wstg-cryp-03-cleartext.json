@@ -1,0 +1,40 @@
+{
+ "id": "owasp-wstg-cryp-03-cleartext",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/13-Weak_Cryptography/03-Sensitive_Information_Sent_via_Unencrypted_Channels.md",
+ "technique": "WSTG-CRYP-03: the sensitive value is served in clear body content rather than over the protected channel.",
+ "request": {
+  "method": "GET",
+  "path": "/bin/querybuilder.json",
+  "query": "path=/"
+ },
+ "response": {
+  "status": 404,
+  "body": "not found"
+ },
+ "routes": {
+  "/bin/querybuilder.json": {
+   "status": 200,
+   "body_json": {
+    "results": [
+     {
+      "path": "/content/home",
+      "jcr:primaryType": "cq:Page"
+     },
+     {
+      "path": "/content/admin",
+      "jcr:primaryType": "cq:Page"
+     }
+    ],
+    "total": 2
+   }
+  }
+ },
+ "detector": "config_disclosure_probe",
+ "profile": {
+  "routes": {
+   "config": "/bin/querybuilder.json?path=/"
+  }
+ },
+ "expected": "candidate"
+}
