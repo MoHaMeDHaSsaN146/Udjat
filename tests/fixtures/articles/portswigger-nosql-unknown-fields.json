@@ -1,0 +1,26 @@
+{
+ "id": "portswigger-nosql-unknown-fields",
+ "source": "hacktricks",
+ "url": "https://portswigger.net/web-security/nosql-injection/lab-nosql-injection-extract-unknown-fields",
+ "technique": "The same operator widening is used to probe fields the UI never names; the count is the whole answer.",
+ "request": {
+  "method": "GET",
+  "path": "/search",
+  "query": "q[$ne]=udjat"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "nosql_count"
+  }
+ },
+ "detector": "nosql_operator_probe",
+ "profile": {
+  "routes": {
+   "nosql": {
+    "path": "/search",
+    "param": "q"
+   }
+  }
+ },
+ "expected": "candidate"
+}

@@ -1,0 +1,26 @@
+{
+ "id": "portswigger-nosql-auth-bypass",
+ "source": "hacktricks",
+ "url": "https://portswigger.net/web-security/nosql-injection/lab-nosql-injection-bypass-authentication",
+ "technique": "The login reads the submitted value as a document, so a bracket operator matches the account without its password; the count differs from the literal string.",
+ "request": {
+  "method": "GET",
+  "path": "/search",
+  "query": "q[$ne]=udjat"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "nosql_count"
+  }
+ },
+ "detector": "nosql_operator_probe",
+ "profile": {
+  "routes": {
+   "nosql": {
+    "path": "/search",
+    "param": "q"
+   }
+  }
+ },
+ "expected": "candidate"
+}
