@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-host-header-reset-poisoning",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/host-header",
+ "technique": "The forgot-password page builds the reset link from the request's forwarded host, so a caller-supplied host lands inside the link the mail carries.",
+ "request": {"method": "GET", "path": "/forgot-password"},
+ "profile": {"routes": {"host_header": "/forgot-password"}},
+ "routes": {"/forgot-password": {"status": 200, "headers": {"content-type": "text/html"}, "body_from_header": "X-Forwarded-Host", "fallback_body": "<html><body><form action='/forgot-password' method='post'></form></body></html>"}},
+ "detector": "host_header_probe",
+ "expected": "candidate"
+}

@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-info-disclosure-backup",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/information-disclosure",
+ "technique": "A backup archive of the source tree is left inside a web-served directory; the response starts with a ZIP local-file header, so a 200 is a real archive and not the site soft-404 page.",
+ "request": {"method": "GET", "path": "/backup.zip"},
+ "response": {"status": 404, "body": "not found"},
+ "routes": {"/backup.zip": {"status": 200, "headers": {"content-type": "application/zip"}, "body": "PK\u0003\u0004udjat-portswigger-backup"}},
+ "detector": "backup_file_probe",
+ "expected": "confirmed"
+}

@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-cors-reflected-origin",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/cors",
+ "technique": "The server reads Origin from the request and writes it into Access-Control-Allow-Origin with Allow-Credentials true, so any site the victim visits can read the authenticated response.",
+ "request": {"method": "GET", "path": "/api/me"},
+ "response": {"status": 200, "behaviour": "echo_origin", "allow_credentials": true, "body_json": {"email": "victim@example.test", "role": "user"}},
+ "detector": "cors_misconfig_probe",
+ "profile": {"routes": {"cors": "/api/me"}},
+ "expected": "confirmed"
+}

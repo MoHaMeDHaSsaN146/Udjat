@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-xxe-file-retrieval",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/xxe",
+ "technique": "The stock-check endpoint parses the posted XML with external entities enabled, so a DOCTYPE that defines an entity from a file path puts that file's contents into the response.",
+ "request": {"method": "POST", "path": "/product/stock"},
+ "response": {"status": 200, "behaviour": "xxe_echo"},
+ "detector": "xxe_entity_probe",
+ "profile": {"routes": {"xxe": "/product/stock"}},
+ "expected": "candidate"
+}

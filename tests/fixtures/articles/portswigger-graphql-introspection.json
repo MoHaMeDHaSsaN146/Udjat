@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-graphql-introspection",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/graphql",
+ "technique": "Introspection is left on in production, so a single __schema query returns the whole type system to an anonymous caller.",
+ "request": {"method": "POST", "path": "/graphql"},
+ "response": {"status": 200, "body_json": {"data": {"__schema": {"queryType": {"name": "Query"}, "types": [{"name": "User"}, {"name": "Product"}]}}}},
+ "detector": "graphql_introspection_probe",
+ "profile": {"routes": {"graphql": "/graphql"}},
+ "expected": "confirmed"
+}

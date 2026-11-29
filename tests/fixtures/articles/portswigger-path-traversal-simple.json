@@ -1,0 +1,15 @@
+{
+ "id": "portswigger-path-traversal-simple",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/file-path-traversal/lab-simple",
+ "technique": "The image route appends the caller's filename to its image directory with no normalisation, so parent segments climb out of the directory and a file at the site root is returned instead.",
+ "request": {"method": "GET", "path": "/loadImage", "query": "file=218.png"},
+ "response": {"status": 404, "headers": {"content-type": "text/plain"}, "body": "not found"},
+ "routes": {
+  "/robots.txt": {"status": 200, "headers": {"content-type": "text/plain"}, "body": "User-agent: *\nDisallow: /admin\n"},
+  "*": {"behaviour": "traversal_read"}
+ },
+ "detector": "traversal_read_probe",
+ "profile": {"settings": {"file_params": ["file"]}},
+ "expected": "confirmed"
+}

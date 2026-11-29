@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-xxe-xml-entities",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/xxe/xml-entities",
+ "technique": "The parser expands a custom entity declared in the caller's DTD and prints its value, so a DTD the application never wrote is what decides the value in the response.",
+ "request": {"method": "POST", "path": "/xml/parse"},
+ "response": {"status": 200, "behaviour": "xxe_echo"},
+ "detector": "xxe_entity_probe",
+ "profile": {"routes": {"xxe": "/xml/parse"}},
+ "expected": "candidate"
+}

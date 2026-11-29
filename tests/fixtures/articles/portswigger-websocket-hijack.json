@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-websocket-hijack",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/websockets",
+ "technique": "The handshake is completed without checking Origin, and the socket authorises by cookie, so a page on another site opens it with the visitor's session and reads the messages.",
+ "request": {"method": "GET", "path": "/chat", "headers": {"Upgrade": "websocket", "Connection": "Upgrade", "Sec-WebSocket-Key": "dGhlIHNhbXBsZSBub25jZQ==", "Sec-WebSocket-Version": "13"}},
+ "profile": {"routes": {"websocket": "/chat"}},
+ "routes": {"/chat": {"status": 101, "headers": {"upgrade": "websocket", "connection": "Upgrade", "sec-websocket-accept": "auto"}, "body": ""}},
+ "detector": "websocket_origin_probe",
+ "expected": "confirmed"
+}

@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-clickjacking-frameable",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/clickjacking",
+ "technique": "The page answers with no X-Frame-Options and no frame-ancestors directive, so another site frames it and overlays a decoy on the action it wants the visitor to take.",
+ "request": {"method": "GET", "path": "/"},
+ "response": {"status": 200, "headers": {"content-type": "text/html"}, "body": "<html><body><form action=/account/delete><button>Delete account</button></form></body></html>"},
+ "detector": "frame_protection_probe",
+ "profile": {"routes": {"frame": "/"}},
+ "expected": "candidate"
+}

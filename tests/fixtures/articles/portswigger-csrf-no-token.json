@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-csrf-no-token",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/csrf",
+ "technique": "The change-email form posts with no per-session token, so a page on another site submits it with the victim's cookie and the address changes.",
+ "request": {"method": "GET", "path": "/my-account"},
+ "response": {"status": 200, "headers": {"content-type": "text/html"}, "body": "<html><form method=post action=/my-account/change-email><input name=email></form></html>"},
+ "detector": "csrf_form_surface_probe",
+ "profile": {"routes": {"csrf": "/my-account"}},
+ "expected": "candidate"
+}
