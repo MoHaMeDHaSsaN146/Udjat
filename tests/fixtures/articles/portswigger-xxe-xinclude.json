@@ -1,0 +1,11 @@
+{
+ "id": "portswigger-xxe-xinclude",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/xxe/lab-xinclude-attack",
+ "technique": "The endpoint accepts XML and resolves an XInclude element, so a file path named inside the document is read and its contents come back even though no DOCTYPE entity is allowed.",
+ "request": {"method": "POST", "path": "/product/stock"},
+ "response": {"status": 200, "behaviour": "xxe_echo"},
+ "detector": "xxe_entity_probe",
+ "profile": {"routes": {"xxe": "/product/stock"}},
+ "expected": "candidate"
+}
