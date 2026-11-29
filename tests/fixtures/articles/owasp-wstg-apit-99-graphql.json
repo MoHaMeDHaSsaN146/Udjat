@@ -1,0 +1,26 @@
+{
+ "id": "owasp-wstg-apit-99-graphql",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/16-API_Testing/99-GraphQL.md",
+ "technique": "WSTG-APIT-99: introspection is left enabled in production, so one `__schema` query returns the whole type system — every query, mutation and field — to a caller with no session.",
+ "request": {"method": "POST", "path": "/graphql"},
+ "routes": {
+  "/graphql": {
+   "status": 200,
+   "headers": {"content-type": "application/json"},
+   "body_json": {
+    "data": {
+     "__schema": {
+      "queryType": {"name": "Query"},
+      "mutationType": {"name": "Mutation"},
+      "types": [{"name": "Query"}, {"name": "Mutation"}, {"name": "User"}, {"name": "Order"}, {"name": "Payment"}]
+     }
+    }
+   }
+  },
+  "*": {"status": 404, "body": "Not Found"}
+ },
+ "detector": "graphql_introspection_probe",
+ "profile": {"routes": {"graphql": "/graphql"}},
+ "expected": "confirmed"
+}

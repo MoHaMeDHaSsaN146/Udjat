@@ -1,0 +1,21 @@
+{
+ "id": "owasp-wstg-idnt-02-registration",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/07-Identity_Management/02-User_Registration_Process.md",
+ "technique": "WSTG-IDNT-02 asks whether registration enforces the identity requirements the business set; here anyone can create an account and the form accepts a dictionary password with no policy answer at all.",
+ "request": {"method": "POST", "path": "/api/register", "body": {"username": "udjat-tester", "password": "password"}},
+ "routes": {
+  "/api/register": {
+   "status": 200,
+   "headers": {"content-type": "application/json"},
+   "body_json": {"id": 41, "username": "udjat-tester", "created": true}
+  }
+ },
+ "detector": "weak_password_policy_probe",
+ "profile": {
+  "routes": {"register": "/api/register"},
+  "objects": {"test_username": "udjat-tester"}
+ },
+ "allow_state_change": true,
+ "expected": "candidate"
+}
