@@ -1,0 +1,38 @@
+{
+ "id": "hacktricks-proxy-waf-path-normalization",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/proxy-waf-protections-bypass.html",
+ "technique": "nginx denies /admin exactly, while the backend normalizes a trailing dot segment and serves the admin page, so the ACL and the router disagree about the same path.",
+ "request": {
+  "method": "GET",
+  "path": "/admin/."
+ },
+ "response": {
+  "status": 403,
+  "body": "denied"
+ },
+ "routes": {
+  "/admin": {
+   "status": 403,
+   "body": "denied"
+  },
+  "/admin/.": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/html"
+   },
+   "body": "<html><body>admin panel</body></html>"
+  },
+  "*": {
+   "status": 403,
+   "body": "denied"
+  }
+ },
+ "detector": "path_normalization_bypass",
+ "profile": {
+  "routes": {
+   "path_bypass": "/admin"
+  }
+ },
+ "expected": "confirmed"
+}

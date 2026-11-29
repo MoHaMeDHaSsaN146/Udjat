@@ -1,0 +1,25 @@
+{
+ "id": "hacktricks-hql-jpql-injection",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/sql-injection/hql-jpql-injection.html",
+ "technique": "A title filter is concatenated into an HQL query; a quote reaches the Hibernate parser and returns QuerySyntaxException, which a plain SQL error would not.",
+ "request": {
+  "method": "GET",
+  "path": "/",
+  "query": "title='"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "orm_error_on_quote"
+  }
+ },
+ "detector": "orm_injection_probe",
+ "profile": {
+  "settings": {
+   "orm_params": [
+    "title"
+   ]
+  }
+ },
+ "expected": "candidate"
+}

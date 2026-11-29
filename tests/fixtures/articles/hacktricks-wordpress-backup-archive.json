@@ -1,0 +1,25 @@
+{
+ "id": "hacktricks-wordpress-backup-archive",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/wordpress.html",
+ "technique": "A backup plugin leaves its archive in a web-served directory; the file starts with a ZIP local header, so a 200 is a real archive rather than the site's soft-404 page.",
+ "request": {
+  "method": "GET",
+  "path": "/backup.zip"
+ },
+ "response": {
+  "status": 404,
+  "body": "not found"
+ },
+ "routes": {
+  "/backup.zip": {
+   "status": 200,
+   "headers": {
+    "content-type": "application/zip"
+   },
+   "body": "PK\u0003\u0004udjat-backup-archive"
+  }
+ },
+ "detector": "backup_file_probe",
+ "expected": "confirmed"
+}

@@ -1,0 +1,41 @@
+{
+ "id": "hacktricks-nginx-alias-traversal",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/nginx.html",
+ "technique": "A location written as /imgs with an alias ending in a slash is a string prefix: /imgs../robots.txt resolves to /path/images/../robots.txt, so a file above the alias root is served.",
+ "request": {
+  "method": "GET",
+  "path": "/imgs../robots.txt"
+ },
+ "response": {
+  "status": 404,
+  "body": "not found"
+ },
+ "routes": {
+  "/robots.txt": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/plain"
+   },
+   "body": "User-agent: *\nDisallow: /admin\n"
+  },
+  "/imgs/robots.txt": {
+   "status": 404,
+   "body": "not found"
+  },
+  "/imgs../robots.txt": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/plain"
+   },
+   "body": "User-agent: *\nDisallow: /admin\n"
+  }
+ },
+ "detector": "static_alias_traversal_probe",
+ "profile": {
+  "routes": {
+   "static_alias": "/imgs"
+  }
+ },
+ "expected": "confirmed"
+}

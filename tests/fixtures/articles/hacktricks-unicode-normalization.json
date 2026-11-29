@@ -1,0 +1,26 @@
+{
+ "id": "hacktricks-unicode-normalization",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/unicode-injection/unicode-normalization.html",
+ "technique": "The echoed value is folded into its compatibility form: a fullwidth character comes back as its plain equivalent, so a filter reading the raw bytes and the code after normalization see different values.",
+ "request": {
+  "method": "GET",
+  "path": "/search",
+  "query": "q=udjat＜mark"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "nfkc_echo"
+  }
+ },
+ "detector": "unicode_normalization_probe",
+ "profile": {
+  "routes": {
+   "unicode_normalization": {
+    "path": "/search",
+    "param": "q"
+   }
+  }
+ },
+ "expected": "candidate"
+}

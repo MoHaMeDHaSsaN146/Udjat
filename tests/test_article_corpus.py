@@ -361,6 +361,65 @@ def _handler(fixture: dict):
 
                 return
 
+            if behaviour == "nfkc_echo":
+
+                # The application folds the value into its compatibility form
+                # before echoing it: a fullwidth "<" comes back as "<".
+                import unicodedata
+
+                value = urllib.parse.unquote(split.query)
+
+                body = (f"<html><body>search: "
+                        f"{unicodedata.normalize('NFKC', value)}</body></html>").encode()
+
+                self.send_response(200)
+
+                self.send_header("Content-Type", "text/html")
+
+                self.send_header("Content-Length", str(len(body)))
+
+                self.end_headers()
+
+                self.wfile.write(body)
+
+                return
+
+            if behaviour in ("shell_error_on_quote", "cypher_error_on_quote",
+                             "orm_error_on_quote"):
+
+                # The value reaches a parser that rejects an unbalanced quote;
+                # the error text names the engine the article shows.
+                value = urllib.parse.unquote(split.query).split("=", 1)[-1]
+
+                broken = any(marker in value for marker in ("'", '"', "$(", "`"))
+
+                errors = {
+                    "shell_error_on_quote":
+                        "sh: 1: Syntax error: Unterminated quoted string",
+                    "cypher_error_on_quote":
+                        "Neo.ClientError.Statement.SyntaxError: Invalid input "
+                        "'': expected an expression",
+                    "orm_error_on_quote":
+                        "org.hibernate.hql.internal.ast.QuerySyntaxException: "
+                        "unexpected token: '",
+                }
+
+                body = (errors[behaviour] if broken
+                        else "<html>ok</html>").encode()
+
+                self.send_response(500 if broken else 200)
+
+                self.send_header("Content-Type", "text/plain" if broken
+                                 else "text/html")
+
+                self.send_header("Content-Length", str(len(body)))
+
+                self.end_headers()
+
+                self.wfile.write(body)
+
+                return
+
             if behaviour == "websocket_upgrade":
 
                 # A handshake the server completes for any Origin.

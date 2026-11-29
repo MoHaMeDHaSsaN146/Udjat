@@ -1,0 +1,25 @@
+{
+ "id": "hacktricks-cypher-injection",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/sql-injection/cypher-injection-neo4j.html",
+ "technique": "A filter value reaches a Neo4j query; an unbalanced quote returns Neo.ClientError.Statement.SyntaxError, the parser's own error family.",
+ "request": {
+  "method": "GET",
+  "path": "/",
+  "query": "filter='"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "cypher_error_on_quote"
+  }
+ },
+ "detector": "cypher_injection_probe",
+ "profile": {
+  "settings": {
+   "cypher_params": [
+    "filter"
+   ]
+  }
+ },
+ "expected": "candidate"
+}

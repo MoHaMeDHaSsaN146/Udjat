@@ -1,0 +1,26 @@
+{
+ "id": "hacktricks-server-side-xss-dynamic-pdf",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/pentesting-web/xss-cross-site-scripting/server-side-xss-dynamic-pdf.html",
+ "technique": "The invoice renderer treats the customer name as HTML: a <b> marker comes back as markup in the generated document instead of an escaped entity.",
+ "request": {
+  "method": "GET",
+  "path": "/invoice",
+  "query": "name=<b>udjat-render</b>"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "echo_param"
+  }
+ },
+ "detector": "document_render_probe",
+ "profile": {
+  "routes": {
+   "document_render": {
+    "path": "/invoice",
+    "param": "name"
+   }
+  }
+ },
+ "expected": "candidate"
+}

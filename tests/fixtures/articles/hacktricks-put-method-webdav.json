@@ -1,0 +1,25 @@
+{
+ "id": "hacktricks-put-method-webdav",
+ "source": "hacktricks",
+ "url": "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/put-method-webdav.html",
+ "technique": "OPTIONS on the collection answers Allow with PROPFIND and PUT and a DAV class, so a writable file store sits behind an ordinary path.",
+ "request": {
+  "method": "OPTIONS",
+  "path": "/dav/"
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "allow": "OPTIONS, GET, HEAD, PUT, DELETE, PROPFIND",
+   "dav": "1, 2"
+  },
+  "body": ""
+ },
+ "detector": "http_methods_surface_probe",
+ "profile": {
+  "routes": {
+   "methods": "/dav/"
+  }
+ },
+ "expected": "candidate"
+}
