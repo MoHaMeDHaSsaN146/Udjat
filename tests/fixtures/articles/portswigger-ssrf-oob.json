@@ -1,0 +1,32 @@
+{
+ "id": "portswigger-ssrf-oob",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/ssrf/blind/lab-out-of-band-detection",
+ "technique": "The server fetches an address the caller names and the only evidence is the inbound request at the external host; the fixture returns no body, so the row is the blind verdict.",
+ "request": {
+  "method": "POST",
+  "path": "/product/stock",
+  "body": {
+   "stockApi": "http://stock.weliketoshop.net@127.0.0.1/admin"
+  }
+ },
+ "routes": {
+  "*": {
+   "behaviour": "ssrf_fetch"
+  }
+ },
+ "detector": "ssrf_url_fetch",
+ "profile": {
+  "routes": {
+   "ssrf": "/product/stock"
+  },
+  "fields": {
+   "url_field": "stockApi"
+  },
+  "objects": {
+   "callback_url": "http://stock.weliketoshop.net@127.0.0.1/admin"
+  }
+ },
+ "allow_state_change": true,
+ "expected": "candidate"
+}

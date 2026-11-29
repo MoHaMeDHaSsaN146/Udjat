@@ -1,0 +1,27 @@
+{
+ "id": "portswigger-host-header-cache-poison",
+ "source": "hacktricks",
+ "url": "https://portswigger.net/web-security/host-header/exploiting/lab-host-header-web-cache-poisoning-via-ambiguous-requests",
+ "technique": "The host header is reflected into the cached response, which is what lets a poisoned entry serve the wrong host.",
+ "request": {
+  "method": "GET",
+  "path": "/accounts/password_reset/"
+ },
+ "profile": {
+  "routes": {
+   "host_header": "/accounts/password_reset/"
+  }
+ },
+ "routes": {
+  "/accounts/password_reset/": {
+   "status": 200,
+   "headers": {
+    "content-type": "text/html"
+   },
+   "body_from_header": "X-Forwarded-Host",
+   "fallback_body": "<html><body><form action=\"/accounts/password_reset/\" method=\"post\"></form></body></html>"
+  }
+ },
+ "detector": "host_header_probe",
+ "expected": "candidate"
+}
