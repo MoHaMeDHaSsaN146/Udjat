@@ -1,0 +1,13 @@
+{
+ "id": "owasp-wstg-busl-01-quote-validation",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/14-Business_Logic/01-Business_Logic_Data_Validation.md",
+ "technique": "WSTG-BUSL-01 asks whether the server validates data the business rules forbid; the quote endpoint multiplies the unit price by whatever quantity it is given, so a negative quantity returns a negative total instead of being rejected.",
+ "request": {"method": "GET", "path": "/api/quote?quantity=1"},
+ "routes": {
+  "/api/quote": {"behaviour": "quote_total", "param": "quantity", "price": 9.99}
+ },
+ "detector": "negative_quantity_probe",
+ "profile": {"routes": {"quote": {"path": "/api/quote", "param": "quantity"}}},
+ "expected": "candidate"
+}
