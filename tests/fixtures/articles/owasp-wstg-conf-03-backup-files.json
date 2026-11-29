@@ -1,0 +1,13 @@
+{
+ "id": "owasp-wstg-conf-03-backup-files",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/06-Configuration_and_Deployment_Management/03-Review_Old_Backup_and_Unreferenced_Files_for_Sensitive_Information.md",
+ "technique": "WSTG-CONF-03: a forgotten archive beside the served application is not executed, it is served, and the response carries the archive's own header so the source behind the page is readable.",
+ "request": {"method": "GET", "path": "/backup.zip"},
+ "routes": {
+  "/backup.zip": {"status": 200, "headers": {"content-type": "application/zip"}, "body": "PK\u0003\u0004udjat-backup"},
+  "*": {"status": 404, "body": "not found"}
+ },
+ "detector": "backup_file_probe",
+ "expected": "confirmed"
+}

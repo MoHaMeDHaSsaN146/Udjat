@@ -1,0 +1,15 @@
+{
+ "id": "owasp-wstg-conf-11-path-confusion",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/06-Configuration_and_Deployment_Management/11-Path_Confusion.md",
+ "technique": "WSTG-CONF-11: the access rule matches `/admin` exactly while the origin normalises the trailing slash and serves the panel, so two layers disagree about what the same path identifies.",
+ "request": {"method": "GET", "path": "/admin"},
+ "routes": {
+  "/admin": {"status": 403, "body": "forbidden"},
+  "/admin/": {"status": 200, "headers": {"content-type": "text/html"}, "body": "<html><body>admin panel</body></html>"},
+  "*": {"status": 403, "body": "forbidden"}
+ },
+ "detector": "path_normalization_bypass",
+ "profile": {"routes": {"path_bypass": "/admin"}},
+ "expected": "confirmed"
+}
