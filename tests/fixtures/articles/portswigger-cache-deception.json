@@ -1,0 +1,26 @@
+{
+ "id": "portswigger-cache-deception",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/request-smuggling/exploiting/lab-perform-web-cache-deception",
+ "technique": "A private page is stored under a static-looking suffix and replayed to the next caller, so the cache hands one user the previous user response.",
+ "request": {
+  "method": "GET",
+  "path": "/account/udjatwcd.css"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "cache_deception"
+  }
+ },
+ "detector": "cache_deception_probe",
+ "profile": {
+  "routes": {
+   "cache_deception": "/account"
+  }
+ },
+ "headers": {
+  "Cookie": "session=udjat-owner"
+ },
+ "allow_state_change": true,
+ "expected": "candidate"
+}
