@@ -1,0 +1,26 @@
+{
+ "id": "portswigger-dom-cookie",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/dom-based/cookie-manipulation/lab-dom-cookie-manipulation",
+ "technique": "The reflected value is written into a cookie the page script reads.",
+ "request": {
+  "method": "GET",
+  "path": "/",
+  "query": "q=udjat"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "echo_param"
+  }
+ },
+ "detector": "reflection_probe",
+ "profile": {
+  "routes": {
+   "reflection": {
+    "path": "/",
+    "param": "q"
+   }
+  }
+ },
+ "expected": "candidate"
+}

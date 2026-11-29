@@ -1,0 +1,26 @@
+{
+ "id": "portswigger-dom-webmsg-jsurl",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/dom-based/controlling-the-web-message-source/lab-dom-xss-using-web-messages-and-a-javascript-url",
+ "technique": "The reflected value is turned into a javascript: URL in the client handler.",
+ "request": {
+  "method": "GET",
+  "path": "/",
+  "query": "q=udjat"
+ },
+ "routes": {
+  "*": {
+   "behaviour": "echo_param"
+  }
+ },
+ "detector": "reflection_probe",
+ "profile": {
+  "routes": {
+   "reflection": {
+    "path": "/",
+    "param": "q"
+   }
+  }
+ },
+ "expected": "candidate"
+}
