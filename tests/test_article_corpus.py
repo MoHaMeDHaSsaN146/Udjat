@@ -161,7 +161,10 @@ class ArticleCorpusTests(unittest.TestCase):
                     base = f"http://127.0.0.1:{server.server_port}"
                     profile = json.loads(json.dumps(fixture.get("profile") or {})
                                          .replace("{base}", base))
-                    context = Context(base, profile=profile, opener=OPENER)
+                    context = Context(
+                        base, profile=profile, opener=OPENER,
+                        allow_state_change=bool(fixture.get("allow_state_change")),
+                        allow_critical=bool(fixture.get("allow_critical")))
                     results = module.run(context)
                     verdicts = {str(r.verdict) for r in results}
                     self.assertIn(fixture["expected"], verdicts,
