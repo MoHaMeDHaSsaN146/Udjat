@@ -1,0 +1,37 @@
+{
+ "id": "portswigger-graphql-csrf",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/graphql/lab-graphql-csrf-via-graphql-api",
+ "technique": "The endpoint is reachable with a simple request and introspection stays on, so the schema is readable cross-site.",
+ "request": {
+  "method": "POST",
+  "path": "/graphql"
+ },
+ "response": {
+  "status": 200,
+  "body_json": {
+   "data": {
+    "__schema": {
+     "queryType": {
+      "name": "Query"
+     },
+     "types": [
+      {
+       "name": "User"
+      },
+      {
+       "name": "Product"
+      }
+     ]
+    }
+   }
+  }
+ },
+ "detector": "graphql_introspection_probe",
+ "profile": {
+  "routes": {
+   "graphql": "/graphql"
+  }
+ },
+ "expected": "confirmed"
+}

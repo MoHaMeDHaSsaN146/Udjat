@@ -1,0 +1,37 @@
+{
+ "id": "portswigger-graphql-private-posts",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/graphql/lab-graphql-reading-private-posts",
+ "technique": "Introspection returns the post type, and the same endpoint serves the objects the lab reads.",
+ "request": {
+  "method": "POST",
+  "path": "/graphql"
+ },
+ "response": {
+  "status": 200,
+  "body_json": {
+   "data": {
+    "__schema": {
+     "queryType": {
+      "name": "Query"
+     },
+     "types": [
+      {
+       "name": "User"
+      },
+      {
+       "name": "Product"
+      }
+     ]
+    }
+   }
+  }
+ },
+ "detector": "graphql_introspection_probe",
+ "profile": {
+  "routes": {
+   "graphql": "/graphql"
+  }
+ },
+ "expected": "confirmed"
+}

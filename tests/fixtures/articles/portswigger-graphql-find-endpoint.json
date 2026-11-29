@@ -1,0 +1,37 @@
+{
+ "id": "portswigger-graphql-find-endpoint",
+ "source": "portswigger",
+ "url": "https://portswigger.net/web-security/graphql/lab-graphql-find-the-endpoint",
+ "technique": "The endpoint answers an anonymous __schema query, which is how the lab endpoint is located in the first place.",
+ "request": {
+  "method": "POST",
+  "path": "/graphql"
+ },
+ "response": {
+  "status": 200,
+  "body_json": {
+   "data": {
+    "__schema": {
+     "queryType": {
+      "name": "Query"
+     },
+     "types": [
+      {
+       "name": "User"
+      },
+      {
+       "name": "Product"
+      }
+     ]
+    }
+   }
+  }
+ },
+ "detector": "graphql_introspection_probe",
+ "profile": {
+  "routes": {
+   "graphql": "/graphql"
+  }
+ },
+ "expected": "confirmed"
+}
