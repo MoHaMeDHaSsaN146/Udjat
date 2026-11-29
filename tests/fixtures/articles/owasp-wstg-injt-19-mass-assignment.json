@@ -1,0 +1,17 @@
+{
+ "id": "owasp-wstg-injt-19-mass-assignment",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/11-Injection/19-Mass_Assignment.md",
+ "technique": "Frameworks that autobind request parameters onto an internal object will also bind fields the form never showed. WSTG-INJT-19 names `is_admin`/`role`/`approved` and `balance` as the properties that must never come from the caller, so a field that survives the read-back is the autobinding result.",
+ "request": {"method": "PUT", "path": "/user"},
+ "routes": {
+  "*": {"behaviour": "writable_object"}
+ },
+ "allow_state_change": true,
+ "detector": "mass_assignment_probe",
+ "profile": {
+  "routes": {"object": "/user"},
+  "objects": {"object": "1"}
+ },
+ "expected": "candidate"
+}

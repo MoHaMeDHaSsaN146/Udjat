@@ -1,0 +1,13 @@
+{
+ "id": "owasp-wstg-injt-22-insecure-deserialization",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/11-Injection/22-Insecure_Deserialization.md",
+ "technique": "WSTG-INJT-22 starts from identifying the serialization format in what the application hands back. A PHP `O:4:\"User\":...` object printed in the page is the wire signature of an object PHP will rebuild on the next request, and the client holds it.",
+ "request": {"method": "GET", "path": "/profile"},
+ "routes": {
+  "*": {"behaviour": "php_blob"}
+ },
+ "detector": "serialized_blob_probe",
+ "profile": {"routes": {"deser": "/profile"}},
+ "expected": "candidate"
+}

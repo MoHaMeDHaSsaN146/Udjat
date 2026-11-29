@@ -1,0 +1,13 @@
+{
+ "id": "owasp-wstg-injt-11-command-injection",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/11-Injection/11-Command_Injection.md",
+ "technique": "WSTG-INJT-11's `doc=user1.txt|/bin/ls` example relies on the filename reaching a shell. An unbalanced quote proves the value is parsed by a shell rather than opened as a file, and the interpreter rejects the line before any command runs.",
+ "request": {"method": "GET", "path": "/cgi-bin/userData.pl", "query": "doc=user1.txt"},
+ "routes": {
+  "*": {"behaviour": "shell_error_on_quote"}
+ },
+ "detector": "command_injection_probe",
+ "profile": {"settings": {"command_params": ["doc"]}},
+ "expected": "candidate"
+}

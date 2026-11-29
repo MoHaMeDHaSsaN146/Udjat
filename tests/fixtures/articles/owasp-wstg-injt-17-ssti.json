@@ -1,0 +1,13 @@
+{
+ "id": "owasp-wstg-injt-17-ssti",
+ "source": "owasp",
+ "url": "https://github.com/OWASP/wstg/blob/master/document/11-Injection/17-Server-side_Template_Injection.md",
+ "technique": "WSTG-INJT-17's Flask/Jinja2 example concatenates the `name` parameter into a template string before rendering, so the engine evaluates whatever expression the caller sends instead of printing it.",
+ "request": {"method": "GET", "path": "/page", "query": "name={{731*17}}"},
+ "routes": {
+  "*": {"behaviour": "ssti_jinja"}
+ },
+ "detector": "ssti_probe",
+ "profile": {"routes": {"ssti": {"path": "/page", "param": "name"}}},
+ "expected": "candidate"
+}
