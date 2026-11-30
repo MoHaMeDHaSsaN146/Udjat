@@ -3,7 +3,7 @@
 **Task:** apply the approved design (PD-1..PD-9, PD-7 corrected) to the whole program,
 under PD-10 (three classes) and PD-11 (automatic produces/consumes chains).
 
-**Branch / HEAD:** `precision-review-2026-11-15` / `7a60594`.
+**Branch / HEAD:** `precision-review-2026-11-15` / `29f4154`.
 No push, `main` untouched. `tests/fixtures/articles.zip` is the only repo-untracked path and is
 not mine.
 
@@ -39,7 +39,7 @@ The operator approved the design and ordered batch A2 + article import + product
 **Operator answers applied:** Q1 state-changing is dossier-only forever; Q5 no unfixtured node
 in a chain (`graphql_depth` removed); Q7 agent-5 owns `app/pathways/` until promotion;
 Q8 no executable code committed before the Kali run passes — the A1 run passed at 10:10, A2 +
-importer at 10:27, but the code is still an uncommitted draft.
+importer at 10:27, so the verified draft is committed as `29f4154`.
 
 **Boundary rulings (CLASSIFICATION.md):** `username_enum_probe` B; `account_lockout_scope_probe`
 B; `admin_bfla` A with the `DELETE` branch excluded; `jwt_alg_none` A with
@@ -62,8 +62,8 @@ B; `admin_bfla` A with the `DELETE` branch excluded; `jwt_alg_none` A with
 | docs | `TREE-DESIGN.md` App. A, `PROPOSALS.md`, `QUESTIONS.md` | committed |
 
 **Commits:** `b906dfb` — docs only (4 files, 1298 insertions). `7a60594` — AGENTS.md Kali
-address only. Executable `pathways/` and `pathways_drafts/` are uncommitted drafts. No push;
-`main` untouched.
+address only. `29f4154` — batch A2 + importer + model/tests + classification/state/progress
+(11 files, 1841 insertions), after the 10:27 Kali pass. No push; `main` untouched.
 
 **Not done / next:** production wiring of `discover()`/`execute()` into the scan loop is
 blocked on a real decision: PD-4 promotion (`app/pathways/`) and a role-bound runner. The
