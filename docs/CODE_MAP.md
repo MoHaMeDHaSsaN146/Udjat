@@ -512,6 +512,7 @@
 - `app/collectors/osint_metadata.py` — osint_metadata: document metadata from already-crawled endpoints.
 - `app/collectors/param_discovery.py` — param_discovery: find hidden/unlinked params on discovered endpoints.
 - `app/collectors/passive_http_checks.py` — passive_http_checks: header/cookie/banner/spec checks — no auth, no mutations.
+- `app/collectors/pathways.py` — Path-tree shadow collector.
 - `app/collectors/port_scan.py` — port_scan: naabu for fast discovery, then nmap -sV for service versions.
 - `app/collectors/post_probe.py` — post_probe: POST forms, but only where the operator listed the path.
 - `app/collectors/saas_tool_detect.py` — saas_tool_detect: reachable enterprise-tool fingerprinting (detection only).
@@ -576,6 +577,14 @@
 - `app/oracles.py` — Small, deterministic oracles and the rule that turns them into a verdict.
 - `app/origins.py` — The origin (scheme + explicit port) a project declared for its root host.
 - `app/param_map.py` — Which query parameters does an endpoint actually read? (GET only)
+- `app/pathways/__init__.py` — Path-tree knowledge and chain discovery.
+- `app/pathways/engine.py` — Automatic chain discovery over produces/consumes ports (PD-11).
+- `app/pathways/loader.py` — Load the promoted trees and expose the only production entry points.
+- `app/pathways/model.py` — Path-tree model v2 (post-approval): ports, layered DAG, no names.
+- `app/pathways/registry.py` — Classification-backed registry: external nodes and outside detectors.
+- `app/pathways/shadow.py` — Shadow mode: discover chains, run only through a no-network runner.
+- `app/pathways/trees_a1.py` — Batch A1 — first conversion batch (PD-10 class A).
+- `app/pathways/trees_a2.py` — Batch A2 — the remaining class-A detectors (78), one structural step each.
 - `app/playbook_engine.py` — Playbook engine (Phase 2): fixed-schema YAML, hot-reload loader, keyword matcher.
 - `app/policy_suite.py` — Independent policy checks on operator-owned disposable canary fixtures.
 - `app/prioritization.py` — Explainable local SSVC decisions and bounded graph hypotheses; never executes.
@@ -859,6 +868,7 @@
 - `tests/test_password_reset_host_probe.py` — Reset host: dossier, a link built from X-Forwarded-Host, and a fixed link.
 - `tests/test_path_normalization_bypass.py` — Normalization shapes of the same access-control bypass, plus controls.
 - `tests/test_path_normalization_variants.py` — The normalization spellings a WAF and an origin can disagree about.
+- `tests/test_pathways_shadow.py` — Regression tests for the promoted path-tree shadow integration.
 - `tests/test_pattern_text_hygiene.py` — Recorded pattern text must not name a product, company or live domain.
 - `tests/test_payment_link_probe.py` — Three payment links: anonymous with data, session-bound, and expired.
 - `tests/test_pending_2026_11_12.py` — Unit regressions for the 2026-11-12 pending-row primitives.
@@ -1364,6 +1374,7 @@
 | `takeover_check` | subdomain_enum | py:dnspython (python package) |
 | `graphql_detect` | subdomain_enum | Python / API |
 | `active_web_safe` | — | Python / API |
+| `pathways` | — | Python / API |
 | `cdn_detect` | live_hosts | Python / API |
 | `js_analysis` | crawler | katana (JS-endpoint tier) |
 | `authz_matrix` | crawler, js_analysis | py:urllib (GET-only A/B replay, no external binary) |

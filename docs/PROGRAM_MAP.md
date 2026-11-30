@@ -75,6 +75,15 @@ Target من المستخدم → التحقق والتخطيط وscope → إن�
 - `app/techniques/`: مخطط الحزم v1 (preconditions، probe، oracle مع control، references، tier). `draft` يمكن أن يكون بلا fixture؛ `tested`/`trusted` يتطلبان `lab_fixture` نسبيًا وموجودًا، و`trusted` يتطلب أيضًا `false_positive_notes`. الحزمة الحرجة (`state_change` أو `severity: critical`) dossier-only ولا تكون `runnable` أبدًا. `AUTHN`/`auth_attempt` ليست dossier-only لكنها تتطلب `requires_second_confirmation` قبل أي تشغيل. الحزمة `read_only` يجب أن تستخدم `GET`/`HEAD`؛ إعلان `read_only` مع `DELETE` أو `POST` خطأ schema. المحمّل يقرأ YAML فقط ولا ينفذ شيئًا؛ معرف مكرر خطأ وليس استبدالًا صامتًا.
 - `techniques/*.yaml`: بيانات الخبرة (preconditions/probe/oracle/control/references) وليست كودًا. الحزم الثلاث الحالية `draft` بلا ادعاء fixture.
 
+## شجرة الطرق (app/pathways)
+
+- `app/pathways/model.py`: عقدة = `(depth, role, transport, mechanism, oracle kind, preconditions, safety)`، بمفردات مغلقة؛ لا يدخل اسم parameter/header/field في المفتاح. `PathTree.insert` يدمج البادئة المشتركة ويترك فروعًا مرتبة.
+- `app/pathways/engine.py`: `discover()` يطابق `produces`/`consumes` بسقف depth=3 و40 request، و`execute()` يرفض أي chain فيها `state_change` أو `auth_attempt` أو external node.
+- `app/pathways/trees_a1.py` + `trees_a2.py`: **90** شجرة class-A (12 + 78) من corpus الـ378 fixture، بلا اسم باراميتر.
+- `app/pathways/loader.py`: نقطة التحميل الإنتاجية الوحيدة؛ الشجر ثابت وبلا I/O.
+- `app/pathways/shadow.py`: Phase 1 shadow؛ يبني تقرير discovery ويكتب `pathways-shadow.json`، ويستدعي `execute()` بـrunner يرجّع `blocked: no-role-bound-site`. صفر طلبات وصفر findings.
+- `app/collectors/pathways.py`: collector مسجل في `DEFAULT_ORDER` لكنه معطّل افتراضيًا؛ `UDJAT_PATH_TREES=shadow` يفعّله. التنفيذ الحي يحتاج `roles.py` وsite binder بقرار منفصل.
+
 ## إضافة أو تعديل collector
 
 1. أنشئ adapter في collectors بعقد `run(project, workdir)`؛ مرر النتائج المنظمة بدل تنفيذ أوامر من بيانات target.

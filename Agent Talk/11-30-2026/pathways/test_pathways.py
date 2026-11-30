@@ -6,16 +6,17 @@ import sys
 import unittest
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from pathways_drafts.batch_a1 import (BATCH_A1, TREES,       # noqa: E402
-                                       all_trees)
-from pathways_drafts.batch_a2 import SPECS as A2_SPECS       # noqa: E402
-from pathways_drafts.batch_a2 import TREES as A2_TREES       # noqa: E402
-from pathways.engine import ChainRun, discover, execute, plan  # noqa: E402
-from pathways.model import (PathTree, Pathway, Step, TreeError,  # noqa: E402
-                            Oracle, tree_from_mapping)
-from pathways.registry import EXTERNAL_NODES, OUTSIDE        # noqa: E402
+from app.pathways.trees_a1 import (BATCH_A1, TREES,          # noqa: E402
+                                   all_trees)
+from app.pathways.trees_a2 import SPECS as A2_SPECS          # noqa: E402
+from app.pathways.trees_a2 import TREES as A2_TREES          # noqa: E402
+from app.pathways.engine import ChainRun, discover, execute, plan  # noqa: E402
+from app.pathways.model import (PathTree, Pathway, Step, TreeError,  # noqa: E402
+                                Oracle, tree_from_mapping)
+from app.pathways.registry import EXTERNAL_NODES, OUTSIDE    # noqa: E402
 from pathways.importer import import_articles, load_fixtures  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[3]

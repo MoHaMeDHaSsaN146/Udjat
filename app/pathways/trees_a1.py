@@ -12,7 +12,7 @@ guess, and this batch is not allowed to guess.
 """
 from __future__ import annotations
 
-from pathways.model import Oracle, Pathway, PathTree, Step
+from app.pathways.model import Oracle, Pathway, PathTree, Step
 
 ADDED = "2026-11-30"
 

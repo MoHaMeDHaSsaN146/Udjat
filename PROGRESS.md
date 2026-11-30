@@ -2,6 +2,37 @@
 
 > اقرأ `AGENTS.md` أولًا (الخطة الثابتة)، ثم هذا الملف (الحالة الحالية)، قبل أي شغل في أي session.
 
+## Path trees — promotion + shadow (2026-11-30)
+
+**Code.** The approved draft was promoted to `app/pathways/` (`model.py`,
+`engine.py`, `registry.py`, `loader.py`, `shadow.py`, `trees_a1.py`,
+`trees_a2.py`). It carries **90 class-A trees** (12 A1 + 78 A2) built from the
+378-fixture corpus, with closed role/transport/mechanism/oracle vocabularies;
+no parameter, header, field or cookie name is part of a node key. The
+article-level importer attached **326** fixture ids to those trees and counted
+the **52** class-B/C fixtures as skipped, not silently dropped. The class-B
+registry has 10 external nodes; class C has 7 names and no ports.
+
+**Shadow.** `app/collectors/pathways.py` is registered in `DEFAULT_ORDER` but
+off unless `UDJAT_PATH_TREES=shadow` (or `on`/`1`). It writes
+`runs/<ts>/pathways-shadow.json`, discovers chains, and calls `execute()` with a
+runner that always returns `blocked: no-role-bound-site`. It sends no request
+and returns no Finding; the old verdict still decides. Measured report:
+trees=90, chains=31, executable=0, withheld=31, live_requests=0,
+findings_changed=False. Live tree execution needs `app/pathways/roles.py` and a
+site binder, which is a separate approval.
+
+**Verification on Kali.** `test_pathways.py` 13/13 OK; shadow tests 5/5 OK;
+`app.pathways.trees_a2` 78/78; importer 326 attached / 52 skipped;
+`update_docs.py` updated and `--check` current. Full suite: **Ran 4371 tests in
+1414.792s, OK (skipped=2), RC=0** (10:36:27–11:00:50 UTC). No live target was
+touched.
+
+**Boundary.** `app/scan.py` changed only for the collector registration, plan
+dependency, estimate and binary list. The A/B boundary rulings remain
+`username_enum` B, `account_lockout` B, `admin_bfla` A without the DELETE
+branch, and `jwt_alg_none` A with `auth_attempt` + approval.
+
 ## TechniqueRunner — Track D1 (2026-11-22)
 
 **Code.** `app/technique_runner.py` is the first consumer of the validated

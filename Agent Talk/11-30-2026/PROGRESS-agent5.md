@@ -37,9 +37,24 @@ Recorded in `CLASSIFICATION.md` → “Boundary rulings”.
 - Spot counts: verbose 19, serialized 22, debug 20, reflection 14.
 - Raw output: `KALI-RUN-2026-11-30.txt`.
 
+## 2026-11-30 — promotion + shadow (operator approved)
+
+- Promoted `model.py`, `engine.py`, `registry.py`, `trees_a1.py` (12) and `trees_a2.py`
+  (78) into `app/pathways/`; added `loader.py` and `shadow.py`.
+- Added `app/collectors/pathways.py` and registered it in `DEFAULT_ORDER`, off unless
+  `UDJAT_PATH_TREES=shadow` (or `on`/`1`). It writes `pathways-shadow.json`, returns no
+  Finding and sends no request. `execute()` is called with a no-role runner that returns
+  `blocked`; a synthetic read-only chain test proves that path.
+- Report on the real corpus: trees=90, chains=31, executable=0, withheld=31,
+  live_requests=0, findings_changed=False. The zero executable count is the corpus’s true
+  state: consumers are class-B external nodes or the removed unfixtured graphql-depth node.
+- Focused Kali: `test_pathways.py` 13/13, `test_pathways_shadow.py` 5/5, A2 78/78, importer
+  exit 0, `update_docs.py` updated and `--check` current.
+- Full suite on Kali: **Ran 4371 tests in 1414.792s, OK (skipped=2), RC=0**
+  (10:36:27–11:00:50 UTC). Raw output in `KALI-RUN-2026-11-30.txt`.
+- No live target touched; state-changing and auth-attempt trees remain dossier-only.
+
 ## Next
 
-Production wiring of `discover()`/`execute()` is **not started**. It needs the PD-4 promotion
-decision (`app/pathways/`) and a role-bound runner; the approved design puts live execution
-behind a shadow phase first. No `app/`, `tests/`, `playbooks/`, `techniques/` or `labs/` file
-has been edited in this session.
+Live role probes (`app/pathways/roles.py`) and a site binder are a separate approval. They
+are the only way `execute()` can move from `blocked` to a real read-only verdict.

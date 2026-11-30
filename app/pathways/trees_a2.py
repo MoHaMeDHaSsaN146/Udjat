@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from pathways.model import Oracle, Pathway, PathTree, Step
+from app.pathways.model import Oracle, Pathway, PathTree, Step
 
 ADDED = "2026-11-30"
 

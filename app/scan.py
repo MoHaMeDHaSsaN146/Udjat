@@ -74,7 +74,7 @@ log = logging.getLogger(__name__)
 CollectorFn = Callable[[Project, Path], list[Finding]]
 ProgressFn = Callable[[str, str, Optional[dict]], None]  # (name, started|finished, info)
 
-from app.collectors import active_web, authz_matrix, bypass_probes, capabilities, form_probe, passive_http_checks, post_probe, unauth_access  # noqa: E402
+from app.collectors import active_web, authz_matrix, bypass_probes, capabilities, form_probe, passive_http_checks, pathways, post_probe, unauth_access  # noqa: E402
 
 from app.collectors import config_surface, menu_routes
 
@@ -97,6 +97,9 @@ COLLECTORS: dict[str, CollectorFn] = {
     # Generic capability layer (app/capabilities). Off unless
     # UDJAT_CAPABILITIES names it; the profile comes from labs/<lab>.
     "capabilities": capabilities.run,
+    # Path-tree shadow: off unless UDJAT_PATH_TREES=shadow. Discovers chains
+    # and writes a report only; no request, no finding, no verdict change.
+    "pathways": pathways.run,
     # Read-only bypass modules in the default plan: no session needed, GET
     # only, bounded, and each one carries its own baseline/control/recheck.
     "bypass_probes": bypass_probes.run,
@@ -166,6 +169,9 @@ COLLECTOR_DEPS: dict[str, set[str]] = {
     # dependency on the crawl, so a normal scan gets them without selecting
     # active_web by name. Gated families live in OPT_IN_DEPS instead.
     "active_web_safe": set(),
+    # Static tree discovery only in shadow mode; a role-bound runner will add
+    # the crawler dependency when it is approved.
+    "pathways": set(),
 
     # Tier 2 — need live_hosts' alive/dead status (db.host_finding_summary)
     # or crawler's endpoints (db.list_endpoints)
@@ -234,6 +240,7 @@ SEED_ESTIMATES: dict[str, float] = {
     "active_web": 180, "active_web_safe": 120,
     "browser_discovery": 180,
     "interactive_discovery": 30,
+    "pathways": 2,
     "github_actions_audit": 60,
     "saas_tool_detect": 30,
     "mail_hygiene": 10,
@@ -253,6 +260,7 @@ COLLECTOR_BINS: dict[str, list[str]] = {
     "authz_matrix": ["py:urllib (GET-only A/B replay, no external binary)"],
     "unauth_access": ["py:urllib (GET-only anonymous replay, no external binary)"],
     "capabilities": ["py:urllib (env-gated capability modules, no external binary)"],
+    "pathways": [],
     "cdn_detect": [],
     "port_scan": ["naabu", "nmap (fallback: stdlib connect scan)"],
     "graphql_detect": [],

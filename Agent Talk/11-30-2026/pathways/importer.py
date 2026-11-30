@@ -11,10 +11,15 @@ dropped.  The result is a draft tree set, ready for operator promotion.
 from __future__ import annotations
 
 import json
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from pathways.model import Pathway, PathTree
+_ROOT = Path(__file__).resolve().parents[3]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
+
+from app.pathways.model import Pathway, PathTree  # noqa: E402
 
 
 @dataclass
@@ -79,8 +84,8 @@ def import_articles(trees: list[PathTree], fixtures: list[dict],
 
 
 def main() -> int:
-    from pathways_drafts.batch_a1 import TREES as A1
-    from pathways_drafts.batch_a2 import TREES as A2
+    from app.pathways.trees_a1 import TREES as A1
+    from app.pathways.trees_a2 import TREES as A2
 
     root = Path(__file__).resolve().parents[3]
     fixtures = load_fixtures(root / "tests" / "fixtures" / "articles")

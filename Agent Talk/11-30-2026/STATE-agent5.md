@@ -1,74 +1,50 @@
 # STATE-agent5 — 2026-11-30 (path-tree conversion)
 
-**Task:** apply the approved design (PD-1..PD-9, PD-7 corrected) to the whole program,
-under PD-10 (three classes) and PD-11 (automatic produces/consumes chains).
+**Task:** apply the approved design (PD-1..PD-9, PD-7 corrected) under PD-10/PD-11, then
+promote the model and wire the approved shadow phase into the real scan loop.
 
-**Branch / HEAD:** `precision-review-2026-11-15` / `29f4154`.
-No push, `main` untouched. `tests/fixtures/articles.zip` is the only repo-untracked path and is
-not mine.
+**Branch / HEAD:** `precision-review-2026-11-15` / `0e9d041` before the promotion batch.
+No push, `main` untouched. `tests/fixtures/articles.zip` is not mine.
 
-**Gate:** operator approval of `CLASSIFICATION.md` and the draft batch before promotion (PD-4).
-The operator approved the design and ordered batch A2 + article import + production wiring on
-2026-11-30.
+**VERIFIED ON KALI (2026-11-30 10:10 UTC):** A1 batch — 12 trees, 10/10 tests, TEST_RC=0.
 
-**VERIFIED ON KALI (2026-11-30 10:10 UTC):**
+**VERIFIED ON KALI (2026-11-30 10:27:51 UTC):** A2 + importer — 13/13 tests, A2 78/78,
+fixtures 378 → attached 326 / skipped 52 / trees 90, IMPORT_RC=0. Raw output in
+`KALI-RUN-2026-11-30.txt`; the first A2 run failed on `template-arithmetic` and the fix is
+recorded there.
 
-- Host `192.168.1.35`, user `kali`, Python 3.14.7, share `/home/kali/hgfs/Udjat`
-  (`/mnt/hgfs/Udjat` does not exist on this host).
-- `python "Agent Talk/11-30-2026/pathways/test_pathways.py" -v` → **Ran 10 tests, OK,
-  TEST_RC=0**.
-- `cd "Agent Talk/11-30-2026" && python -m pathways_drafts.batch_a1` → **12 trees,
-  BATCH_RC=0**; verbose error = 5 nodes / 3 entries / 6 requests; management surface = 20
-  requests; GraphQL schema = api-schema producer with no consumer.
-- Raw output: `KALI-RUN-2026-11-30.txt`.
+**OPERATOR DECISION (2026-11-30):** production wiring is **shadow first** (design §7.2
+phase 1), with PD-4 promotion of the model/engine into `app/pathways/`. Live role probes and
+a site binder are a separate later step.
 
-**VERIFIED ON KALI (2026-11-30 10:27:51 UTC):**
+**Shadow implementation:**
 
-- `test_pathways.py -v` → **Ran 13 tests, OK, TEST_RC=0** (A2 shape, boundary flags,
-  article importer, plus the original 10).
-- `python -m pathways_drafts.batch_a2` → **TREES=78 SPECS=78, A2_RC=0**.
-- `python -m pathways.importer` → **fixtures=378 attached=326 skipped=52 trees=90
-  detectors=90, IMPORT_RC=0**. Spot counts: verbose 19, serialized 22, debug 20,
-  reflection 14. The 52 skipped are exactly class B/C.
-- First A2 attempt failed with `TreeError: mechanism 'template-arithmetic' cannot be
-  read_only`; `ssti_probe` evaluates a product only and never sends traversal/filter/command/
-  file-read. Removed `template-arithmetic` from `CRITICAL_MECHANISMS`; rerun passed. Raw
-  failure and fix are in `KALI-RUN-2026-11-30.txt`.
-- Raw output: `KALI-RUN-2026-11-30.txt`.
+- Promoted `model.py`, `engine.py`, `registry.py` and the A1/A2 tree modules to
+  `app/pathways/` (`trees_a1.py` 12, `trees_a2.py` 78 = 90). Added `loader.py` and
+  `shadow.py`.
+- `app/collectors/pathways.py` is registered in `DEFAULT_ORDER` but off by default;
+  `UDJAT_PATH_TREES=shadow` (or `on`/`1`) enables it. It writes
+  `runs/<ts>/pathways-shadow.json`, returns no Finding, and sends no request.
+- `execute()` is called for every executable chain with a runner that always returns
+  `blocked: no-role-bound-site`; the execution path is tested with a synthetic read-only
+  chain. The real corpus report is trees=90, chains=31, executable=0, withheld=31,
+  live_requests=0, findings_changed=False.
+- `app/scan.py` changed only for the import, `COLLECTORS` entry, `COLLECTOR_DEPS` entry,
+  seed estimate and binary list. `docs/PROGRAM_MAP.md`, `PROGRESS.md`, generated docs and
+  `agent work/agent5/work-log.txt` are updated.
 
-**Operator answers applied:** Q1 state-changing is dossier-only forever; Q5 no unfixtured node
-in a chain (`graphql_depth` removed); Q7 agent-5 owns `app/pathways/` until promotion;
-Q8 no executable code committed before the Kali run passes — the A1 run passed at 10:10, A2 +
-importer at 10:27, so the verified draft is committed as `29f4154`.
+**Focused Kali checks:** `test_pathways.py` 13/13 OK; `test_pathways_shadow.py` 5/5 OK
+(after fixing a synthetic step that used `read-only` with `query`); `app.pathways.trees_a2`
+78/78; importer exit 0; `update_docs.py` updated and `--check` current.
 
-**Boundary rulings (CLASSIFICATION.md):** `username_enum_probe` B; `account_lockout_scope_probe`
-B; `admin_bfla` A with the `DELETE` branch excluded; `jwt_alg_none` A with
-`safety_class=auth_attempt` and `requires_approval`. Encoded in batch A2 and tested.
+**Full suite (Kali, 10:36:27–11:00:50 UTC):** `Ran 4371 tests in 1414.792s`,
+**OK (skipped=2), RC=0**. Raw output appended to `KALI-RUN-2026-11-30.txt`.
+No live target was touched. State-changing and auth-attempt trees remain dossier-only.
 
-**Files:**
+**Files:** `app/pathways/*`, `app/collectors/pathways.py`, `app/scan.py`,
+`tests/test_pathways_shadow.py`, `docs/PROGRAM_MAP.md`, generated docs, `PROGRESS.md`,
+`Agent Talk/11-30-2026/*`. No `playbooks/`, `techniques/`, `labs/` or 11-29 file edited.
 
-| Area | File | State |
-|---|---|---|
-| 107-detector classification | `CLASSIFICATION.md` | 90 A / 10 B / 7 C; boundary rulings |
-| closed ports + model | `pathways/model.py` | executed indirectly by tests |
-| chain engine | `pathways/engine.py` | discovery/refusal tested |
-| class-B external nodes (10) | `pathways/registry.py` | ports only |
-| class-C (7) | `pathways/registry.py` | no ports |
-| batch A1 entry point | `pathways_drafts/batch_a1.py` | `TREES` + `all_trees()`, 12 trees |
-| batch A2 entry point | `pathways_drafts/batch_a2.py` | `TREES` + `all_trees()`, 78 trees |
-| article importer | `pathways/importer.py` | 378 fixtures → 326 attached, 52 B/C skipped |
-| tests (13) | `pathways/test_pathways.py` | Kali: OK |
-| progress | `PROGRESS-agent5.md` | updated after each part |
-| docs | `TREE-DESIGN.md` App. A, `PROPOSALS.md`, `QUESTIONS.md` | committed |
-
-**Commits:** `b906dfb` — docs only (4 files, 1298 insertions). `7a60594` — AGENTS.md Kali
-address only. `29f4154` — batch A2 + importer + model/tests + classification/state/progress
-(11 files, 1841 insertions), after the 10:27 Kali pass. No push; `main` untouched.
-
-**Not done / next:** production wiring of `discover()`/`execute()` into the scan loop is
-blocked on a real decision: PD-4 promotion (`app/pathways/`) and a role-bound runner. The
-approved design puts live execution behind a shadow phase (`UDJAT_PATH_TREES=shadow`) where
-the old verdict still decides and no finding changes; role probes (`app/pathways/roles.py`)
-are not built. No live target has been touched.
-
-**Ownership:** no `app/`, `tests/`, `playbooks/`, `techniques/`, `labs/` or 11-29 file edited.
+**Ownership:** agent-5 owns `app/pathways/`; the `app/scan.py` change is limited to the
+collector registration listed above. `agent work/agent5/work-log.txt` records the claim and
+the one Windows import attempt that failed before project code executed.
