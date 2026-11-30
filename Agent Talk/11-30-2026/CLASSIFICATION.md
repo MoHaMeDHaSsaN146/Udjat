@@ -47,6 +47,22 @@ Class C (7): `jwt_claims_probe`, `client_side_path_traversal_probe`,
 
 ---
 
+## Boundary rulings (A vs B, technical reason per detector)
+
+The operator asked for the four ambiguous cases to be fixed before batch A2. "Class A" means
+the **claim shape** is a bounded request/response chain; it does **not** mean auto-executable.
+Execution policy is a separate field (`safety_class`, `requires_approval`).
+
+| Detector | Ruling | Technical reason |
+|---|---|---|
+| `username_enum_probe` | **B** (unchanged) | Sends two failed logins. The oracle is a differential, but the effect (failure counter, possible lockout) outlives the response; the engine must not auto-run it as a read-only tree. It stays an external `auth_attempt` node with `username-enumeration` output. |
+| `account_lockout_scope_probe` | **B** (unchanged) | Tries one account from three source addresses and compares lockout markers. The claim is about a stateful counter across requests/addresses, not one response; the counter can outlive the run. External `auth_attempt` node. |
+| `admin_bfla` | **A**, write branch excluded | The executed half is one `OPTIONS` with the peer session (2xx/405 vs 401/403), read-only and single-response. The `DELETE` branch is a separate state-changing dossier and is **not** part of the tree; if it were included the whole detector would be B. Tree step: `method-surface`, `http-method`, `method-enumeration`, `status-delta`, consumes `peer-session`. |
+| `jwt_alg_none` | **A**, approval required | GET-only replay of an unsigned token; no target state changes. Its claim is a bounded preflight+forged comparison, so the shape is A. But it is AUTHN-critical: the A2 step is `safety_class=auth_attempt` and the tree sets `requires_approval`, so the engine never auto-runs it and no state-changing exception is created. |
+
+These rulings are implemented in `pathways_drafts/batch_a2.py` (the two B nodes stay in
+`pathways/registry.py`; `admin_bfla` and `jwt_alg_none` are A2 trees).
+
 ## The 107 (fixture count measured from the corpus)
 
 | # | Detector | Fix. | Class | Technical reason (what decides the verdict) | Ports produced → consumed |
