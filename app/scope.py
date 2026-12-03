@@ -39,7 +39,20 @@ def target_host(target: str) -> str:
 
 
 def normalized_path(path):
-    """Reject ambiguous decoding rather than widening a permission."""
+    """Reject ambiguous decoding rather than widening a permission.
+
+    DECISION — ``%00`` is refused permanently (operator-approved 2026-12-02).
+    A NUL inside a path is the one decode that can turn an allowed scope entry
+    into a different resource at the server: PHP's PDO Firebird driver drops
+    the closing quote after a NUL (CVE-2025-14179), and several path-join bugs
+    truncate at the same byte.  Accepting it would mean every rule match has to
+    reason about what a *different* parser does after the NUL — a general
+    bypass risk traded for a single, very old bug class.  The trade is refused:
+    a target that only answers a NUL-bearing path is out of scope, and the
+    operator tests it by hand.  Do not relax this to add a probe; add a dossier
+    (``docs/CHECK_DOSSIER_nul-byte-sql-2026-12-02.md`` is the existing one).
+    ``tests/test_scope_nul_byte_decision.py`` fails if this changes by accident.
+    """
     if re.search(r'%(?![a-fA-F0-9]{2})', path):
         raise ValueError('invalid percent escape in path')
     decoded = path

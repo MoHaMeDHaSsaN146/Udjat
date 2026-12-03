@@ -84,6 +84,18 @@ class Candidate:
         query = "&".join(f"{encode_param(name)}={encode_param(val)}" for name, val in out)
         return urlunsplit((parts.scheme, parts.netloc, parts.path, query, parts.fragment))
 
+    def with_fragment(self, fragment: str) -> str:
+        """Keep the query (including a valid seed value) and set the fragment.
+
+        A browser sends the query to the server but never sends the fragment.
+        That split is useful when a server validates the query value while the
+        page's own JS reads the whole ``location.href``: the server can accept
+        the seed and the fragment can still reach the client-side sink.
+        """
+        parts = urlsplit(self.url)
+        return urlunsplit((parts.scheme, parts.netloc, parts.path,
+                            parts.query, fragment))
+
     def with_query_pair(self, key: str, value: str) -> str:
         """Append a *new* query key instead of replacing an existing value.
 

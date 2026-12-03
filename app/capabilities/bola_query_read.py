@@ -17,6 +17,7 @@ from app.capabilities.base import (Context, IdentityRead, Result, absent_id,
 NAME = "bola_query_read"
 CATEGORY = "AUTHZ"
 MODE = "probe"
+NEEDS_PEER = True
 
 
 def run(ctx: Context) -> list[Result]:

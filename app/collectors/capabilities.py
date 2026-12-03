@@ -30,7 +30,7 @@ import os
 import urllib.parse
 from pathlib import Path
 
-from app import capabilities, db, scope, sessions
+from app import accounts, capabilities, db, scope, sessions
 from app.capabilities.base import Context
 from app.models import Finding, Project
 from app.runtime import current as run_context
@@ -68,6 +68,22 @@ def _anonymous(name: str) -> bool:
     except Exception:  # an unknown name must not stop the collector
         return False
     return bool(getattr(module, "ANONYMOUS", False))
+
+
+def _needs_peer(name: str) -> bool:
+    """Does this module compare two accounts?
+
+    A missing peer used to drop every capability except the three anonymous
+    one-shot modules, which made one saved session produce almost no coverage.
+    A module that never reads ``ctx.peer_headers`` does not need a second
+    account; a module that does is flagged ``NEEDS_PEER`` and stays out.
+    Unknown modules are treated as peer-dependent (fail closed).
+    """
+    try:
+        module = importlib.import_module(f"app.capabilities.{name}")
+    except Exception:
+        return True
+    return bool(getattr(module, "NEEDS_PEER", False))
 
 
 def _selected() -> list[str] | None:
@@ -123,14 +139,29 @@ def _sessions(project: Project, host: str):
     listed = sessions.list_sessions(project)
     if not listed:
         return None, None
+    by_name = {str(row.get("name") or ""): row for row in listed}
+    # Declared test accounts win: they carry the role the capability layer needs
+    # (owner vs peer) and are bound to this project's target, which a plain
+    # session is not.  A project with no accounts keeps the old behaviour.
+    owner = peer = None
+    try:
+        account_owner, account_peer = accounts.pair(project, host)
+    except (OSError, ValueError, KeyError):
+        account_owner = account_peer = None
+    if account_owner and account_owner.get("session"):
+        owner = by_name.get(str(account_owner["session"]))
+    if account_peer and account_peer.get("session"):
+        peer = by_name.get(str(account_peer["session"]))
     preferred = str((run_context.get() or {}).get("session") or "")
-    owner = next((row for row in listed if row.get("name") == preferred), None)
+    if owner is None:
+        owner = next((row for row in listed if row.get("name") == preferred), None)
     if owner is None:
         owner = next((row for row in listed
                       if sessions.canonical_host(row.get("host") or "") == sessions.canonical_host(host)),
                      None)
-    peer = next((row for row in listed if row is not owner and sessions.canonical_host(
-        row.get("host") or "") == sessions.canonical_host(host)), None)
+    if peer is None:
+        peer = next((row for row in listed if row is not owner and sessions.canonical_host(
+            row.get("host") or "") == sessions.canonical_host(host)), None)
     return owner, peer
 
 
@@ -242,7 +273,8 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         names = [name for name in names
                  if name == "unauth_object_read" or _anonymous(name)]
     elif not peer_headers:
-        names = [name for name in names if name in _ALWAYS]
+        names = [name for name in names
+                 if name in _ALWAYS or not _needs_peer(name)]
     if not names:
         log.info("capabilities: no owner/peer session, so only the anonymous "
                  "module can run; nothing selected")

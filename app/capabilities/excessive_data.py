@@ -22,6 +22,7 @@ from app.capabilities.base import (Context, Result, denied, field_names, fill,
 NAME = "excessive_data"
 CATEGORY = "AUTHZ"
 MODE = "probe"
+NEEDS_PEER = True
 
 _PII_RE = re.compile(
     r"(?i)^(?:e[-_]?mail|phone|mobile|number|full[-_]?name|first[-_]?name|"

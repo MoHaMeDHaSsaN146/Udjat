@@ -26,6 +26,7 @@ from app.capabilities.base import (Context, IdentityRead, Result, absent_id,
 NAME = "bola_object_read"
 CATEGORY = "AUTHZ"
 MODE = "probe"
+NEEDS_PEER = True
 
 
 def reader(ctx: Context, template: str) -> IdentityRead:

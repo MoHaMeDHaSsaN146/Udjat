@@ -28,6 +28,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif Handler.mode == "attr":
             stripped = query.replace("<b>", "").replace("</b>", "")
             body = f'<html><body><input value="{stripped}"></body></html>'
+        elif Handler.mode == "token":
+            token = urllib.parse.parse_qs(
+                urllib.parse.urlsplit(self.path).query).get(
+                    "user_token", [""])[0]
+            if token == "abc123":
+                body = f"<html><body>{query}</body></html>"
+            else:
+                body = ('<html><form><input type="hidden" name="user_token" '
+                        'value="abc123"></form></html>')
         else:
             body = "<html><body>no echo</body></html>"
         raw = body.encode()
@@ -71,6 +80,12 @@ class ReflectionProbeTests(unittest.TestCase):
 
     def test_absent_frame_is_inconclusive(self):
         self.assertEqual(self._run("absent").verdict, "inconclusive")
+
+    def test_a_token_gated_page_is_retried_with_its_hidden_token(self):
+        result = self._run("token")
+        self.assertEqual(result.verdict, "candidate", result.evidence)
+        self.assertTrue(result.raw.get("token"), result.raw)
+        self.assertIn("user_token", result.evidence)
 
     def test_no_parameter_is_blocked(self):
         ctx = Context(self.base, opener=urllib.request.urlopen)

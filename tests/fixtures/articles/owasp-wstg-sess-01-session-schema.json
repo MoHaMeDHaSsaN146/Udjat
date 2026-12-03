@@ -9,5 +9,5 @@
  },
  "detector": "token_randomness_probe",
  "profile": {"routes": {"token": "/api/csrf"}},
- "expected": "candidate"
+ "expected": "confirmed"
 }

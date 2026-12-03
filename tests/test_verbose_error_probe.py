@@ -15,12 +15,33 @@ TRACE = ("Traceback (most recent call last):\n"
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
+    session_id = ""
+
     def log_message(self, *args):
         pass
+
+    def do_POST(self):  # noqa: N802 - http.server contract
+        length = int(self.headers.get("Content-Length") or 0)
+        body = self.rfile.read(length).decode("utf-8", "replace")
+        from urllib.parse import parse_qs
+        Handler.session_id = parse_qs(body).get("id", [""])[0]
+        raw = b"ok"
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
 
     def do_GET(self):  # noqa: N802 - http.server contract
         path, _, query = self.path.partition("?")
         status, body = 200, "ok"
+        if path == "/primed":
+            from urllib.parse import parse_qs
+            value = parse_qs(query).get("id", [""])[0]
+            if value == "'" and Handler.session_id == value:
+                status, body = 500, "Something went wrong"
+            else:
+                status, body = 200, "ok"
         if path == "/trace" and query:
             status, body = 500, TRACE
         elif path == "/single" and query:
@@ -33,6 +54,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                                  "Incorrect syntax near ''.")
         elif path == "/generic":
             status, body = 400, '{"error":"bad request","id":"abc"}'
+        elif path == "/custom" and query:
+            status, body = 500, "Something went wrong"
+        elif path == "/custom-baseline":
+            status, body = 200, "Something went wrong"
         raw = body.encode()
         self.send_response(status)
         self.send_header("Content-Type", "text/html")
@@ -70,6 +95,67 @@ class VerboseErrorTests(unittest.TestCase):
 
     def test_a_generic_error_is_negative(self):
         result = self.verdict("/generic")
+        self.assertEqual(result.verdict, "negative", result.evidence)
+
+    def test_the_quote_shape_is_actually_sent(self):
+        calls = []
+        original = module.Context.get
+
+        def counting(self, url, **kw):
+            calls.append(url)
+            return original(self, url, **kw)
+
+        import unittest.mock
+        with unittest.mock.patch.object(module.Context, "get", counting):
+            self.verdict("/generic")
+        self.assertTrue(any("%27" in url for url in calls), calls)
+
+    def test_a_profile_marker_can_name_a_target_error_page(self):
+        ctx = Context(self.base,
+                      profile={"routes": {"verbose_error": "/custom"},
+                               "settings": {"error_markers":
+                                            ["something went wrong"]}},
+                      opener=urllib.request.urlopen)
+        result = module.run(ctx)[0]
+        self.assertEqual(result.verdict, "candidate", result.evidence)
+        self.assertIn("something went wrong", result.raw["markers"])
+
+    def test_a_session_primed_page_uses_the_generic_prepare_hook(self):
+        Handler.session_id = ""
+        ctx = Context(
+            self.base,
+            profile={"routes": {"verbose_error": "/primed"},
+                     "settings": {"error_markers": ["something went wrong"],
+                                  "error_min_markers": 1,
+                                  "verbose_prepare": [{
+                                      "path": "/session",
+                                      "params": {"id": "{value}"}}]}},
+            opener=urllib.request.urlopen)
+        result = module.run(ctx)[0]
+        self.assertEqual(result.verdict, "confirmed", result.evidence)
+        self.assertIn("threshold=1", result.evidence)
+
+    def test_the_same_page_without_prepare_is_negative(self):
+        Handler.session_id = ""
+        ctx = Context(
+            self.base,
+            profile={"routes": {"verbose_error": "/primed"},
+                     "settings": {"error_markers": ["something went wrong"],
+                                  "error_min_markers": 1}},
+            opener=urllib.request.urlopen)
+        self.assertEqual(module.run(ctx)[0].verdict, "negative")
+
+    def test_a_profile_marker_is_not_read_without_the_profile(self):
+        result = self.verdict("/custom")
+        self.assertEqual(result.verdict, "negative", result.evidence)
+
+    def test_a_marker_already_in_the_baseline_cannot_confirm(self):
+        ctx = Context(self.base,
+                      profile={"routes": {"verbose_error": "/custom-baseline"},
+                               "settings": {"error_markers":
+                                            ["something went wrong"]}},
+                      opener=urllib.request.urlopen)
+        result = module.run(ctx)[0]
         self.assertEqual(result.verdict, "negative", result.evidence)
 
     def test_without_a_route_it_refuses(self):

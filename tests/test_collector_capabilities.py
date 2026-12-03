@@ -27,11 +27,26 @@ class CapabilityCollectorTests(unittest.TestCase):
         with patch.dict(os.environ, {"UDJAT_CAPABILITIES": "on"}):
             self.assertIsNone(collector._selected())
 
+    def test_peer_only_modules_are_flagged(self):
+        self.assertTrue(collector._needs_peer("bola_object_read"))
+        self.assertTrue(collector._needs_peer("bola_query_read"))
+        self.assertTrue(collector._needs_peer("excessive_data"))
+        self.assertFalse(collector._needs_peer("reflection_probe"))
+        self.assertFalse(collector._needs_peer("token_randomness_probe"))
+        self.assertTrue(collector._needs_peer("does_not_exist"))
+
     def test_crapi_profile_matches_the_lab_host(self):
-        path, profile = collector._profile_for("127.0.0.1")
-        if path is None:
+        # Several lab profiles share 127.0.0.1 (crAPI, DVWA).  A bare host
+        # cannot disambiguate them; the operator's explicit profile override
+        # is the supported selector.  Keep the host-match assertion by
+        # pointing the override at crAPI's own file.
+        crapi = collector.ROOT / "labs" / "crapi" / "capabilities.json"
+        if not crapi.exists():
             self.skipTest("crAPI capability profile is not distributed "
                           "(labs/ is not part of the repository)")
+        with patch.dict(os.environ, {
+                "UDJAT_CAPABILITY_PROFILE": str(crapi)}):
+            path, profile = collector._profile_for("127.0.0.1")
         self.assertIsNotNone(path)
         self.assertEqual(profile.get("name"), "crapi")
         self.assertIn("mechanic_report",

@@ -323,6 +323,44 @@ class PrecisionTests(unittest.TestCase):
         self.assertEqual(candidate.with_param("q", "abc"),
                          "https://shop.test/#/search?q=abc")
 
+    def test_fragment_probe_keeps_a_valid_query_seed(self):
+        from app.browser.detectors.dom_xss import DETECTOR as DOM_XSS
+
+        candidate = Candidate("https://shop.test/page?lang=English",
+                              params=("lang",))
+        probes = [p for p in DOM_XSS.probes(candidate)
+                  if p.extra.get("vector") == "fragment-markup"]
+        self.assertEqual(len(probes), 2)
+        self.assertTrue(all(p.url.startswith(
+            "https://shop.test/page?lang=English#") for p in probes))
+        self.assertTrue(all(p.token in p.url for p in probes))
+        self.assertTrue(all(p.extra.get("client_fragment") for p in probes))
+
+    def test_fragment_probe_needs_a_seed_value(self):
+        from app.browser.detectors.dom_xss import DETECTOR as DOM_XSS
+
+        candidate = Candidate("https://shop.test/page", params=("lang",))
+        probes = [p for p in DOM_XSS.probes(candidate)
+                  if p.extra.get("vector") == "fragment-markup"]
+        self.assertEqual(probes, [])
+
+    def test_fragment_probe_with_a_write_sink_is_high_confidence(self):
+        from app.browser.detectors.dom_xss import DETECTOR as DOM_XSS
+
+        candidate = Candidate("https://shop.test/page?lang=English",
+                              params=("lang",))
+        probe = next(p for p in DOM_XSS.probes(candidate)
+                     if p.extra.get("vector") == "fragment-markup")
+        obs = Observation(probe_url=probe.url, ok=True, snapshot={
+            "text": "", "html": "",
+            "hits": [{"kind": "dom_xss", "token": probe.token, "url": probe.url}],
+            "events": [{"sink": "write", "kind": "dom",
+                        "detail": probe.token, "stack": "at write"}],
+        })
+        found = DOM_XSS.evaluate(probe, obs)
+        self.assertIsNotNone(found)
+        self.assertEqual(found.confidence, "high")
+
     def test_fragment_execution_is_a_medium_dom_finding(self):
         """The fragment never reaches the server, so execution is DOM-side even
         when a framework binding hides the exact sink from instrumentation."""

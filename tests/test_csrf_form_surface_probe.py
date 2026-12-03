@@ -23,13 +23,29 @@ _BARE = """<html><body>
 _GET_ONLY = """<html><body><form action="/search">
   <input name="q"></form></body></html>"""
 
+_GET_STATEFUL = """<html><body><form action="/account/password">
+  <input name="password_new"><input name="password_conf">
+</form></body></html>"""
+
+_PREFIXED = """<html><body><form method="post" action="/account/email">
+  <input type="hidden" name="_token" value="x">
+  <input name="email">
+</form></body></html>"""
+
+_DVWA_TOKEN = """<html><body><form action="#" method="GET">
+  <input type="password" name="password_new">
+  <input type="hidden" name="user_token" value="abc">
+</form></body></html>"""
+
 
 class _Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
     def do_GET(self):
-        pages = {"/guarded": _GUARDED, "/bare": _BARE, "/search": _GET_ONLY}
+        pages = {"/guarded": _GUARDED, "/bare": _BARE, "/search": _GET_ONLY,
+                 "/account": _GET_STATEFUL, "/dvwa": _DVWA_TOKEN,
+                 "/prefixed": _PREFIXED}
         body = pages.get(self.path.split("?")[0], "<html>nothing</html>")
         raw = body.encode()
         self.send_response(200)
@@ -69,6 +85,11 @@ class CsrfFormSurfaceTests(unittest.TestCase):
         self.assertEqual(result.verdict, "negative", result.evidence)
         self.assertEqual(result.raw["without_token"], 0)
 
+    def test_a_user_token_field_is_recognised_as_guarded(self):
+        result = module.run(self.context("/dvwa"))[0]
+        self.assertEqual(result.verdict, "negative", result.evidence)
+        self.assertEqual(result.raw["without_token"], 0)
+
     def test_samesite_lax_is_reported_as_the_mitigation(self):
         result = module.run(self.context("/guarded"))[0]
         self.assertIn("same_site=lax", result.evidence)
@@ -77,6 +98,18 @@ class CsrfFormSurfaceTests(unittest.TestCase):
         result = module.run(self.context("/search"))[0]
         self.assertEqual(result.verdict, "negative", result.evidence)
         self.assertIn("no state-changing form", result.title)
+
+    def test_a_state_changing_get_form_without_a_token_is_a_candidate(self):
+        result = module.run(self.context("/account"))[0]
+        self.assertEqual(result.verdict, "candidate", result.evidence)
+        self.assertEqual(result.raw["state_changing"], 1)
+        self.assertEqual(result.raw["without_token"], 1)
+        self.assertIn("GET", result.evidence)
+
+    def test_a_prefixed_token_field_is_recognised_as_guarded(self):
+        result = module.run(self.context("/prefixed"))[0]
+        self.assertEqual(result.verdict, "negative", result.evidence)
+        self.assertEqual(result.raw["without_token"], 0)
 
     def test_exactly_one_request_is_sent(self):
         ctx = self.context("/bare")

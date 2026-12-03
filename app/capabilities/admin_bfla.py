@@ -13,6 +13,7 @@ from app.capabilities.base import Context, Result, denied, fill, ok
 NAME = "admin_bfla"
 CATEGORY = "AUTHZ"
 MODE = "gated"
+NEEDS_PEER = True
 
 
 def run(ctx: Context) -> list[Result]:

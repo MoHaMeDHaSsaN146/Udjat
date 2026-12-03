@@ -44,6 +44,11 @@ class Observation:
     snapshot: dict[str, Any] = field(default_factory=dict)
     blocked: list[dict[str, str]] = field(default_factory=list)
     error: str = ""
+    #: The HTTP response body of the first navigation, when Playwright exposes
+    #: it.  A reflected-XSS finding needs to prove the payload came back from
+    #: the server, not only that a client-side sink executed it; this is the
+    #: server-side half of that proof.  Never stored in a report.
+    response_text: str = ""
     elapsed_ms: int = 0
 
     @property
@@ -241,9 +246,16 @@ class BrowserManager:
                 # pending) load event.  The settle window then gives Angular
                 # time to render and execute the injected handler.  The caller
                 # can shorten navigation_ms for SPA-heavy UI runs.
-                page.goto(url, wait_until="domcontentloaded",
-                          timeout=self.config.timeouts.navigation_ms)
+                response = page.goto(url, wait_until="domcontentloaded",
+                                     timeout=self.config.timeouts.navigation_ms)
                 result.ok = True
+                if response is not None:
+                    try:
+                        result.response_text = response.text()[:200000]
+                    except Exception:
+                        # A response body can be unavailable after a redirect
+                        # or a download; the observation is still valid.
+                        result.response_text = ""
             except PlaywrightTimeout as exc:
                 result.error = f"navigation timeout: {exc}".strip()
             except PlaywrightError as exc:

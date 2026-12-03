@@ -44,6 +44,7 @@ DEFAULT_SINKS: tuple[str, ...] = (
 
 DEFAULT_DETECTORS: dict[str, bool] = {
     "dom_xss": True,
+    "reflected_xss": True,
     "csti": True,
     "prototype_pollution": True,
     "postmessage": True,

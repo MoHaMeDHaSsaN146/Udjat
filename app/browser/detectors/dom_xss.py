@@ -1,6 +1,14 @@
-"""DOM XSS: the canary must *execute*, not merely appear in the markup."""
+"""DOM XSS: the canary must *execute*, not merely appear in the markup.
+
+Besides direct query injection, a candidate that already has a valid query
+value gets a fragment-seed probe: the server sees the valid value, while a
+page that reads the complete `location.href` still sees the fragment.  This
+catches server-side allowlists that leave a client-side sink reachable.
+"""
 
 from __future__ import annotations
+
+from urllib.parse import parse_qsl, urlsplit
 
 from app.browser.detectors.base import (
     Candidate,
@@ -35,6 +43,15 @@ _SCRIPT_DIRECTIVES = ("script-src", "default-src")
 
 def _page_text(obs: Observation) -> str:
     return f"{obs.snapshot.get('text') or ''}\n{obs.snapshot.get('html') or ''}"
+
+
+def _query_seed(candidate: Candidate, param: str) -> str:
+    """A non-empty query value already present in the candidate URL."""
+    for name, value in parse_qsl(urlsplit(candidate.url).query,
+                                keep_blank_values=True):
+        if name == param and value:
+            return value
+    return ""
 
 
 def csp_blocked(obs: Observation, token: str) -> dict | None:
@@ -113,6 +130,31 @@ class DomXssDetector(Detector):
                 extra={"vector": "javascript-url", "client_fragment": client_fragment},
                 note="javascript: URL consumed by a location handler, clicked once",
             ))
+
+            # A server may validate the query value while the page's client-side
+            # code reads the whole URL.  A fragment is never sent to the server,
+            # so a valid seed value can pass the server check while the fragment
+            # still reaches a sink such as location.href + document.write.
+            seed = _query_seed(candidate, param)
+            if seed and not client_fragment:
+                for template in (
+                    "'><svg/onload=window.__UDJAT__.hit('dom_xss','{t}')>",
+                    "'><img src=x onerror=\"window.__UDJAT__.hit('dom_xss','{t}')\">",
+                ):
+                    token = new_token("xss")
+                    payload = template.format(t=token)
+                    probes.append(Probe(
+                        detector=self.name,
+                        candidate_url=candidate.url,
+                        url=candidate.with_fragment(payload),
+                        token=token,
+                        param=param,
+                        payload=payload,
+                        extra={"vector": "fragment-markup",
+                               "client_fragment": True, "seed": seed},
+                        note=("fragment payload after a valid query seed; the "
+                              "fragment is client-only"),
+                    ))
         return probes
 
     def evaluate(self, probe: Probe, obs: Observation) -> Finding | None:

@@ -14,11 +14,13 @@ from app.browser.detectors import (
     link_manipulation,
     postmessage,
     prototype_pollution,
+    reflected_xss,
 )
 from app.browser.detectors.base import Candidate, Detector, Finding, Probe
 
 _FACTORIES = {
     "dom_xss": lambda config: dom_xss.DETECTOR,
+    "reflected_xss": lambda config: reflected_xss.DETECTOR,
     "csti": lambda config: csti.DETECTOR,
     "prototype_pollution": lambda config: prototype_pollution.DETECTOR,
     "postmessage": lambda config: postmessage.DETECTOR,

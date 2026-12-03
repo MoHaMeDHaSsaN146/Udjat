@@ -18,7 +18,12 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest import mock
 
-from app.browser.detectors import dom_clobbering, postmessage, prototype_pollution
+from app.browser.detectors import (
+    dom_clobbering,
+    postmessage,
+    prototype_pollution,
+    reflected_xss,
+)
 from app.browser.detectors.base import Candidate
 from app.browser.manager import Observation
 from app.capabilities import browser_client_probe
@@ -61,6 +66,46 @@ class PostMessageDetectorTests(unittest.TestCase):
         note = self.detector.inconclusive(self.probe, obs)
         self.assertIn("executable sink", note)
         self.assertIn("origin", note)
+
+
+class ReflectedXssDetectorTests(unittest.TestCase):
+    def setUp(self):
+        self.detector = reflected_xss.DETECTOR
+        self.probe = self.detector.probes(
+            Candidate("http://target.test/search", params=("q",)))[0]
+
+    def test_response_token_plus_execution_is_confirmed(self):
+        obs = Observation(
+            probe_url="http://target.test/search",
+            ok=True,
+            response_text=f"<html>{self.probe.payload}</html>",
+            snapshot={"hits": [{"kind": "reflected_xss",
+                                  "token": self.probe.token}]},
+        )
+        finding = self.detector.evaluate(self.probe, obs)
+        self.assertIsNotNone(finding)
+        self.assertEqual(finding.confidence, "high")
+        self.assertIn("server", finding.sink.lower())
+        self.assertTrue(any(self.probe.token in line for line in finding.evidence))
+
+    def test_execution_without_the_server_token_is_not_reflected_xss(self):
+        obs = Observation(
+            probe_url="http://target.test/search", ok=True,
+            response_text="<html>static</html>",
+            snapshot={"hits": [{"kind": "reflected_xss",
+                                  "token": self.probe.token}]},
+        )
+        self.assertIsNone(self.detector.evaluate(self.probe, obs))
+        note = self.detector.inconclusive(self.probe, obs)
+        self.assertIn("client-side", note)
+
+    def test_reflection_without_execution_is_inconclusive(self):
+        obs = Observation(
+            probe_url="http://target.test/search", ok=True,
+            response_text=self.probe.payload, snapshot={"hits": []},
+        )
+        self.assertIsNone(self.detector.evaluate(self.probe, obs))
+        self.assertIn("no handler ran", self.detector.inconclusive(self.probe, obs))
 
 
 class DomClobberingDetectorTests(unittest.TestCase):
@@ -159,6 +204,55 @@ class CapabilityGateTests(unittest.TestCase):
             "guard": {"blocked": []},
         })
         self.assertEqual(mapped[0].verdict, "negative")
+
+    def test_a_note_row_cannot_hide_its_detector(self):
+        # A runner note may carry its own detector key; the mapper's label must
+        # win so the caller can still find the result by detector name.
+        mapped = browser_client_probe._map("dom_xss", {
+            "findings": [], "unconfirmed": [],
+            "notes": [{"detector": None, "note": "inert sink",
+                       "count": 1, "url": "http://target.test/"}],
+            "stopped": "", "stats": {}, "guard": {"blocked": []},
+        })
+        self.assertEqual(mapped[0].raw["detector"], "dom_xss")
+
+    def test_dom_xss_page_budget_covers_every_payload(self):
+        # Five shapes times two parameters: a smaller budget stops the run and
+        # reads as blocked before the last shapes can be judged.
+        config = browser_client_probe._config("dom_xss", "target.test")
+        self.assertGreaterEqual(config.pacing.max_pages, 10)
+
+    def test_the_session_cookie_becomes_a_playwright_cookie(self):
+        ctx = Context(
+            "http://target.test/app",
+            headers={"Cookie": "sid=abc123; theme=dark",
+                     "Authorization": "Bearer token"},
+        )
+        cookies, headers = browser_client_probe._session(ctx)
+        self.assertEqual(
+            [(c["name"], c["value"]) for c in cookies],
+            [("sid", "abc123"), ("theme", "dark")])
+        self.assertTrue(all(c["url"] == ctx.base_url for c in cookies))
+        self.assertNotIn("Cookie", headers)
+        self.assertEqual(headers.get("Authorization"), "Bearer token")
+
+    def test_a_declared_browser_route_carries_its_own_parameter(self):
+        ctx = Context(
+            "http://target.test/",
+            profile={"settings": {
+                "browser_verify": True,
+                "browser_params": ["q"],
+                "browser_routes": [
+                    {"path": "/sink", "param": "default"},
+                ],
+            }},
+        )
+        candidates = browser_client_probe._candidates(ctx)
+        urls = [candidate.url for candidate in candidates]
+        self.assertIn("http://target.test/sink", urls)
+        sink = next(c for c in candidates if c.url.endswith("/sink"))
+        self.assertEqual(sink.params, ("default",))
+        self.assertEqual(candidates[0].params, ("q",))
 
 
 PAGE = """<!doctype html>

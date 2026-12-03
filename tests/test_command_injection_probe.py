@@ -20,11 +20,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
-    def do_GET(self):  # noqa: N802 - http.server contract
-        value = urllib.parse.parse_qs(
-            urllib.parse.urlsplit(self.path).query).get("cmd", [""])[0]
+    def _send(self, value):
         status, body = 200, "ok"
-        if Handler.mode == "shell" and any(
+        if Handler.mode in ("shell", "post-shell") and any(
                 token in value for token in ("'", '"', "$(", "`")):
             status, body = 500, SHELL_ERROR
         elif Handler.mode == "echo-app":
@@ -37,6 +35,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(raw)))
         self.end_headers()
         self.wfile.write(raw)
+
+    def do_GET(self):  # noqa: N802 - http.server contract
+        value = urllib.parse.parse_qs(
+            urllib.parse.urlsplit(self.path).query).get("cmd", [""])[0]
+        self._send(value)
+
+    def do_POST(self):  # noqa: N802 - http.server contract
+        length = int(self.headers.get("Content-Length") or 0)
+        body = self.rfile.read(length).decode("utf-8", "replace")
+        value = urllib.parse.parse_qs(body).get("ip", [""])[0]
+        self._send(value)
 
 
 class CommandInjectionTests(unittest.TestCase):
@@ -69,6 +78,16 @@ class CommandInjectionTests(unittest.TestCase):
     def test_an_application_error_that_looks_like_a_shell_error_is_not_a_hit(self):
         result = self._run("echo-app")[0]
         self.assertEqual(result.verdict, "negative", result.evidence)
+
+    def test_a_declared_post_form_is_probed_with_the_same_unbalanced_payloads(self):
+        Handler.mode = "post-shell"
+        ctx = Context(self.base, opener=urllib.request.urlopen,
+                      profile={"settings": {"command_method": "POST",
+                                            "command_params": ["ip"],
+                                            "command_extra": {"Submit": "Submit"}}})
+        result = module.run(ctx)[0]
+        self.assertEqual(result.verdict, "candidate", result.evidence)
+        self.assertIn("method=POST", result.evidence)
 
     def test_no_parameter_is_blocked(self):
         ctx = Context("http://127.0.0.1:9/", opener=urllib.request.urlopen)

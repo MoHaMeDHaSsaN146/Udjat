@@ -18,5 +18,5 @@
    "token": "/api/csrf"
   }
  },
- "expected": "candidate"
+ "expected": "confirmed"
 }

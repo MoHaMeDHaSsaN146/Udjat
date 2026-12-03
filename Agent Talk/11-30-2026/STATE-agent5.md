@@ -48,3 +48,28 @@ No live target was touched. State-changing and auth-attempt trees remain dossier
 **Ownership:** agent-5 owns `app/pathways/`; the `app/scan.py` change is limited to the
 collector registration listed above. `agent work/agent5/work-log.txt` records the claim and
 the one Windows import attempt that failed before project code executed.
+
+**DVWA Low trial (2026-11-30, after the full-suite run):** live target at
+`http://192.168.1.35:8080/setup.php` (already set up), manual admin/`low` session supplied
+only through `DVWA_COOKIE`. `discover()`: 90 trees, 31 chains, 0 executable, 31 withheld,
+all `execute()` results `blocked: no-role-bound-site`; 0 tree requests. Read-only probes:
+reflected XSS candidate, LFI confirmed via a lab-only `php://filter` read of `include.php`,
+verbose SQLi-page error probe negative, CSRF POST-form surface negative (DVWA form is GET);
+stored XSS and command injection withheld. The promoted `lfi_wrapper_probe` selected
+`index.php` and self-included, hanging the PHP server; it was restarted and the harness now
+uses `include.php`. Artifacts: `DVWA-TRIAL.md` and `labs/dvwa-trial/` (JSON + shadow + harness);
+the harness is under a locally excluded `/labs/` path. No commit. Operational dependency:
+8080 reads MariaDB 3307 from `/home/kali/dvwa-db-copy`; that copy must stay running while
+8080 is used (stopping it makes 8080 return 500).
+
+**DVWA full matrix (2026-11-30 12:20 UTC):** all four levels, 19 pages. Security was
+switched with `security.php` + `user_token`, read back per level, and restored to `low`.
+Probe results are level-separated for SQLi (boolean), reflected XSS, command injection,
+CSRF, LFI, weak IDs and open redirect; stored/upload/CAPTCHA/brute/auth/BAC/crypto are
+dossiers and DOM/API/JS are not-run. Seven capability/lab fixes are in
+`PROBLEMS-FOUND.md`; `DVWA-FULL-REPORT.md` is the single final report. Chains remain
+90/31/0 executable; no site binder. Old `dvwa9-*` databases have 0 active findings, so
+the old "catches everything" premise is not supported. Focused tests 37/37 OK, detector
+levels 64/64 OK, docs updated/current; full suite result appended when it completes.
+levels 64/64 OK, docs updated/current; full suite **Ran 4379 tests in 1608.436s,
+OK (skipped=2), RC=0**.

@@ -5,6 +5,9 @@ from different angles: did attacker-controlled data reach an *executable* sink
 in the page, not merely the markup?
 
 * ``dom_xss`` — a URL parameter reached a markup/code sink and the canary ran;
+* ``reflected_xss`` — the server echoed the parameter and the browser ran the
+  echoed handler (the response body must contain the token, so a client-side
+  sink cannot be mistaken for a server reflection);
 * ``prototype_pollution`` — a URL key wrote a per-run property to
   ``Object.prototype``, read back from a fresh object;
 * ``postmessage`` — a listener accepted a message whose origin was a foreign
@@ -34,15 +37,18 @@ NAME = "browser_client_probe"
 CATEGORY = "CLIENT"
 MODE = "probe"
 
-_DETECTORS = ("dom_xss", "prototype_pollution", "postmessage", "dom_clobbering")
+_DETECTORS = ("dom_xss", "reflected_xss", "prototype_pollution", "postmessage",
+              "dom_clobbering")
 
 #: Detectors that inject through an existing parameter.  The other two have a
 #: surface even on a page with no query string: a message listener or a
 #: client-side parser that merges query keys.
-_NEEDS_PARAMS = {"dom_xss", "dom_clobbering"}
+_NEEDS_PARAMS = {"dom_xss", "reflected_xss", "dom_clobbering"}
 
 _TITLES = {
     "dom_xss": "DOM XSS: a URL parameter reached an executable sink and ran",
+    "reflected_xss": (
+        "Reflected XSS: the server echoed the parameter and the browser ran it"),
     "prototype_pollution": (
         "Client-side prototype pollution: a URL key wrote Object.prototype"),
     "postmessage": (
@@ -85,19 +91,55 @@ def _params(ctx: Context) -> list[str]:
     return list(dict.fromkeys(params))[:2]
 
 
+def _declared_routes(ctx: Context) -> list[tuple[str, tuple[str, ...]]]:
+    """Routes the profile names explicitly, with optional per-route params.
+
+    A target can keep its clickable DOM sinks on a page that is not linked from
+    the root and is not in the discovered route table yet (a lab page reached
+    by its menu is the common case).  ``browser_routes`` lets the profile name
+    that page without pretending the crawler found it; the browser guard still
+    limits every request to the profile host.
+    """
+    raw = ctx.setting("browser_routes") or []
+    if isinstance(raw, str):
+        raw = [raw]
+    default = tuple(_params(ctx))
+    out: list[tuple[str, tuple[str, ...]]] = []
+    for item in raw:
+        if isinstance(item, str):
+            path, params = item, default
+        elif isinstance(item, dict):
+            path = str(item.get("path") or "")
+            many = item.get("params")
+            one = item.get("param")
+            if isinstance(many, (list, tuple)):
+                params = tuple(str(p) for p in many if str(p))
+            elif one:
+                params = (str(one),)
+            else:
+                params = default
+        else:
+            continue
+        if path:
+            out.append((ctx.url(path), params))
+    return out
+
+
 def _candidates(ctx: Context):
     from app.browser.detectors import Candidate
 
     params = tuple(_params(ctx))
-    urls = [ctx.base_url]
+    entries: list[tuple[str, tuple[str, ...]]] = [(ctx.base_url, params)]
     for row in ctx.routes:
         if str(row.get("method") or "GET").upper() != "GET":
             continue
         path = str(row.get("path") or row.get("route") or "")
         if path:
-            urls.append(ctx.url(path))
-    unique = list(dict.fromkeys(urls))[:2]
-    return [Candidate(url=url, params=params, source="capability") for url in unique]
+            entries.append((ctx.url(path), params))
+    entries.extend(_declared_routes(ctx))
+    unique = list(dict.fromkeys(entries))[:3]
+    return [Candidate(url=url, params=route_params, source="capability")
+            for url, route_params in unique]
 
 
 def _evidence(row: dict) -> str:
@@ -111,12 +153,36 @@ def _evidence(row: dict) -> str:
     return "; ".join(str(p) for p in parts)
 
 
+def _session(ctx: Context) -> tuple[list[dict[str, str]], dict[str, str]]:
+    """Split the context's session into Playwright cookies and extra headers.
+
+    A capability receives the operator's host-locked session as headers.  A
+    cookie header has to reach the browser as cookies; sending it as an extra
+    request header makes Playwright ignore it for the document request.  Other
+    headers (Authorization, a custom token) stay headers.
+    """
+    headers = dict(ctx.headers or {})
+    raw = ""
+    for name in list(headers):
+        if name.lower() == "cookie":
+            raw = str(headers.pop(name) or "")
+    cookies: list[dict[str, str]] = []
+    for part in raw.split(";"):
+        name, separator, value = part.strip().partition("=")
+        if name and separator:
+            cookies.append({"name": name, "value": value, "url": ctx.base_url})
+    return cookies, headers
+
+
 def _config(detector: str, netloc: str):
     from app.browser.config import load_config
     from app.browser.detectors import DETECTOR_NAMES
 
     overrides = [
-        "pacing.max_pages=6",
+        # DOM XSS emits five payload shapes per parameter; a six-page budget
+        # stops before the last shapes are observed and reads as "blocked",
+        # not as a negative.  The budget bounds work, it must not hide probes.
+        "pacing.max_pages=16",
         "pacing.delay_ms=0",
         "pacing.max_rps=5",
         "runs.confirmations=1",
@@ -137,7 +203,8 @@ def _map(detector: str, report: dict) -> list[Result]:
             _TITLES.get(detector, f"{detector}: client-side sink executed"),
             _evidence(row),
             url=str(row.get("url") or ""),
-            raw={"detector": detector, **row},
+            raw={**(row if isinstance(row, dict) else {}),
+                 "detector": detector},
         ))
 
     for row in report.get("unconfirmed") or []:
@@ -146,7 +213,8 @@ def _map(detector: str, report: dict) -> list[Result]:
             f"{_TITLES.get(detector, detector)} (not reproduced in every run)",
             _evidence(row),
             url=str(row.get("url") or ""),
-            raw={"detector": detector, **row},
+            raw={**(row if isinstance(row, dict) else {}),
+                 "detector": detector},
         ))
 
     if report.get("stopped"):
@@ -166,7 +234,8 @@ def _map(detector: str, report: dict) -> list[Result]:
             f"{note.get('note')}; occurrences={note.get('count', 1)}; "
             f"url={note.get('url', '-')}",
             url=str(note.get("url") or ""),
-            raw={"detector": detector, **note}))
+            raw={**(note if isinstance(note, dict) else {}),
+                 "detector": detector}))
 
     if not results:
         stats = report.get("stats") or {}
@@ -226,7 +295,9 @@ def run(ctx: Context) -> list[Result]:
             continue
         try:
             config = _config(detector, parts.netloc.lower())
-            report = Runner(config, NetworkGuard(config)).run(candidates)
+            cookies, headers = _session(ctx)
+            report = Runner(config, NetworkGuard(config),
+                            cookies=cookies, headers=headers).run(candidates)
         except (ConfigError, OSError, ValueError) as exc:
             results.append(Result(
                 NAME, CATEGORY, "blocked",
