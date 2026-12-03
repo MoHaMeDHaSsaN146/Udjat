@@ -74,6 +74,17 @@ Target من المستخدم → التحقق والتخطيط وscope → إن�
 - `app/coverage.py`: كل زوج `service × technique` موجود افتراضيًا كـ`not_implemented` مع سبب؛ لا صف غائب بصمت. الحالات المثبتة (`automated_finding`، `bounded_probe`، `session_assisted`) تتطلب `evidence_id` و`last_run`، وأي حالة فجوة (`suggestion_only`، `manual`، `blocked_*`، `not_implemented`) تتطلب سببًا. تسجيل زوج غير معلن أو خفض حالة دون `replace=True` يُرفض. `summary()` و`gaps()` و`to_dict()` تعرض المصفوفة بشكل حتمي.
 - `app/techniques/`: مخطط الحزم v1 (preconditions، probe، oracle مع control، references، tier). `draft` يمكن أن يكون بلا fixture؛ `tested`/`trusted` يتطلبان `lab_fixture` نسبيًا وموجودًا، و`trusted` يتطلب أيضًا `false_positive_notes`. الحزمة الحرجة (`state_change` أو `severity: critical`) dossier-only ولا تكون `runnable` أبدًا. `AUTHN`/`auth_attempt` ليست dossier-only لكنها تتطلب `requires_second_confirmation` قبل أي تشغيل. الحزمة `read_only` يجب أن تستخدم `GET`/`HEAD`؛ إعلان `read_only` مع `DELETE` أو `POST` خطأ schema. المحمّل يقرأ YAML فقط ولا ينفذ شيئًا؛ معرف مكرر خطأ وليس استبدالًا صامتًا.
 - `techniques/*.yaml`: بيانات الخبرة (preconditions/probe/oracle/control/references) وليست كودًا. الحزم الثلاث الحالية `draft` بلا ادعاء fixture.
+- `app/capabilities/css_injection_probe.py`: probe قراءة فقط (GETين) يثبت أن parameter يصل إلى `<style>` أو `style=""` مع بقاء `{...}` سليمة؛ النص العادي أو الأقواس المحذوفة `negative`، وغياب الـparameter أو جدار الدخول `blocked`. لا listener ولا exfiltration؛ تلك تبقى في `techniques/css-exfiltration.yaml`.
+
+## فهرس تغطية البيانات (NVD / Exploit-DB)
+
+- `app/data_coverage.py`: فهرس SQLite واحد (`data/coverage/coverage.db`) بجدولي FTS5؛ `nvd` (id/description/published/severity/cvss/cpe/references) و`exploits` (uid/id/source/title/date/author/kind/platform/path/codes/tags). البحث `search()` يعيد NVD عبر FTS5 وEDB عبر `LIKE`، والـCVE id يُستعلم به مباشرة قبل FTS.
+- بناء NVD لا يخرج عن `app/nvd_feed` (المفتاح، 6s، 50/30s، أرضية الساعتين، والقفل)؛ `resultsPerPage=2000` و`startIndex` مع `--resume` بعد أي timeout، و`nvd_next_index` محفوظ في `meta`. الـtransport الافتراضي أصبح `curl_transport`: المفتاح في ملف config بصلاحية 0600 ولا يظهر في argv؛ الـpacing والقفل يبقيان في `nvd_feed`.
+- `build_fts()` و`rebuild_fts_local()` و`python -m app.data_coverage fts` يبنون FTS5 محليًا (نسخة على قرص سريع ثم استبدال ذري) بدل الكتابة المباشرة على مجلد مشترك بطيء.
+- بناء EDB يقرأ CSVs المحلية التي يستخدمها `searchsploit` (46,990 exploit + 1,065 shellcode)؛ مفتاح الصف `source:seq` لأن 472 صفًا يشاركون نفس الـEDB id.
+- `validate(sample=500)` يأخذ عينة حتمية موزعة على الجدولين ويتحقق من الحقول الإجبارية ومن أن كل صف يُعاد عبر نفس `search()`؛ لا يحوّل أي صف إلى كود.
+- `scripts/catalog_tree.py` يولّد `docs/catalog-tree.html` (شجرة ثابتة: WSTG category ← source ← pattern، بألوان الحالة وعلامة لما أُضيف في موجات القراءة).
+- النتيجة المقاسة على Kali (2026-12-03): NVD **437,865** + EDB **48,055** = **485,920** صفًا، و`validate --sample 500` نجح **500/500** (451 NVD + 49 EDB) في 11.6s؛ القاعدة 1.31GB ومستثناة عبر `/data/`.
 
 ## شجرة الطرق (app/pathways)
 

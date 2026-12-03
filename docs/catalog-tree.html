@@ -1,0 +1,324 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Udjat catalog tree — 133 patterns</title>
+<style>
+:root{--bg:#0f172a;--panel:#111c33;--line:#24324d;--text:#e6edf7;
+--muted:#93a4c0;--green:#2fbf71;--amber:#e0a526;--grey:#7b879b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);
+font:15px/1.5 -apple-system,Segoe UI,Roboto,Arial,sans-serif;padding:28px}
+h1{font-size:26px;margin:0 0 6px}p.sub{color:var(--muted);margin:0 0 18px}
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin:0 0 20px;color:var(--muted)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.green{background:var(--green)}.amber{background:var(--amber)}.grey{background:var(--grey)}
+.new{color:#7dd3fc;font-weight:700}
+.cards{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+padding:10px 16px;min-width:120px}.card b{display:block;font-size:22px}
+details{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+margin:8px 0;padding:8px 12px}details details{background:#0d1729}
+summary{cursor:pointer;font-weight:600}summary .count{color:var(--muted);font-weight:400}
+details details summary{font-weight:500;color:#c7d2e5}
+ul.pats{list-style:none;margin:6px 0 4px;padding:0 0 0 6px}
+ul.pats li{padding:3px 0;border-bottom:1px dashed #1d2a42;display:flex;
+gap:10px;align-items:baseline}ul.pats li:last-child{border:0}
+.badge{font-size:11px;text-transform:uppercase;letter-spacing:.04em;
+padding:1px 7px;border-radius:99px;border:1px solid}
+.badge.implemented{color:var(--green);border-color:var(--green)}
+.badge.dossier{color:var(--amber);border-color:var(--amber)}
+.badge.reference_only{color:var(--grey);border-color:var(--grey)}
+.map{color:var(--muted);font-size:12px;margin-left:auto;max-width:46%;
+overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.note{color:var(--muted);font-size:12px;display:block;margin:2px 0 0 0}
+footer{color:var(--muted);margin-top:26px;font-size:12px}
+</style></head><body>
+<h1>Udjat research catalog — 133 patterns</h1>
+<p class="sub">Root: WSTG category &rarr; source &rarr; pattern. Status is the catalog status, not a verdict.</p>
+<div class="cards">
+<div class="card"><b>133</b>patterns</div>
+<div class="card"><b>52</b>implemented</div>
+<div class="card"><b>21</b>dossier</div>
+<div class="card"><b>60</b>reference only</div>
+<div class="card"><b>27</b>new in reading waves</div>
+</div>
+<div class="legend">
+<span><i class="dot green"></i>implemented</span>
+<span><i class="dot amber"></i>dossier (manual)</span>
+<span><i class="dot grey"></i>reference only</span>
+<span class="new">&#9679; added during the 2026-12 reading waves</span>
+</div>
+<details><summary>Information gathering <span class="count">— 10 patterns</span></summary>
+<details><summary>bugcrowd <span class="count">— 1</span></summary><ul class="pats">
+<li><span class="badge dossier">dossier</span><span>api-security-testing <span class="new">&#9679;</span></span><span class="map" title="playbooks/api-schema-exposure.yaml">playbooks/api-schema-exposure.yaml</span></li>
+</ul></details>
+<details><summary>exploit-db <span class="count">— 1</span></summary><ul class="pats">
+<li><span class="badge implemented">implemented</span><span>jquery-extend-prototype-pollution</span><span class="map" title="app/collectors/js_analysis.py">app/collectors/js_analysis.py</span></li>
+</ul></details>
+<details><summary>hackerone-hacktivity <span class="count">— 1</span></summary><ul class="pats">
+<li><span class="badge implemented">implemented</span><span>idor-object-enumeration</span><span class="map" title="app/capabilities/object_existence_oracle_probe.py">app/capabilities/object_existence_oracle_probe.py</span></li>
+</ul></details>
+<details><summary>hacktricks <span class="count">— 6</span></summary><ul class="pats">
+<li><span class="badge implemented">implemented</span><span>a2a-agent-card <span class="new">&#9679;</span></span><span class="map" title="app/capabilities/a2a_agent_card_probe.py">app/capabilities/a2a_agent_card_probe.py</span></li>
+<li><span class="badge implemented">implemented</span><span>comment-disclosure</span><span class="map" title="app/capabilities/comment_disclosure_probe.py">app/capabilities/comment_disclosure_probe.py</span></li>
+<li><span class="badge implemented">implemented</span><span>firebase-open-rules</span><span class="map" title="app/capabilities/firebase_rules_probe.py">app/capabilities/firebase_rules_probe.py</span></li>
+<li><span class="badge implemented">implemented</span><span>oidc-discovery</span><span class="map" title="app/capabilities/oidc_discovery_probe.py">app/capabilities/oidc_discovery_probe.py</span></li>
+<li><span class="badge implemented">implemented</span><span>robots-disclosure</span><span class="map" title="app/capabilities/robots_disclosure_probe.py">app/capabilities/robots_disclosure_probe.py</span></li>
+<li><span class="badge implemented">implemented</span><span>url-secret</span><span class="map" title="app/capabilities/url_secret_probe.py">app/capabilities/url_secret_probe.py</span></li>
+</ul></details>
+<details><summary>projectdiscovery <span class="count">— 1</span></summary><ul class="pats">
+<li><span class="badge implemented">implemented</span><span>nuclei-template-detection</span><span class="map" title="app/collectors/nuclei_scan.py">app/collectors/nuclei_scan.py</span></li>
+</ul></details>
+</details>
+<details><summary>Configuration <span class="count">— 17 patterns</span></summary>
+<details><summary>assetnote <span class="count">— 2</span></summary><ul class="pats">
+<li><span class="badge implemented">implemented</span><span>api-schema-exposure</span><span class="map" title="app/capabilities/api_schema_exposure_probe.py">app/capabilities/api_schema_exposure_probe.py</span></li>
+<li><span class="badge implemented">implemented</span><span>debug-and-management-surface</span><span class="map" title="app/capabilities/debug_surface_probe.py">app/capabilities/debug_surface_probe.py</span></li>
+</ul></details>
+<details><summary>bugcrowd <span class="count">— 1</span></summary><ul class="pats">
+<li><span class="badge dossier">dossier</span><span>request-smuggling</span><span class="map" title="playbooks/http-smuggling-probe.yaml">playbooks/http-smuggling-probe.yaml</span></li>
+</ul></details>
+<details><summary>hacktricks <span class="count">— 2</span></summary><ul class="pats">
+<li><span class="badge implemented">implemented</span><span>security-headers</span><span class="map" title="app/capabilities/security_headers_probe.py">app/capabilities/security_headers_probe.py</span></li>
+<li><span class="badge implemented">implemented</span><span>swagger-openapi-surface</span><span class="map" title="app/capabilities/api_schema_exposure_probe.py">app/capabilities/api_schema_exposure_probe.py</span></li>
+</ul></details>
+<details><summary>intigriti <span class="count">— 1</span></summary><ul class="pats">
+<li><span class="badge dossier">dossier</span><span>ai-and-llm-security <span class="new">&#9679;</span></span><span class="map" title="app/capabilities/llm_surface_probe.py">app/capabilities/llm_surface_probe.py</span></li>
+</ul></details>
+<details><summary>owasp <span class="count">— 1</span></summary><ul class="pats">
+<li><span class="badge implemented">implemented</span><span>http-methods-surface</span><span class="map" title="app/capabilities/http_methods_surface_probe.py">app/capabilities/http_methods_surface_probe.py</span></li>
+</ul></details>
+<details><summary>payloads-all-the-things <span class="count">— 2</span></summary><ul class="pats">
+<li><span class="badge dossier">dossier</span><span>prompt-injection <span class="new">&#9679;</span></span><span class="map" title="app/capabilities/llm_surface_probe.py">app/capabilities/llm_surface_probe.py</span></li>
+<li><span class="badge implemented">implemented</span><span>web-cache-deception</span><span class="map" title="app/capabilities/cache_deception_probe.py">app/capabilities/cache_deception_probe.py</span></li>
+</ul></details>
+<details><summary>portswigger <span class="count">— 7</span></summary><ul class="pats">
+<li><span class="badge implemented">implemented</span><span>cookie-prefix-rules</span><span class="map" title="app/capabilities/cookie_prefix_probe.py">app/capabilities/cookie_prefix_probe.py</span></li>
+<li><span class="badge implemented">implemented</span><span>csp-nonce-reuse</span><span class="map" title="app/capabilities/csp_nonce_reuse_probe.py">app/capabilities/csp_nonce_reuse_probe.py</span></li>
+<li><span class="badge implemented">implemented</span><span>http-request-smuggling-and-desync</span><span class="map" title="app/desync.py">app/desync.py</span></li>
+<li><span class="badge implemented">implemented</span><span>path-relative-stylesheet-import</span><span class="map" title="app/capabilities/prssi_probe.py">app/capabilities/prssi_probe.py</span></li>
+<li><span class="badge implemented">implemented</span><span>trace-method-and-xst</span><span class="map" title="app/capabilities/trace_method_probe.py">app/capabilities/trace_method_probe.py</span></li>
+<li><span class="badge implemented">implemented</span><span>web-cache-deception</span><span class="map" title="app/capabilities/cache_deception_probe.py">app/capabilities/cache_deception_probe.py</span></li>
+<li><span class="badge implemented">implemented</span><span>websocket-origin-cswsh</span><span class="map" title="app/capabilities/websocket_origin_probe.py">app/capabilities/websocket_origin_probe.py</span></li>
+</ul></details>
+<details><summary>seebug <span class="count">— 1</span></summary><ul class="pats">
+<li><span class="badge dossier">dossier</span><span>model-context-inspector-unauth <span class="new">&#9679;</span></span><span class="map" title="app/capabilities/llm_surface_probe.py">app/capabilities/llm_surface_probe.py</span></li>
+</ul></details>
+</details>
+<details><summary>Identity management <span class="count">— 1 patterns</span></summary>
+<details><summary>portswigger <span class="count">— 1</span></summary><ul class="pats">
+<li><span class="badge implemented">implemented</span><span>saml-signature-wrapping</span><span class="map" title="app/capabilities/saml_wrap_probe.py">app/capabilities/saml_wrap_probe.py</span></li>
+</ul></details>
+</details>
+<details><summary>Authentication <span class="count">— 1 patterns</span></summary>
+<details><summary>hacktricks <span class="count">— 1</span></summary><ul class="pats">
+<li><span class="badge dossier">dossier</span><span>auth-and-jwt-patterns <span class="new">&#9679;</span></span><span class="map" title="playbooks/jwt-alg-none-bypass.yaml">playbooks/jwt-alg-none-bypass.yaml</span></li>
+</ul></details>
+</details>
+<details><summary>Authorization <span class="count">— 8 patterns</span></summary>
+<details><summary>assetnote <span class="count">— 2</span></summary><ul class="pats">
+<li><span class="badge implemented">implemented</span><span>h2c-smuggling <span class="new">&#9679;</span></span><span class="map" title="app/capabilities/h2c_smuggling_probe.py">app/capabilities/h2c_smuggling_probe.py</span></li>
+<li><span class="badge implemented">implemented</span><span>path-normalization-auth-bypass</span><span class="map" title="app/capabilities/path_normalization_bypass.py">app/capabilities/path_normalization_bypass.py</span></li>
+</ul></details>
+<details><summary>hackerone-hacktivity <span class="count">— 2</span></summary><ul class="pats">
+<li><span class="badge dossier">dossier</span><span>secondary-endpoint-object-reference <span class="new">&#9679;</span></span><span class="map" title="playbooks/secondary-object-reference.yaml">playbooks/secondary-object-reference.yaml</span></li>
+<li><span class="badge implemented">implemented</span><span>bola-object-read</span><span class="map" title="app/capabilities/bola_object_read.py">app/capabilities/bola_object_read.py</span></li>
+</ul></details>
+<details><summary>owasp <span class="count">— 1</span></summary><ul class="pats">
+<li><span class="badge implemented">implemented</span><span>api-security-top-10</span><span class="map" title="app/authz_matrix.py">app/authz_matrix.py</span></li>
+</ul></details>
+<details><summary>payloads-all-the-things <span class="count">— 1</span></summary><ul class="pats">
+<li><span class="badge implemented">implemented</span><span>idor-and-mass-assignment</span><span class="map" title="app/capabilities/mass_assignment_probe.py">app/capabilities/mass_assignment_probe.py</span></li>
+</ul></details>
+<details><summary>pt-swarm <span class="count">— 1</span></summary><ul class="pats">
+<li><span class="badge dossier">dossier</span><span>clickjacking-and-business-logic <span class="new">&#9679;</span></span><span class="map" title="playbooks/secondary-object-reference.yaml">playbooks/secondary-object-reference.yaml</span></li>
+</ul></details>
+<details><summary>trail-of-bits <span class="count">— 1</span></summary><ul class="pats">
+<li><span class="badge dossier">dossier</span><span>state-divergence-authorization <span class="new">&#9679;</span></span><span class="map" title="playbooks/secondary-object-reference.yaml">playbooks/secondary-object-reference.yaml</span></li>
+</ul></details>
+</details>
+<details><summary>Input validation <span class="count">— 11 patterns</span></summary>
+<details><summary>hacktricks <span class="count">— 3</span></summary><ul class="pats">
+<li><span class="badge implemented">implemented</span><span>email-header-injection</span><span class="map" title="app/capabilities/email_header_injection_probe.py">app/capabilities/email_header_injection_probe.py</span></li>
+<li><span class="badge implemented">implemented</span><span>orm-query-parser</span><span class="map" title="app/capabilities/orm_injection_probe.py">app/capabilities/orm_injection_probe.py</span></li>
+<li><span class="badge implemented">implemented</span><span>php-stream-wrapper-read</span><span class="map" title="app/capabilities/lfi_wrapper_probe.py">app/capabilities/lfi_wrapper_probe.py</span></li>
+</ul></details>
+<details><summary>payloads-all-the-things <span class="count">— 4</span></summary><ul class="pats">
+<li><span class="badge implemented">implemented</span><span>client-side-path-traversal</span><span class="map" title="app/capabilities/client_side_path_traversal_probe.py">app/capabilities/client_side_path_traversal_probe.py</span></li>
+<li><span class="badge implemented">implemented</span><span>encoding-transformations <span class="new">&#9679;</span></span><span class="map" title="app/capabilities/unicode_normalization_probe.py">app/capabilities/unicode_normalization_probe.py</span></li>
+<li><span class="badge implemented">implemented</span><span>external-variable-modification <span class="new">&#9679;</span></span><span class="map" title="app/capabilities/xxe_entity_probe.py">app/capabilities/xxe_entity_probe.py</span></li>
+<li><span class="badge implemented">implemented</span><span>orm-leak <span class="new">&#9679;</span></span><span class="map" title="app/capabilities/orm_injection_probe.py">app/capabilities/orm_injection_probe.py</span></li>
+</ul></details>
+<details><summary>portswigger <span class="count">— 2</span></summary><ul class="pats">
+<li><span class="badge implemented">implemented</span><span>client-side-path-traversal</span><span class="map" title="app/capabilities/client_side_path_traversal_probe.py">app/capabilities/client_side_path_traversal_probe.py</span></li>
+<li><span class="badge implemented">implemented</span><span>unicode-codepoint-truncation <span class="new">&#9679;</span></span><span class="map" title="app/capabilities/unicode_overflow_probe.py">app/capabilities/unicode_overflow_probe.py</span></li>
+</ul></details>
+<details><summary>projectdiscovery <span class="count">— 1</span></summary><ul class="pats">
+<li><span class="badge dossier">dossier</span><span>interactsh-oob <span class="new">&#9679;</span></span><span class="map" title="playbooks/ssrf-oob-probe.yaml">playbooks/ssrf-oob-probe.yaml</span></li>
+</ul></details>
+<details><summary>pt-swarm <span class="count">— 1</span></summary><ul class="pats">
+<li><span class="badge dossier">dossier</span><span>sql-injection-edge-cases <span class="new">&#9679;</span></span><span class="map" title="playbooks/sqlmap-injection-probe.yaml">playbooks/sqlmap-injection-probe.yaml</span></li>
+</ul></details>
+</details>
+<details><summary>Client-side <span class="count">— 3 patterns</span></summary>
+<details><summary>payloads-all-the-things <span class="count">— 3</span></summary><ul class="pats">
+<li><span class="badge implemented">implemented</span><span>css-injection <span class="new">&#9679;</span></span><span class="map" title="app/capabilities/css_injection_probe.py">app/capabilities/css_injection_probe.py</span></li>
+<li><span class="badge implemented">implemented</span><span>prototype-pollution</span><span class="map" title="app/browser/detectors/prototype_pollution.py">app/browser/detectors/prototype_pollution.py</span></li>
+<li><span class="badge implemented">implemented</span><span>tabnabbing <span class="new">&#9679;</span></span><span class="map" title="app/capabilities/tabnabbing_probe.py">app/capabilities/tabnabbing_probe.py</span></li>
+</ul></details>
+</details>
+<details><summary>Cross-category engine checks <span class="count">— 4 patterns</span></summary>
+<details><summary>hacktricks <span class="count">— 1</span></summary><ul class="pats">
+<li><span class="badge implemented">implemented</span><span>ssti-engine-table</span><span class="map" title="app/checks.py">app/checks.py</span></li>
+</ul></details>
+<details><summary>owasp <span class="count">— 1</span></summary><ul class="pats">
+<li><span class="badge implemented">implemented</span><span>wstg-categories</span><span class="map" title="app/checks.py">app/checks.py</span></li>
+</ul></details>
+<details><summary>portswigger <span class="count">— 2</span></summary><ul class="pats">
+<li><span class="badge implemented">implemented</span><span>cors-origin-matrix</span><span class="map" title="app/active_web.py">app/active_web.py</span></li>
+<li><span class="badge implemented">implemented</span><span>url-validation-bypass</span><span class="map" title="app/active_web.py">app/active_web.py</span></li>
+</ul></details>
+</details>
+<details><summary>Dossiers without a machine-readable category <span class="count">— 13 patterns</span></summary>
+<details><summary>bugcrowd <span class="count">— 2</span></summary><ul class="pats">
+<li><span class="badge dossier">dossier</span><span>mfa-conditional-access-trust <span class="new">&#9679;</span></span><span class="map" title="docs/CHECK_DOSSIER_otp-2fa.md">docs/CHECK_DOSSIER_otp-2fa.md</span></li>
+<li><span class="badge dossier">dossier</span><span>rce-pathways</span><span class="map" title="docs/CHECK_DOSSIER_sspp-and-swagger-ui-2026-11-23.md">docs/CHECK_DOSSIER_sspp-and-swagger-ui-2026-11-23.md</span></li>
+</ul></details>
+<details><summary>hackerone-hacktivity <span class="count">— 2</span></summary><ul class="pats">
+<li><span class="badge dossier">dossier</span><span>destructive-object-delete-idor <span class="new">&#9679;</span></span><span class="map" title="docs/CHECK_DOSSIER_object-reference-2026-12-01.md">docs/CHECK_DOSSIER_object-reference-2026-12-01.md</span></li>
+<li><span class="badge dossier">dossier</span><span>graphql-operation-object-reference <span class="new">&#9679;</span></span><span class="map" title="docs/CHECK_DOSSIER_object-reference-2026-12-01.md">docs/CHECK_DOSSIER_object-reference-2026-12-01.md</span></li>
+</ul></details>
+<details><summary>owasp <span class="count">— 1</span></summary><ul class="pats">
+<li><span class="badge implemented">implemented</span><span>juice-shop-lab</span><span class="map" title="tests/lab_app">tests/lab_app</span></li>
+</ul></details>
+<details><summary>payloads-all-the-things <span class="count">— 1</span></summary><ul class="pats">
+<li><span class="badge implemented">implemented</span><span>headless-browser <span class="new">&#9679;</span></span><span class="map" title="app/browser">app/browser</span></li>
+</ul></details>
+<details><summary>positive-technologies <span class="count">— 1</span></summary><ul class="pats">
+<li><span class="badge dossier">dossier</span><span>access-control-and-web-vulnerabilities</span><span class="map" title="docs/WRITEUP-PATTERNS-2026-11-23-agent1-round2.md">docs/WRITEUP-PATTERNS-2026-11-23-agent1-round2.md</span></li>
+</ul></details>
+<details><summary>projectdiscovery <span class="count">— 1</span></summary><ul class="pats">
+<li><span class="badge implemented">implemented</span><span>recon-and-attack-surface</span><span class="map" title="app/collectors">app/collectors</span></li>
+</ul></details>
+<details><summary>pt-swarm <span class="count">— 4</span></summary><ul class="pats">
+<li><span class="badge dossier">dossier</span><span>aspnet-cookieless-source-disclosure <span class="new">&#9679;</span></span><span class="map" title="docs/CHECK_DOSSIER_aspnet-cookieless-2026-12-02.md">docs/CHECK_DOSSIER_aspnet-cookieless-2026-12-02.md</span></li>
+<li><span class="badge dossier">dossier</span><span>nul-byte-sql-truncation <span class="new">&#9679;</span></span><span class="map" title="docs/CHECK_DOSSIER_nul-byte-sql-2026-12-02.md">docs/CHECK_DOSSIER_nul-byte-sql-2026-12-02.md</span></li>
+<li><span class="badge dossier">dossier</span><span>product-security-and-rce-chains <span class="new">&#9679;</span></span><span class="map" title="docs/CHECK_DOSSIER_sspp-and-swagger-ui-2026-11-23.md">docs/CHECK_DOSSIER_sspp-and-swagger-ui-2026-11-23.md</span></li>
+<li><span class="badge dossier">dossier</span><span>xxe-php-filter-wrapper <span class="new">&#9679;</span></span><span class="map" title="docs/CHECK_DOSSIER_xxe-ntlm-relay-2026-12-01.md">docs/CHECK_DOSSIER_xxe-ntlm-relay-2026-12-01.md</span></li>
+</ul></details>
+<details><summary>tencent-xuanwu <span class="count">— 1</span></summary><ul class="pats">
+<li><span class="badge dossier">dossier</span><span>xxe-to-ntlm-relay <span class="new">&#9679;</span></span><span class="map" title="docs/CHECK_DOSSIER_xxe-ntlm-relay-2026-12-01.md">docs/CHECK_DOSSIER_xxe-ntlm-relay-2026-12-01.md</span></li>
+</ul></details>
+</details>
+<details><summary>Reference-only catalogue rows <span class="count">— 65 patterns</span></summary>
+<details><summary>360-netlab <span class="count">— 3</span></summary><ul class="pats">
+<li><span class="badge reference_only">reference only</span><span>ai-agent-supply-chain</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>botnet-and-dns-infrastructure</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>phishing-and-credential-theft</span><span class="map" title=""></span></li>
+</ul></details>
+<details><summary>assetnote <span class="count">— 1</span></summary><ul class="pats">
+<li><span class="badge reference_only">reference only</span><span>cve-detection-engineering</span><span class="map" title=""></span></li>
+</ul></details>
+<details><summary>bi-zone <span class="count">— 3</span></summary><ul class="pats">
+<li><span class="badge reference_only">reference only</span><span>email-and-phishing-configuration</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>red-team-and-pentest</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>threat-intelligence-and-dfir</span><span class="map" title=""></span></li>
+</ul></details>
+<details><summary>exploit-db <span class="count">— 2</span></summary><ul class="pats">
+<li><span class="badge implemented">implemented</span><span>cve-and-poc-mapping</span><span class="map" title="app/nvd_feed.py">app/nvd_feed.py</span></li>
+<li><span class="badge implemented">implemented</span><span>local-searchsploit-sync</span><span class="map" title="app/watchlist/sync.py">app/watchlist/sync.py</span></li>
+</ul></details>
+<details><summary>facct <span class="count">— 3</span></summary><ul class="pats">
+<li><span class="badge reference_only">reference only</span><span>apt-and-malware-tracking</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>cybercrime-and-fraud</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>digital-forensics-and-incident-response</span><span class="map" title=""></span></li>
+</ul></details>
+<details><summary>github-security-lab <span class="count">— 1</span></summary><ul class="pats">
+<li><span class="badge reference_only">reference only</span><span>supply-chain-and-codeql-research</span><span class="map" title=""></span></li>
+</ul></details>
+<details><summary>hacktricks <span class="count">— 4</span></summary><ul class="pats">
+<li><span class="badge reference_only">reference only</span><span>binary-format-strings</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>cloud-and-container-recon</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>macos-application-injection</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>web-pentesting-methodology</span><span class="map" title=""></span></li>
+</ul></details>
+<details><summary>intigriti <span class="count">— 2</span></summary><ul class="pats">
+<li><span class="badge reference_only">reference only</span><span>recon-and-exposure</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>web-and-api-hacking</span><span class="map" title=""></span></li>
+</ul></details>
+<details><summary>knownsec <span class="count">— 2</span></summary><ul class="pats">
+<li><span class="badge reference_only">reference only</span><span>seebug-and-zoomeye-ecosystem</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>threat-intelligence-and-offensive-research</span><span class="map" title=""></span></li>
+</ul></details>
+<details><summary>nvd <span class="count">— 3</span></summary><ul class="pats">
+<li><span class="badge implemented">implemented</span><span>cisa-kev-cross-reference</span><span class="map" title="app/watchlist/sync.py">app/watchlist/sync.py</span></li>
+<li><span class="badge implemented">implemented</span><span>cve-cvss-cpe-feed</span><span class="map" title="app/nvd_feed.py">app/nvd_feed.py</span></li>
+<li><span class="badge implemented">implemented</span><span>incremental-lastmod</span><span class="map" title="app/nvd_feed.py">app/nvd_feed.py</span></li>
+</ul></details>
+<details><summary>orange-tsai <span class="count">— 1</span></summary><ul class="pats">
+<li><span class="badge reference_only">reference only</span><span>web-parser-and-proxy-research</span><span class="map" title=""></span></li>
+</ul></details>
+<details><summary>owasp <span class="count">— 2</span></summary><ul class="pats">
+<li><span class="badge reference_only">reference only</span><span>asvs-verification</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>webassembly-testing</span><span class="map" title=""></span></li>
+</ul></details>
+<details><summary>payloads-all-the-things <span class="count">— 11</span></summary><ul class="pats">
+<li><span class="badge reference_only">reference only</span><span>denial-of-service</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>dependency-confusion</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>dns-rebinding</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>google-web-toolkit</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>java-rmi</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>latex-injection</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>regular-expression-redos</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>type-juggling</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>virtual-hosts</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>xs-leak</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>zip-slip</span><span class="map" title=""></span></li>
+</ul></details>
+<details><summary>pentester-land <span class="count">— 3</span></summary><ul class="pats">
+<li><span class="badge reference_only">reference only</span><span>bug-bounty-writeup-index</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>idor-and-access-control-patterns</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>xss-and-ssrf-patterns</span><span class="map" title=""></span></li>
+</ul></details>
+<details><summary>positive-technologies <span class="count">— 2</span></summary><ul class="pats">
+<li><span class="badge reference_only">reference only</span><span>incident-response-and-compromise</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>web-application-attack-statistics</span><span class="map" title=""></span></li>
+</ul></details>
+<details><summary>project-zero <span class="count">— 4</span></summary><ul class="pats">
+<li><span class="badge reference_only">reference only</span><span>browser-parser-and-sandbox-escapes</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>fuzzing-and-llm-bug-finding</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>memory-corruption-and-type-confusion</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>race-condition-memory-tracing</span><span class="map" title=""></span></li>
+</ul></details>
+<details><summary>qianxin-xlab <span class="count">— 3</span></summary><ul class="pats">
+<li><span class="badge reference_only">reference only</span><span>ai-threat-and-agent-abuse</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>apt-and-threat-actor-tracking</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>vulnerability-intelligence-and-poc</span><span class="map" title=""></span></li>
+</ul></details>
+<details><summary>securelist <span class="count">— 3</span></summary><ul class="pats">
+<li><span class="badge reference_only">reference only</span><span>apt-and-targeted-attacks</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>malware-and-exploit-analysis</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>web-and-phishing-threats</span><span class="map" title=""></span></li>
+</ul></details>
+<details><summary>seebug <span class="count">— 2</span></summary><ul class="pats">
+<li><span class="badge reference_only">reference only</span><span>chinese-vulnerability-database</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>citrix-netscaler-memory-leak</span><span class="map" title=""></span></li>
+</ul></details>
+<details><summary>star-labs <span class="count">— 1</span></summary><ul class="pats">
+<li><span class="badge reference_only">reference only</span><span>web-and-browser-exploit-research</span><span class="map" title=""></span></li>
+</ul></details>
+<details><summary>tencent-xuanwu <span class="count">— 5</span></summary><ul class="pats">
+<li><span class="badge reference_only">reference only</span><span>agentic-coding-supply-chain</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>ai-browser-crawler-security</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>domain-borrowing-cdn-c2</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>iis-webdav-propfind-rce</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>os-and-browser-vulnerabilities</span><span class="map" title=""></span></li>
+</ul></details>
+<details><summary>trail-of-bits <span class="count">— 3</span></summary><ul class="pats">
+<li><span class="badge reference_only">reference only</span><span>code-audit-and-static-analysis</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>cryptography-and-protocol-review</span><span class="map" title=""></span></li>
+<li><span class="badge reference_only">reference only</span><span>supply-chain-and-ecosystem-security</span><span class="map" title=""></span></li>
+</ul></details>
+<details><summary>watchtowr-labs <span class="count">— 1</span></summary><ul class="pats">
+<li><span class="badge reference_only">reference only</span><span>appliance-and-edge-device-research</span><span class="map" title=""></span></li>
+</ul></details>
+</details>
+<footer>Generated from app/data/research_sources.yaml by scripts/catalog_tree.py. Categories come from the mapped capability/playbook; MULTI and UNCLASSIFIED are stated, not guessed.</footer></body></html>
