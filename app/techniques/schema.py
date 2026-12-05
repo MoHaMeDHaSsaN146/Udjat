@@ -51,8 +51,10 @@ _TOP_LEVEL = frozenset({
     "id", "title", "category", "severity", "safety_class", "preconditions",
     "endpoint_archetype", "probe", "oracle", "controls", "references",
     "false_positive_notes", "lab_fixture", "tier", "manual",
-    "manual_reason",
+    "manual_reason", "context",
 })
+_CONTEXT_KEYS = frozenset({"dbms", "skip_if_waf"})
+_CONTEXT_TOKEN_RE = re.compile(r"^[a-z][a-z0-9_-]{1,31}$")
 _PROBE_KEYS = frozenset({"type", "method", "mutate", "identities", "objects",
                          "body", "resolve", "variants", "script"})
 _ORACLE_KEYS = frozenset({"type", "expect", "control", "header",
@@ -111,6 +113,12 @@ class TechniquePack:
     tier: str
     manual: bool = False
     manual_reason: str = ""
+    #: Optional target-context gates.  ``dbms`` means the card is specific to
+    #: that database engine; a host whose fingerprint names a different engine
+    #: skips it instead of sending an irrelevant payload.  Unknown context is
+    #: not a mismatch.  ``skip_if_waf`` is the operator's explicit choice for
+    #: cards whose only useful answer a WAF would suppress.
+    context: dict[str, Any] | None = None
 
     @property
     def critical(self) -> bool:
@@ -152,6 +160,7 @@ class TechniquePack:
             "tier": self.tier,
             "manual": self.manual,
             "manual_reason": self.manual_reason,
+            "context": _plain(self.context) if self.context else {},
             "critical": self.critical,
             "dossier_only": self.dossier_only,
             "requires_second_confirmation": self.requires_second_confirmation,
@@ -406,6 +415,46 @@ def _header_check(raw: Any, index: int) -> dict[str, str]:
                 f"{field}.{operator} is not a valid regex: {exc}") from exc
     check[operator] = text
     return check
+
+
+def _parse_context(raw: Any) -> dict[str, Any]:
+    """Optional target gates: a DB engine name and/or a WAF skip flag.
+
+    Values are deliberately small and data-only.  A card that does not know
+    the target's engine stays valid and runs; only a *known* different engine
+    suppresses it, so an incomplete fingerprint never hides a test.
+    """
+    if raw is None:
+        return {}
+    if not isinstance(raw, Mapping):
+        raise PackError("context must be a mapping")
+    unknown = set(raw) - _CONTEXT_KEYS
+    if unknown:
+        raise PackError(f"unknown context keys: {sorted(unknown)}")
+    if not raw:
+        raise PackError("context must not be empty when declared")
+    parsed: dict[str, Any] = {}
+    dbms = raw.get("dbms")
+    if dbms is not None:
+        if not isinstance(dbms, list) or not 1 <= len(dbms) <= 8:
+            raise PackError("context.dbms must be a list of 1..8 engine names")
+        engines: list[str] = []
+        for index, item in enumerate(dbms):
+            text = _text(item, f"context.dbms[{index}]", limit=32).lower()
+            if not _CONTEXT_TOKEN_RE.match(text):
+                raise PackError(
+                    f"context.dbms[{index}] must be a lowercase engine name")
+            if text not in engines:
+                engines.append(text)
+        parsed["dbms"] = engines
+    skip = raw.get("skip_if_waf")
+    if skip is not None:
+        if not isinstance(skip, bool):
+            raise PackError("context.skip_if_waf must be a boolean")
+        parsed["skip_if_waf"] = skip
+    if not parsed:
+        raise PackError("context must declare dbms or skip_if_waf")
+    return parsed
 
 
 def _parse_oracle(raw: Any) -> dict[str, Any]:
@@ -724,6 +773,7 @@ def parse_pack(data: Any, *, root: Path | str | None = None) -> TechniquePack:
     if manual and fixture is not None:
         raise PackError("a manual/dossier card cannot claim a lab_fixture")
 
+    context = _parse_context(data.get("context"))
     return TechniquePack(
         id=pack_id,
         title=title,
@@ -741,6 +791,7 @@ def parse_pack(data: Any, *, root: Path | str | None = None) -> TechniquePack:
         tier=tier,
         manual=manual,
         manual_reason=manual_reason,
+        context=context or None,
     )
 
 

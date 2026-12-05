@@ -63,6 +63,11 @@ class TargetMapTests(unittest.TestCase):
                          "origin")
         self.assertTrue(graph["origin"].endswith(":3000"))
 
+    def test_worst_category_is_severity_before_frequency(self):
+        self.assertEqual(
+            target_map._rank(["INFO", "CONFIG", "CONFIG", "INPVAL"]),
+            "INPVAL")
+
     def test_websocket_is_path_derived_without_fake_events(self):
         db.add_endpoint(self.db_path, self.host_id, "/socket.io/",
                         self.scan_id, source="crawler", method="GET",

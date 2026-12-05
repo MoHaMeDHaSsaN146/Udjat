@@ -3,6 +3,9 @@ title: "A query parameter reaches a CQL statement without binding"
 category: INPVAL
 severity: high
 safety_class: state_change
+# A CQL error is only meaningful on a host whose engine is Cassandra.
+context:
+  dbms: [cassandra]
 preconditions:
   - cql_endpoint
   - query_parameter

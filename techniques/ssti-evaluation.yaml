@@ -3,6 +3,10 @@ title: "A parameter is evaluated by a server-side template engine"
 category: INPVAL
 severity: high
 safety_class: read_only
+# A WAF commonly rewrites or blocks {{7*7}}; the automatic stage should not
+# present a block as a clean negative.
+context:
+  skip_if_waf: true
 preconditions:
   - parameter_reaches_a_template
   - rendered_or_reflected_output

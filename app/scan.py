@@ -3600,6 +3600,35 @@ def _run_scan(
                 raise RuntimeError(
                     "endpoint capture could not store any evidence "
                     f"({blocked}); the scan is failed rather than scored blind")
+        # Technique cards: the planner was built for exactly this point.  It
+        # runs after the collector inventory is complete and before playbook
+        # matching, so a confirmed/candidate card finding can feed the same
+        # suggestions, report and graph as every other finding.  The stage
+        # obeys the project policy (off/gated/auto), the per-host context
+        # (known DBMS, WAF), the scope gate and the shared request budget.
+        _emit(on_progress, "techniques", "started")
+        technique_summary: dict = {}
+        try:
+            from app.techniques import auto as technique_auto
+            if not technique_auto.enabled():
+                technique_summary = {"skipped": "disabled by environment"}
+                log.info("technique stage disabled for scan %d", scan_id)
+            else:
+                technique_summary = technique_auto.run_stage(
+                    project, scan_id, on_progress=on_progress)
+                log.info("technique stage: executed=%s findings=%s verdicts=%s",
+                         technique_summary.get("executed"),
+                         technique_summary.get("findings"),
+                         technique_summary.get("verdicts"))
+        except (ImportError, OSError, ValueError, RuntimeError,
+                sqlite3.Error) as exc:
+            log.warning("technique stage skipped for scan %d: %s", scan_id, exc)
+            technique_summary = {"error": f"{type(exc).__name__}: {exc}"}
+        _emit(on_progress, "techniques", "finished", {
+            "executed": technique_summary.get("executed", 0),
+            "findings": technique_summary.get("findings", 0),
+            "verdicts": technique_summary.get("verdicts", {}),
+        })
         # Playbook engine (hot-reload + suggest-only). Its failure must never
         # fail the scan — suggestions are advisory, recon data is the asset.
         _emit(on_progress, "playbook_engine", "started")

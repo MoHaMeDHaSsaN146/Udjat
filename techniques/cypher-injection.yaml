@@ -3,6 +3,9 @@ title: "A parameter reaches a Neo4j Cypher query"
 category: INPVAL
 severity: high
 safety_class: read_only
+# A Cypher parser error means nothing on a host fingerprinted as another DB.
+context:
+  dbms: [neo4j]
 preconditions:
   - parameter_reaches_a_query
 endpoint_archetype: search_endpoint

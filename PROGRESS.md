@@ -1,5 +1,113 @@
 # PROGRESS.md — Udjat build log
 
+## بطاقات التقنيات تلقائيًا + سياق المضيف + جراف الأصول (2026-12-05)
+
+الطلب: البطاقات تشتغل لوحدها بعد جمع المعلومات، وتتعامل بمنطق مع DB/WAF
+وتعدد IP، والجراف يعرض الحقيقة لكل مضيف.
+
+**المرحلة التلقائية:**
+- `app/techniques/auto.py` تُستدعى من `app/scan.py` بعد إغلاق الـcapture
+  وقبل `playbook_engine`، فتدخل نتائجها في نفس التقرير/الاقتراحات/الجراف.
+  تخطط البطاقات، تختار أفضل مسار لكل (بطاقة، مضيف)، وتنفّذ بحد أقصى 80 بطاقة
+  و30 لكل مضيف (12 عند WAF). البطاقات الحرجة و`state_change` لا تُرسل أبدًا؛
+  سياسة `gated` تُرجع dossier فقط. كل قرار ونتيجة تُكتب في
+  `technique-runs/scan-<id>-auto.json`، والـconfirmed/candidate يصبح
+  `technique:<card>` finding.
+- `app/techniques/context.py` يبني سياق كل مضيف من بيانات الـcollectors:
+  كل A records من `dns_record`، WAF من `kind=waf` (والقيم `no-waf` و`unknown`
+  ليست حماية)، والمحرك من `tech_stack` أو من finding إيجابي (capability أو
+  بطاقة DB نفسها). البطاقة التي تعلن `context.dbms: [neo4j]` تُتخطى على مضيف
+  MySQL/Postgres معروف، والمجهول لا يمنع. `context.skip_if_waf` ينتظر.
+  استجابة 403/406/429 مع WAF معروف تصبح `inconclusive` موسومة `waf_blocked`،
+  ولا تخفّض `confirmed`/`candidate`. أُضيف `context` للـschema مع تحقق صارم،
+  و`cypher-injection`/`cassandra-cql-injection` أعلنتا محركهما، و
+  `ssti-evaluation`/`lfi-wrapper-read` أعلنتا `skip_if_waf`.
+- `waf_detect` كان يفحص أول 20 مضيفًا فقط بصمت؛ صار الحد 50 افتراضيًا
+  (`UDJAT_WAF_MAX_HOSTS`) ويُسجّل عدد المضيفين المتبقين عند القص، حتى لا يبقى
+  مضيف بلا إجابة WAF تُبنى عليها قرارات البطاقات.
+
+**الجراف:**
+- `app/tools.get_graph` يضيف لكل مضيف: `ips` (كل A records)، `waf`، `dbms`،
+  `tech`، `endpoints`، وعدّادات `technique: {confirmed, candidate}`. الحواف
+  تحمل `from_label`/`to_label`، والعقد الخارجية تبقى ظاهرة.
+- `app/target_map.py` و`app/tools.py`: `worst` أصبح بالخطورة أولًا ثم التكرار؛
+  سابقًا كان finding واحد INPVAL يختفي تحت اثنين INFO.
+- `templates/graph.html` أُعيد بناؤه: لوحة تفاصيل لكل مضيف، جدول hosts/IP/WAF/
+  DB/worst/endpoints/findings/technique، فلاتر، Fit، Export PNG يجمع كل
+  الـcanvases، وfallback بلا CDN يعرض الجدول ويشرح سبب فراغ الرسم. تنبيه صريح
+  أن لكل A record هدفًا مستقلًا: نتيجة IP لا تُنسَب لغيره.
+
+**الفحوصات (Kali):**
+- `test_technique_context.py` 13 OK، `test_technique_auto.py` 7 OK،
+  `test_web_exports.py` 7 OK، `test_target_map.py` 3 OK.
+- `node --check` على JavaScript المولد: OK.
+- تشغيل حقيقي headless (Playwright/Chromium) على مشروع fixture: صفّان،
+  لوحة التفاصيل تعرض IPs/WAF/MySQL، `worst=INPVAL` بعد الإصلاح، canvas موجود،
+  Export PNG نزل صورة فيها العقد والحافة، ولا أخطاء console.
+- `test_integration.py` 18 OK و`test_scan_session.py` 7 OK بعد إضافة المرحلة.
+- Full suite على Kali من الـshare: **4775 tests، OK (skipped=2)، 1336.2s**
+  (`/tmp/udjat-full-20261205.log`).
+
+**حدود مقصودة:**
+- لا تنفّذ المرحلة تلقائيًا تحت `unittest` (حماية من شبكة في الاختبارات)،
+  وتُوقف بـ`UDJAT_SCAN_TECHNIQUES=off`.
+- لا يثبّت البرنامج IP معينًا داخل طلب HTTP لأن `scope` يتحقق من الـhostname؛
+  عند اختلاف IPs يظهر كل IP في الجراف ويجب أن يكون كل IP هدفًا مستقلًا في
+  scope. هذا حد أمان، وليس نقصًا في الرسم.
+- لم يُجرَّب بعد على هدف حقيقي غير الـlab؛ نتائج `candidate` تحتاج تأكيدًا.
+
+**جولة مراجعة المنطق (نفس اليوم):**
+- عدّاد `technique` في الجراف كان يعدّ البطاقة نفسها مرة لكل فحص (كل scan يكتب
+  finding جديد)؛ صار يعتمد أحدث finding لكل (مضيف، بطاقة)، فلا يتضخم العدد
+  عند إعادة الفحص. اختبار: `test_graph_counts_each_card_once_across_rescans`.
+- بطاقات AUTHN (التي تحتاج تأكيدًا منفصلًا) كانت تُصنّف executable وتستهلك حدّ
+  المضيف ثم يعيد الـrunner dossier بلا إرسال؛ المرحلة الآن تتخطاها قبل الحدود
+  وتذكر السبب، فلا تزاحم البطاقات القابلة للإرسال.
+  اختبار: `test_second_confirmation_card_does_not_consume_the_stage`.
+
+## Multi-source payload packs + operator tooling (2026-12-05)
+
+الطلب: «اعمل الكل بس مش سيك ليست بس — أقدر أضيف من عندي، وكل بايلود XSS
+يتجمع من كل المصادر المختارة، مفلتر ومن غير تكرار».
+
+**المصادر (fuzzer):**
+- `words.save_custom()` / `delete_custom()`: إضافة قائمة داخل أي فئة
+  (`xss`, `lfi`, …) كـ`custom-<name>.txt`، مع trim وحذف التعليقات والتكرار
+  عند الحفظ؛ الحذف مقصور على ملفات `custom-*` فلا تُمس القوائم المبنية.
+- `words.merge_preview()`: معاينة (عدد الأسطر/الفريد/المكرر/العينة) بنفس
+  فلاتر الدمج، دون كتابة ملف أو إرسال أي طلب.
+- حزم: جدول `wordlist_bundles` لكل مشروع (name/class/sources/sort/include/
+  exclude) مع CRUD، وتحميل الحزمة يملأ الفورم؛ الـpresets تحفظ الفلاتر
+  الجديدة وتطبقها في الـauto-fuzz.
+- واجهة `/fuzzer`: بحث وتصفية لمصادر SecLists الـ200، عدّاد المحدد،
+  «Add your own list» (لصق أو ملف .txt يُقرأ في المتصفح)، و«Preview merge».
+- Full auto-fuzz يستخدم SecLists `common.txt` + `raft-small-words.txt` عند
+  وجودهما، ويرجع إلى `dirs/dirs.txt`.
+
+**أدوات:**
+- `techniques` دخلت `RUNTIME_DIRS` (كانت الصفحة تقرأ صفر بطاقات في
+  `/home/kali/udjat-run`).
+- scheduler: مزامنة watchlist يوميًا في خيط مستقل + إشعار KEV/الجديد.
+- تقارير: `/report.json` و`/report.sarif` (2.1.0، مستويات من CVSS)
+  و`/findings.csv` للعرض المفلتر.
+- MCP/tools: `list_techniques`، `get_technique_plan`، `query_fuzz_jobs`،
+  `list_playbook_drafts`.
+- `/metrics/techniques`: يقرأ `metrics/technique_runs.jsonl` أخيرًا.
+- drafts: رفض جماعي محمي داخل `playbooks_drafts/` فقط.
+- graph: فلترة status/worst-category وتصدير PNG.
+- watchlist: ack جماعي.
+- `--prune-older-than DAYS` (dry-run افتراضيًا، حد 7 أيام، لا يمس findings).
+
+**البطاقات:** حقل `capability:` اختياري وصريح؛ الـcoverage والـclassifier
+يفضلانه على مطابقة الأسماء.
+
+**الاختبارات:** 21 كلمات/حزم + 4 واجهة fuzzer + SARIF/metrics/scheduler/
+prune/exports = 62 اختبارًا مركّزًا، و`gate: OK`.
+
+**الحدود:** تشغيل البطاقات داخل الاسكان نفسه، browser probe، وOOB في
+الاسكان العادي ما زالت غير موصولة (كلها ترسل طلبات وتحتاج هدفًا حقيقيًا
+مؤجلًا).
+
 ## Wordlists + four WSTG categories (2026-12-05)
 
 الطلب: «اعمل كله وأجّل التجربة على موقع حقيقي للآخر»، مع merge/فلترة/ترتيب

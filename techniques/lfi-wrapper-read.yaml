@@ -3,6 +3,10 @@ title: "PHP stream wrapper reads application source"
 category: INPVAL
 severity: high
 safety_class: read_only
+# php://filter is a standard WAF signature; a block there is not evidence
+# that the wrapper is disabled.
+context:
+  skip_if_waf: true
 preconditions:
   - file_shaped_parameter
   - php_runtime

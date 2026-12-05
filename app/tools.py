@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import sqlite3
 from pathlib import Path
 from typing import Optional
 
@@ -129,22 +130,96 @@ def query_playbooks(query: Optional[str] = None,
     return out
 
 
+def _technique_counts(db_path: Path) -> dict[str, dict[str, int]]:
+    """Confirmed/candidate technique findings per host, read-only.
+
+    A technique finding is one row with ``kind = technique:<card>``; the
+    verdict lives in its ``raw_json``.  The graph shows the counts so a host
+    with a confirmed card is visibly different from its twin IP that has none.
+
+    Each scan writes a new finding row, so a re-scan would otherwise count
+    the same card again.  Rows arrive newest-first and only the first row per
+    (host, card) is counted: the graph answers "what is confirmed now", not
+    "how many times was it tested".
+    """
+    try:
+        conn = db.get_conn(db_path)
+        try:
+            rows = conn.execute(
+                "SELECT h.hostname AS host, f.kind AS kind, f.raw_json "
+                "FROM findings f JOIN hosts h ON h.id=f.host_id "
+                "WHERE f.kind LIKE 'technique:%' ORDER BY f.id DESC "
+                "LIMIT 4000").fetchall()
+        finally:
+            conn.close()
+    except (OSError, ValueError, sqlite3.Error):
+        return {}
+    out: dict[str, dict[str, int]] = {}
+    seen: set[tuple[str, str]] = set()
+    for row in rows:
+        host = str(row["host"] or "").lower()
+        key = (host, str(row["kind"] or ""))
+        if key in seen:
+            continue
+        seen.add(key)
+        try:
+            raw = json.loads(row["raw_json"] or "{}")
+        except (TypeError, ValueError):
+            raw = {}
+        verdict = str(raw.get("verdict") or raw.get("status") or "")
+        if verdict not in ("confirmed", "candidate"):
+            continue
+        bucket = out.setdefault(host, {"confirmed": 0, "candidate": 0})
+        bucket[verdict] += 1
+    return out
+
+
 def get_graph(project: str) -> dict:
-    """Attack-surface graph: hosts (status + worst category) and relationships."""
+    """Attack-surface graph: hosts, their host context, and relationships.
+
+    Each node is one host (never merged by IP or product), with the status,
+    worst WSTG category, categories, endpoint count, every A-record IP the
+    DNS collector saw, the WAF and DB engines already fingerprinted, and the
+    confirmed/candidate technique counts.  A program whose two IPs differ (one
+    hardened, one forgotten) therefore reads as two visibly different nodes.
+    """
     db_path = _project_db(project)
     rank = ["CRYPST", "AUTHN", "AUTHZ", "INPVAL", "SESS", "IDENT",
             "CONFIG", "ERR", "BUSLOGIC", "CLIENT", "INFO"]
+    try:
+        from app.techniques.context import profiles_for_db
+        profiles = profiles_for_db(db_path)
+    except (ImportError, OSError, ValueError, sqlite3.Error):
+        profiles = {}
+    technique = _technique_counts(db_path)
     nodes: list[dict] = []
     for h in db.host_finding_summary(db_path):
         cats = h["categories"]
         worst = "—"
         if cats:
-            worst = sorted(cats, key=lambda c: (-cats[c], rank.index(c)
-                           if c in rank else 99))[0]
-        nodes.append({"id": h["id"], "label": h["hostname"],
-                      "status": h["status"] or "unknown",
-                      "worst": worst, "total": sum(cats.values())})
+            # Worst is a severity question, not a popularity contest: one
+            # INPVAL finding must not be hidden by two INFO findings.
+            worst = sorted(cats, key=lambda c: (rank.index(c)
+                           if c in rank else 99, -cats[c]))[0]
+        hostname = str(h["hostname"] or "")
+        profile = profiles.get(hostname.lower())
+        counts = technique.get(hostname.lower(), {})
+        nodes.append({
+            "id": h["id"], "label": hostname,
+            "status": h["status"] or "unknown",
+            "worst": worst, "total": int(h.get("total", sum(cats.values()))),
+            "categories": cats,
+            "endpoints": int(h.get("endpoints", 0)),
+            "ips": list(profile.ips) if profile else [],
+            "waf": list(profile.waf) if profile else [],
+            "dbms": list(profile.dbms) if profile else [],
+            "tech": list(profile.products[:8]) if profile else [],
+            "technique": {"confirmed": int(counts.get("confirmed", 0)),
+                          "candidate": int(counts.get("candidate", 0))},
+        })
     edges = [{"from": r["source_host_id"], "to": r["target_host_id"],
+              "from_label": r.get("source_host") or "",
+              "to_label": r.get("target_host") or "",
               "kind": r["relation_kind"], "evidence": (r["evidence"] or "")[:300],
               "scan_id": r["scan_id"]}
              for r in db.list_relationships(db_path)]

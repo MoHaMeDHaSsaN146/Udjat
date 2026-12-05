@@ -80,10 +80,15 @@ def _label(path: str) -> str:
 
 
 def _rank(categories: list[str]) -> str:
+    """The worst category, by severity rank before frequency.
+
+    A path with one INPVAL finding and two INFO findings is an INPVAL path;
+    sorting by count first let the INFO noise label it as benign.
+    """
     if not categories:
         return ""
-    return sorted(categories, key=lambda c: (-categories.count(c),
-                                             RANK.index(c) if c in RANK else 99))[0]
+    return sorted(categories, key=lambda c: (
+        RANK.index(c) if c in RANK else 99, -categories.count(c)))[0]
 
 
 def _finding_path(row: dict) -> str:

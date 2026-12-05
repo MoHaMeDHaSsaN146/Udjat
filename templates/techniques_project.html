@@ -2,7 +2,7 @@
 {% block title %} — Techniques for {{ plan.project }}{% endblock %}
 {% block body %}
 <h1>Technique plan <span class="badge approved">{{ plan.hypotheses|length }} hypotheses</span></h1>
-<p class="muted">Cards matched against the routes this project already discovered. Nothing is sent until you press Run (or the policy is <code>auto</code> and the card is executable).</p>
+<p class="muted">Cards matched against the routes this project already discovered. Executable cards run automatically at the end of every scan under this policy (one best route per card per host, capped); press Run to send one now. A critical or state-changing card is never sent.</p>
 {% if ran %}<div class="card"><p>Ran <code>{{ ran }}</code> — the observation is in <code>technique-runs/</code> and below. A candidate is not a finding.</p></div>{% endif %}
 
 <div class="card">
@@ -12,8 +12,8 @@
 {% for p in policies %}
 <label class="radio-card"><input type="radio" name="policy" value="{{ p }}" {% if policy == p %}checked{% endif %}>
 <b>{{ p }}</b> —
-{% if p == "auto" %}run every executable card without asking (read-only only; nothing critical runs)
-{% elif p == "gated" %}run read-only cards, stop and write a dossier at anything needing a separate confirmation
+{% if p == "auto" %}run every executable card during the scan without asking (read-only only; nothing critical runs)
+{% elif p == "gated" %}run read-only cards during the scan, stop and write a dossier at anything needing a separate confirmation
 {% else %}plan only, send nothing{% endif %}
 </label>
 {% endfor %}

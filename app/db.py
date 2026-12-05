@@ -2624,10 +2624,16 @@ def host_finding_summary(db_path: Path) -> list[dict]:
                 "SELECT category, COUNT(*) AS n FROM findings "
                 "WHERE host_id=? GROUP BY category", (h["id"],)
             ).fetchall()
+            endpoints = conn.execute(
+                "SELECT COUNT(*) AS n FROM endpoints WHERE host_id=?",
+                (h["id"],)).fetchone()
+            categories = {c["category"]: int(c["n"]) for c in cats}
             out.append({
                 "id": int(h["id"]), "hostname": h["hostname"],
                 "status": h["status"],
-                "categories": {c["category"]: int(c["n"]) for c in cats},
+                "categories": categories,
+                "endpoints": int(endpoints["n"] if endpoints else 0),
+                "total": sum(categories.values()),
             })
         return out
     finally:

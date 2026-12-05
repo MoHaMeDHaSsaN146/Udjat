@@ -38,6 +38,7 @@ from app.technique_runner import (
     TargetContext,
     TechniqueRunner,
 )
+from app.techniques import context as target_context
 from app.techniques import target_model
 from app.techniques.target_model import parameter_name
 
@@ -237,8 +238,15 @@ def recent(project, limit: int = 20) -> list[dict]:
 def execute(project, pack, endpoint: target_model.EndpointFacts, *,
             current_policy: str | None = None,
             approved: bool = False,
-            scan_id: int | None = None) -> dict:
-    """Run one pack on one endpoint and persist the observation."""
+            scan_id: int | None = None,
+            profile: target_context.HostProfile | None = None) -> dict:
+    """Run one pack on one endpoint and persist the observation.
+
+    ``profile`` is the host context the collectors already established.  It
+    travels with the evidence and turns a WAF 403/406/429 into ``blocked``
+    semantics rather than a clean negative; it never permits a card the
+    runner would otherwise refuse.
+    """
     active = current_policy or policy(project)
     if active == "off":
         return {"pack_id": pack.id, "endpoint": endpoint.url,
@@ -342,6 +350,7 @@ def execute(project, pack, endpoint: target_model.EndpointFacts, *,
     payload = result.to_dict()
     payload["policy"] = active
     payload["endpoint_archetype"] = endpoint.archetype
+    payload = target_context.annotate(payload, profile)
     payload["file"] = _write_evidence(project, payload)
     return payload
 

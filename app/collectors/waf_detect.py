@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import urllib.request
 from app.scope import urlopen as target_urlopen
 from pathlib import Path
@@ -72,10 +73,25 @@ def _via_python(host: str) -> str:
     return "unknown-host-unreachable"
 
 
+def _max_hosts() -> int:
+    raw = os.environ.get("UDJAT_WAF_MAX_HOSTS", "50").strip()
+    try:
+        return max(1, min(500, int(raw or 50)))
+    except ValueError:
+        return 50
+
+
 def run(project: Project, workdir: Path) -> list[Finding]:
     hosts = db.list_hostnames(project.db_path) or [project.root_target]
-    # WAF check per alive-ish host is enough in Phase 1: cap to first 20.
-    hosts = hosts[:20]
+    # Every host needs a WAF answer before the card stage decides what to send.
+    # The cap is bounded so a large subdomain set cannot turn this into a
+    # multi-hour wafw00f loop; the truncation is logged, never silent.
+    limit = _max_hosts()
+    total = len(hosts)
+    hosts = hosts[:limit]
+    if total > limit:
+        log.info("waf_detect: checking first %d of %d hosts "
+                 "(UDJAT_WAF_MAX_HOSTS)", limit, total)
     findings: list[Finding] = []
     wafw00f_missing = False
     for host in hosts:
