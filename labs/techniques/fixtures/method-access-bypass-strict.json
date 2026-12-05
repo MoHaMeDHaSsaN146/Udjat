@@ -1,0 +1,9 @@
+{
+  "card": "method-access-bypass",
+  "endpoint": "/guarded-strict",
+  "expect": "negative",
+  "controls": [
+    {"identity": "default", "object": "/guarded-strict", "expected": "observe", "method": "GET", "label": "GET redirects"}
+  ],
+  "note": "HEAD also redirects; there is no method mismatch"
+}

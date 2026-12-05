@@ -15,6 +15,7 @@ oracle:
   type: state_delta
   expect: "a step is accepted out of order or with a value the flow never offers"
   control: "the same step in the intended order is accepted as designed"
+
 controls:
   - "the card describes the rule and the step that violates it; no order is placed"
   - "a read-only precursor is required before the dossier is written"
@@ -27,4 +28,6 @@ false_positive_notes: >
 references:
   - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/10-Business_Logic_Testing/"
   - "https://cwe.mitre.org/data/definitions/840.html"
+manual: true
+manual_reason: "a flow rule is decided by a step that changes state; the card is an operator dossier, not an automated request"
 tier: draft

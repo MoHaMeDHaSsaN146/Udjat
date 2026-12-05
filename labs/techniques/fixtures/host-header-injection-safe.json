@@ -1,0 +1,6 @@
+{
+  "card": "host-header-injection",
+  "endpoint": "/link/safe",
+  "expect": "negative",
+  "note": "the route builds its link from a fixed host, so the canary never appears"
+}

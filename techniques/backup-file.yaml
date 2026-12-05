@@ -12,9 +12,10 @@ probe:
   method: GET
   mutate: {}
 oracle:
-  type: content_similarity
+  type: content_match
   expect: "the body starts with a ZIP local header, a gzip stream or a SQL dump preamble"
   control: "a random name in the same directory does not return that signature"
+  pattern: '(?m)^(?:PK\x03\x04|\x1f\x8b|-- (?:MySQL|PostgreSQL) dump)'
 controls:
   - "twenty-three GETs at most; no body is stored"
   - "the random control name runs first, so a soft-404 cannot be read as a hit"
@@ -27,4 +28,5 @@ false_positive_notes: >
 references:
   - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/04-Review_Old_Backup_and_Unreferenced_Files_for_Sensitive_Information"
   - "https://cwe.mitre.org/data/definitions/530.html"
-tier: draft
+lab_fixture: labs/techniques/fixtures/backup-file.json
+tier: tested

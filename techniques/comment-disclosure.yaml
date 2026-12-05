@@ -11,8 +11,10 @@ probe:
   method: GET
   mutate: {}
 oracle:
-  type: content_similarity
-  expect: "a comment matching password/staging/admin/todo keywords"
+  type: content_match
+  pattern: >-
+    (?is)<!--.{0,600}?\b(?:password|passwd|staging|admin|api[_-]?key|secret|internal)\b.{0,600}?-->
+  expect: "a comment matching password/staging/admin/api-key/secret keywords"
   control: "layout comments with no sensitive keyword"
 controls:
   - "one GET; only the first 120 chars of a hit are kept"
@@ -22,4 +24,5 @@ false_positive_notes: >
 references:
   - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/01-Information_Gathering/05-Review_Web_Page_Content_for_Information_Leakage"
   - "https://cwe.mitre.org/data/definitions/615.html"
-tier: draft
+lab_fixture: labs/techniques/fixtures/comment-disclosure.json
+tier: tested

@@ -1,0 +1,9 @@
+{
+  "card": "mixed-content",
+  "endpoint": "/page/mixed-clean",
+  "expect": "negative",
+  "controls": [
+    {"identity": "default", "object": "/page/mixed-clean", "expected": "observe", "label": "page response"}
+  ],
+  "note": "the script src starts with https://"
+}

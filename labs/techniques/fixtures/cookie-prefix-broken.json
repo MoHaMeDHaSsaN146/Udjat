@@ -1,0 +1,6 @@
+{
+  "card": "cookie-prefix-rules",
+  "endpoint": "/cookie/host-broken",
+  "expect": "candidate",
+  "note": "the __Host- cookie has no Secure and no Path=/; every Set-Cookie value is checked"
+}

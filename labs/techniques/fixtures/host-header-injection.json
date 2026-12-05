@@ -1,0 +1,6 @@
+{
+  "card": "host-header-injection",
+  "endpoint": "/link/weak",
+  "expect": "candidate",
+  "note": "the Host value becomes an href target, so the canary is a link sink"
+}

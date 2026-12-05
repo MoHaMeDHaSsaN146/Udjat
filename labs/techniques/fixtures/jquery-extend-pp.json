@@ -1,0 +1,6 @@
+{
+  "card": "jquery-extend-pp",
+  "endpoint": "/jq/weak",
+  "expect": "candidate",
+  "note": "the page's $.extend(true, ...) merges __proto__ into Object.prototype"
+}

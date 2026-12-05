@@ -1,0 +1,7 @@
+{
+  "card": "stack-trace-disclosure",
+  "endpoint": "/error/verbose",
+  "parameter": "id",
+  "expect": "candidate",
+  "note": "a malformed id returns a Python traceback in a 200 page"
+}

@@ -1,0 +1,6 @@
+{
+  "card": "comment-disclosure",
+  "endpoint": "/page/clean",
+  "expect": "negative",
+  "note": "a layout comment with no sensitive keyword is the control"
+}

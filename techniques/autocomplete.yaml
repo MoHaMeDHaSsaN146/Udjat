@@ -11,15 +11,17 @@ probe:
   method: GET
   mutate: {}
 oracle:
-  type: content_similarity
+  type: content_match
   expect: "a password input without autocomplete=off/new-password"
   control: "an input that carries the attribute"
+  pattern: '(?is)<input\b(?=[^>]*\btype\s*=\s*["'']?password)(?![^>]*\bautocomplete\s*=\s*["'']?(?:off|new-password))[^>]*>'
 controls:
   - "one GET; nothing is submitted"
+lab_fixture: labs/techniques/fixtures/autocomplete.json
+tier: tested
 false_positive_notes: >
   A login form that intentionally supports a password manager is a product
   decision; the finding is the missing control on a shared or admin form.
 references:
   - "https://owasp.org/www-project-web-security-testing-guide/"
   - "https://cwe.mitre.org/data/definitions/522.html"
-tier: draft

@@ -1,0 +1,7 @@
+{
+  "card": "ssti-evaluation",
+  "endpoint": "/ssti-safe",
+  "parameter": "q",
+  "expect": "negative",
+  "note": "the hardened route echoes the expression literally, so the product never appears"
+}

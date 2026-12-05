@@ -1,0 +1,7 @@
+{
+  "card": "username-enumeration",
+  "endpoint": "/register-safe",
+  "parameter": "username",
+  "expect": "negative",
+  "note": "the safe form answers every name with the same availability text"
+}

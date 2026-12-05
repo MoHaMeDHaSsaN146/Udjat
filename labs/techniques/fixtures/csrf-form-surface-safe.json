@@ -1,0 +1,6 @@
+{
+  "card": "csrf-form-surface",
+  "endpoint": "/form/safe",
+  "expect": "negative",
+  "note": "the hidden csrf field makes not_pattern match, so the page is not a hit"
+}

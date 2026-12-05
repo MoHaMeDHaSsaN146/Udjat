@@ -1,0 +1,7 @@
+{
+  "card": "format-string",
+  "endpoint": "/format-safe",
+  "parameter": "q",
+  "expect": "negative",
+  "note": "the hardened route echoes the conversion string literally"
+}

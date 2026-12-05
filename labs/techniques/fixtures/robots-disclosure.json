@@ -1,0 +1,6 @@
+{
+  "card": "robots-disclosure",
+  "endpoint": "/robots.txt",
+  "expect": "candidate",
+  "note": "Disallow entries name /admin and /backup, so the content policy is met on one observation"
+}

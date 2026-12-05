@@ -12,7 +12,9 @@ probe:
   method: GET
   mutate: {}
 oracle:
-  type: content_similarity
+  type: content_match
+  pattern: |-
+    (?i)["']?(?:db_)?(?:password|passwd|secret|api[_-]?key|access[_-]?key|private[_-]?key|token)["']?\s*[:=]\s*\S+
   expect: "a JSON/YAML/properties document carries a credential-shaped key with a value"
   control: "a random sibling path does not return the same document, and an HTML page is not a configuration"
 controls:
@@ -28,4 +30,5 @@ references:
   - "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/drupal/index.html"
   - "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/joomla.html"
   - "https://cwe.mitre.org/data/definitions/538.html"
-tier: draft
+lab_fixture: labs/techniques/fixtures/config-disclosure.json
+tier: tested

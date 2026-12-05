@@ -1,0 +1,6 @@
+{
+  "card": "cookie-prefix-rules",
+  "endpoint": "/cookie/host-fixed",
+  "expect": "negative",
+  "note": "the __Host- cookie carries Secure and Path=/; no rule is broken"
+}

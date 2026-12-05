@@ -1,0 +1,7 @@
+{
+  "card": "esi-markers",
+  "endpoint": "/esi",
+  "parameter": "q",
+  "expect": "candidate",
+  "note": "the edge removes the tag and joins the two halves; the literal tag is absent"
+}

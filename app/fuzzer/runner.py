@@ -519,16 +519,17 @@ def _audit(job_dir: Path, line: str) -> None:
         fh.write(f"[{_now()}] {line}\n")
 
 
-def start_job(project, target_url: str, mode: str,
-              lists_1: list[str], lists_2: list[str] | None,
-              rate: int, approved_by: str,
+def start_job(project, target_url: str, mode: str, lists_1: list[str],
+              lists_2: list[str] | None, rate: int, approved_by: str,
               recursion_depth: int = DEFAULT_RECURSION_DEPTH,
               content_check: str | None = None,
               method: str = "GET", post_data: str = "",
               headers: dict | None = None, proxy: str = "",
               calibrate: bool = True,
               filter_sizes: list[int] | None = None,
-              filter_words: list[int] | None = None) -> int:
+              filter_words: list[int] | None = None,
+              word_sort: bool = False, word_include: str | None = None,
+              word_exclude: str | None = None) -> int:
     """Reserve + prepare a job (fast). Raises on scope refusal / bad input.
 
     14.4: method POST sends post_data as the body (FUZZ may live in the
@@ -595,6 +596,10 @@ def start_job(project, target_url: str, mode: str,
         raise ValueError(f"bad content_check {content_check!r}")
     paths_1 = words.resolve(lists_1)
     paths_2 = words.resolve(lists_2) if mode == "cluster" and lists_2 else []
+    # A malformed filter must fail before a job row exists, not after the
+    # first request: the same regex is used for both positions.
+    words.compile_filter(word_include, "include filter")
+    words.compile_filter(word_exclude, "exclude filter")
     if mode == "cluster" and not paths_2:
         raise ValueError("cluster mode needs a second wordlist selection")
 
@@ -607,10 +612,17 @@ def start_job(project, target_url: str, mode: str,
         options={"method": method, "post_data": post_data, "headers": headers,
                  "proxy": proxy, "calibrate": bool(calibrate),
                  "filter_sizes": [int(v) for v in (filter_sizes or [])],
-                 "filter_words": [int(v) for v in (filter_words or [])]})
+                 "filter_words": [int(v) for v in (filter_words or [])],
+                 "word_sort": bool(word_sort),
+                 "word_include": word_include or "",
+                 "word_exclude": word_exclude or ""})
     job_dir = _job_dir(project, job_id)
-    n1 = words.merge(paths_1, job_dir / "merged_1.txt")
-    n2 = words.merge(paths_2, job_dir / "merged_2.txt") if paths_2 else 0
+    n1 = words.merge(paths_1, job_dir / "merged_1.txt",
+                     sort=word_sort, include=word_include,
+                     exclude=word_exclude)
+    n2 = (words.merge(paths_2, job_dir / "merged_2.txt",
+                      sort=word_sort, include=word_include,
+                      exclude=word_exclude) if paths_2 else 0)
     header_names = ",".join(sorted(headers)) or "none"
     _audit(job_dir,
            f"job={job_id} target={target_url} mode={mode} rate={rate}/s "
@@ -619,7 +631,10 @@ def start_job(project, target_url: str, mode: str,
            f"recursion={depth} content_check={content_check} "
            f"method={method} post_len={len(post_data)} headers=[{header_names}] "
            f"proxy={'set' if proxy else 'none'} calibrate={bool(calibrate)} "
-           f"words={n1}" + (f"+{n2}" if paths_2 else ""))
+           f"words={n1}" + (f"+{n2}" if paths_2 else "")
+           + (f" sort={bool(word_sort)}" if word_sort else "")
+           + (f" include={word_include!r}" if word_include else "")
+           + (f" exclude={word_exclude!r}" if word_exclude else ""))
     log.info("fuzz job %d ready: %s mode=%s words=%d+%d", job_id, target_url,
              mode, n1, n2)
     return job_id

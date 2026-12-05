@@ -1,0 +1,6 @@
+{
+  "card": "comment-disclosure",
+  "endpoint": "/page/comments",
+  "expect": "candidate",
+  "note": "the HTML comment names staging, admin and password"
+}

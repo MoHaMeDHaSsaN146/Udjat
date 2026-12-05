@@ -1,0 +1,7 @@
+{
+  "card": "script-execution",
+  "endpoint": "/js/weak",
+  "parameter": "q",
+  "expect": "candidate",
+  "note": "the marker lands inside a <script> block, not in text"
+}

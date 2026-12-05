@@ -1,0 +1,9 @@
+{
+  "card": "path-normalization-bypass",
+  "endpoint": "/admin",
+  "expect": "candidate",
+  "controls": [
+    {"identity": "default", "object": "/admin", "expected": "deny", "label": "untouched path is denied"}
+  ],
+  "note": "/admin is 403; /admin/..;/admin is 200 with a different body"
+}

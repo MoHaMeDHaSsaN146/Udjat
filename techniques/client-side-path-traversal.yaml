@@ -13,9 +13,10 @@ probe:
   method: GET
   mutate: {}
 oracle:
-  type: content_similarity
+  type: content_match
   expect: "the served script joins a path prefix with a location value in the same window as a fetch/XHR/axios sink"
   control: "a numeric cast, encodeURIComponent or a strict allow-list in the same window removes the claim"
+  pattern: '(?is)(?:location\.(?:hash|search|pathname)|URLSearchParams)[\s\S]{0,400}(?:fetch\s*\(|axios\.|XMLHttpRequest)'
 controls:
   - "the script is served by the same origin as the page"
   - "the source is a location value, not a constant"
@@ -28,5 +29,5 @@ false_positive_notes: >
 references:
   - "https://github.com/PortSwigger/client-side-path-traversal-exploitation"
   - "https://wstg.owasp.org/latest/4-Web_Application_Security_Testing/11-Client-side/19-Client-side_Path_Traversal"
-lab_fixture: labs/cspt-alias-lab/lab_app.py
-tier: draft
+lab_fixture: labs/techniques/fixtures/client-side-path-traversal.json
+tier: tested

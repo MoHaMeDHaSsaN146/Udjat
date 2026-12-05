@@ -1,0 +1,6 @@
+{
+  "card": "config-disclosure",
+  "endpoint": "/config/public.json",
+  "expect": "negative",
+  "note": "theme and locale are not credential-shaped keys"
+}

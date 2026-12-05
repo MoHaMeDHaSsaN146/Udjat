@@ -1,0 +1,6 @@
+{
+  "card": "reflection-context",
+  "endpoint": "/reflect?term=hello",
+  "expect": "candidate",
+  "note": "the query name is term, not q: the runner discovers it from the URL and replaces its value with <b>marker</b>"
+}

@@ -1,0 +1,7 @@
+{
+  "card": "xml-tag-injection",
+  "endpoint": "/xml-safe",
+  "parameter": "xml",
+  "expect": "negative",
+  "note": "the hardened route escapes the tag and returns it as text"
+}

@@ -13,7 +13,10 @@ probe:
   method: GET
   mutate: {}
 oracle:
-  type: content_similarity
+  type: content_match
+  pattern: |-
+    (?i)"(?:openapi|swagger)"\s*:
+  json_path: paths
   expect: "a JSON document with openapi/swagger and a non-empty paths object"
   control: "a random path under the same root returns 404, so the 200 is not a catch-all handler"
 controls:
@@ -30,4 +33,5 @@ references:
   - "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/swagger-openapi-ui.html"
   - "https://owasp.org/API-Security/editions/2023/en/0xa9-improper-inventory-management/"
   - "https://cwe.mitre.org/data/definitions/1059.html"
-tier: draft
+lab_fixture: labs/techniques/fixtures/api-schema-exposure.json
+tier: tested

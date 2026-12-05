@@ -11,7 +11,9 @@ probe:
   method: GET
   mutate: {}
 oracle:
-  type: content_similarity
+  type: content_match
+  json_path: grant_types_supported
+  json_contains: [implicit, password]
   expect: "grant_types_supported contains implicit or password"
   control: "a document with authorization_code only"
 controls:
@@ -22,4 +24,5 @@ false_positive_notes: >
 references:
   - "https://datatracker.ietf.org/doc/html/rfc8414"
   - "https://cwe.mitre.org/data/definitions/287.html"
-tier: draft
+lab_fixture: labs/techniques/fixtures/oidc-discovery.json
+tier: tested

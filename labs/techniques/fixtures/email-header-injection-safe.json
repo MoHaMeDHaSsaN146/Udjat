@@ -1,0 +1,7 @@
+{
+  "card": "email-header-injection",
+  "endpoint": "/email-safe",
+  "parameter": "email",
+  "expect": "negative",
+  "note": "the hardened route rejects the address and never prints a header line"
+}

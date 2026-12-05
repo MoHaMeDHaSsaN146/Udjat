@@ -9,15 +9,20 @@ endpoint_archetype: static_asset
 probe:
   type: http
   method: GET
-  mutate: {}
+  mutate:
+    query.as: "text/html"
 oracle:
   type: header_delta
+  header: Content-Type
+  header_expected: changed
   expect: "the response's content-type becomes the requested value, or a content-disposition appears that the baseline did not carry"
   control: "the same asset without any parameter, read first; an asset already served as text/html is rejected as a baseline"
 controls:
   - "GET only, four requests: one baseline and three override names"
   - "a cache-control echo alone is a candidate, never a confirmation"
   - "no asset is written, moved or re-signed; the parameter is not a credential"
+lab_fixture: labs/techniques/fixtures/response-header-override.json
+tier: tested
 false_positive_notes: >
   A page that is text/html by design is not an override: the probe refuses a
   baseline that already carries text/html, because the change would be
@@ -27,4 +32,3 @@ false_positive_notes: >
 references:
   - "https://slcyber.io/research/cache-me-if-you-can-xss-in-cloudflares-cdn-cgi-image"
   - "https://cwe.mitre.org/data/definitions/79.html"
-tier: draft

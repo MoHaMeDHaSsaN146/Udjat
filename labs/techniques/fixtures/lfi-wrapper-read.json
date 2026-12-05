@@ -1,0 +1,7 @@
+{
+  "card": "lfi-wrapper-read",
+  "endpoint": "/lfi?file=index.php",
+  "parameter": "file",
+  "expect": "candidate",
+  "note": "the wrapper returns a base64 blob starting with PD9waHA (<?php)"
+}

@@ -13,7 +13,8 @@ probe:
   mutate:
     header.X-HTTP-Method-Override: "DELETE"
 oracle:
-  type: content_similarity
+  type: content_diff
+  change: status_differs
   expect: "the body or status changes only when the override header is present"
   control: "the same GET without the header, plus a plain DELETE"
 controls:
@@ -25,4 +26,5 @@ false_positive_notes: >
   statuses so the operator can see which side decided.
 references:
   - "https://owasp.org/www-project-web-security-testing-guide/latest/06-Configuration_and_Deployment_Management/05-HTTP_Methods"
-tier: draft
+lab_fixture: labs/techniques/fixtures/method-override.json
+tier: tested

@@ -1,0 +1,965 @@
+{
+  "pack": "labs/techniques",
+  "generated_by": "scripts/update_coverage.py",
+  "cards": 95,
+  "counts": {
+    "bounded_probe": 55,
+    "session_assisted": 0,
+    "suggestion_only": 0,
+    "manual": 40,
+    "blocked": 0
+  },
+  "errors": [],
+  "items": [
+    {
+      "id": "account-takeover-chain",
+      "title": "A multi-step chain that ends in another user's session",
+      "category": "AUTHN",
+      "tier": "draft",
+      "safety_class": "state_change",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    },
+    {
+      "id": "agentic-browser-isolation",
+      "title": "Untrusted page content reaches an agent that can act on the browser",
+      "category": "CLIENT",
+      "tier": "draft",
+      "safety_class": "state_change",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    },
+    {
+      "id": "api-schema-exposure",
+      "title": "API definition served without a session",
+      "category": "INFO",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/api-schema-exposure.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "autocomplete",
+      "title": "Password input allows browser autofill",
+      "category": "CONFIG",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/autocomplete.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "backup-file",
+      "title": "A build or database backup is served from the web root",
+      "category": "INFO",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/backup-file.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "browser-based-port-scanning",
+      "title": "Page script reaches hosts the user's browser can see and the server cannot",
+      "category": "CLIENT",
+      "tier": "draft",
+      "safety_class": "state_change",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    },
+    {
+      "id": "business-logic-flaw",
+      "title": "The application accepts a sequence its own rules forbid",
+      "category": "BUSLOGIC",
+      "tier": "draft",
+      "safety_class": "read_only",
+      "fixture": null,
+      "status": "manual",
+      "reason": "a flow rule is decided by a step that changes state; the card is an operator dossier, not an automated request"
+    },
+    {
+      "id": "cassandra-cql-injection",
+      "title": "A query parameter reaches a CQL statement without binding",
+      "category": "INPVAL",
+      "tier": "draft",
+      "safety_class": "state_change",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    },
+    {
+      "id": "client-side-path-traversal",
+      "title": "Client-side path traversal through a location value",
+      "category": "INPVAL",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/client-side-path-traversal.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "command-injection",
+      "title": "A parameter reaches a shell (syntax-error oracle)",
+      "category": "INPVAL",
+      "tier": "draft",
+      "safety_class": "read_only",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    },
+    {
+      "id": "comment-disclosure",
+      "title": "Production HTML comments name internals",
+      "category": "INFO",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/comment-disclosure.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "concurrent-session-window",
+      "title": "Two sessions stay valid for the same account",
+      "category": "AUTHN",
+      "tier": "draft",
+      "safety_class": "state_change",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    },
+    {
+      "id": "config-disclosure",
+      "title": "A configuration document is served without a session",
+      "category": "CONFIG",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/config-disclosure.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "cookie-prefix-rules",
+      "title": "A security-prefixed cookie ignores its prefix rules",
+      "category": "CONFIG",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/cookie-prefix-broken.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "cors-misconfig",
+      "title": "An arbitrary origin is allowed to read the response with cookies",
+      "category": "CONFIG",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/cors-misconfig.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "csp-bypass-gadget",
+      "title": "A CSP that looks strict can be satisfied by a script already on the allowlist",
+      "category": "CONFIG",
+      "tier": "draft",
+      "safety_class": "state_change",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    },
+    {
+      "id": "csp-nonce-reuse",
+      "title": "The CSP nonce is the same in two responses",
+      "category": "CONFIG",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/csp-nonce-reuse.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "csrf-form-surface",
+      "title": "A state-changing form carries no anti-CSRF token",
+      "category": "CONFIG",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/csrf-form-surface.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "css-exfiltration",
+      "title": "Injected CSS reads a value one selector at a time",
+      "category": "CLIENT",
+      "tier": "draft",
+      "safety_class": "state_change",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    },
+    {
+      "id": "cypher-injection",
+      "title": "A parameter reaches a Neo4j Cypher query",
+      "category": "INPVAL",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/cypher-injection.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "dbms-error-identification",
+      "title": "A malformed value returns the database's own error text",
+      "category": "INFO",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/dbms-error-identification.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "denial-of-service-surface",
+      "title": "A request shape that costs the server more than it costs the caller",
+      "category": "CONFIG",
+      "tier": "draft",
+      "safety_class": "state_change",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    },
+    {
+      "id": "dom-clobbering",
+      "title": "Markup a user can inject defines a global the page's script trusts",
+      "category": "CLIENT",
+      "tier": "draft",
+      "safety_class": "state_change",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    },
+    {
+      "id": "dotenv-exposure",
+      "title": ".env is served with secret key names",
+      "category": "INFO",
+      "tier": "draft",
+      "safety_class": "read_only",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    },
+    {
+      "id": "email-header-injection",
+      "title": "An email field accepts an encoded newline",
+      "category": "INPVAL",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/email-header-injection.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "esi-markers",
+      "title": "An edge cache evaluates an ESI marker inside a reflected parameter",
+      "category": "INPVAL",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/esi-markers.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "etag-inode",
+      "title": "Apache ETag discloses inode, size and mtime",
+      "category": "INFO",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/etag-inode.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "feature-flag-bypass",
+      "title": "A client-supplied feature flag changes the response",
+      "category": "CONFIG",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/feature-flag-bypass.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "file-upload-sink",
+      "title": "A file the request uploads reaches a path that serves or executes it",
+      "category": "INPVAL",
+      "tier": "draft",
+      "safety_class": "state_change",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    },
+    {
+      "id": "firebase-open-rules",
+      "title": "Firebase database answers an unauthenticated shallow read",
+      "category": "INFO",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/firebase-open-rules.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "format-string",
+      "title": "A printf conversion reaches a format function unchanged",
+      "category": "INPVAL",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/format-string.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "frame-protection",
+      "title": "The page can be framed by another site",
+      "category": "CONFIG",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/frame-protection.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "framework-sanitiser-escape",
+      "title": "A framework's own sanitiser or sandbox can be escaped with its markup",
+      "category": "CLIENT",
+      "tier": "draft",
+      "safety_class": "state_change",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    },
+    {
+      "id": "graphql-field-authz",
+      "title": "GraphQL field-level authorization probe",
+      "category": "AUTHZ",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/graphql-field-authz.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "graphql-introspection",
+      "title": "The GraphQL endpoint answers the introspection query",
+      "category": "INFO",
+      "tier": "draft",
+      "safety_class": "state_change",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    },
+    {
+      "id": "host-header-injection",
+      "title": "An attacker-chosen host reaches a link the page hands out",
+      "category": "CONFIG",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/host-header-injection.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "http-methods-surface",
+      "title": "A public route advertises write or WebDAV methods",
+      "category": "CONFIG",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/http-methods-surface.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "http-request-smuggling",
+      "title": "Two HTTP servers disagree about where one request ends",
+      "category": "CONFIG",
+      "tier": "draft",
+      "safety_class": "state_change",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    },
+    {
+      "id": "idor-numeric-neighbour",
+      "title": "Numeric identifier neighbour read (BOLA)",
+      "category": "AUTHZ",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/idor-numeric-neighbour.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "insecure-deserialization",
+      "title": "A serialized object from the caller is deserialized by the server",
+      "category": "INPVAL",
+      "tier": "draft",
+      "safety_class": "state_change",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    },
+    {
+      "id": "jquery-extend-pp",
+      "title": "jQuery deep-merge writes Object.prototype",
+      "category": "CLIENT",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/jquery-extend-pp.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "jwt-jwk-header-injection",
+      "title": "JWT jwk header injection",
+      "category": "AUTHN",
+      "tier": "draft",
+      "safety_class": "auth_attempt",
+      "fixture": null,
+      "status": "manual",
+      "reason": "safety class auth_attempt: the runner always asks the operator for approval, so this is a dossier, not an executable check"
+    },
+    {
+      "id": "lfi-wrapper-read",
+      "title": "PHP stream wrapper reads application source",
+      "category": "INPVAL",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/lfi-wrapper-read.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "management-surface",
+      "title": "A management or status endpoint answers without a session",
+      "category": "CONFIG",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/management-surface.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "method-access-bypass",
+      "title": "A guard written against GET answers another method with the page",
+      "category": "CONFIG",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/method-access-bypass.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "method-override",
+      "title": "A request header changes which method the origin applies",
+      "category": "CONFIG",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/method-override.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "mixed-content",
+      "title": "HTTPS page references a plain-HTTP resource",
+      "category": "CONFIG",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/mixed-content.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "oauth-authorize-request",
+      "title": "The published authorization request has no state binding or uses the implicit flow",
+      "category": "AUTHN",
+      "tier": "draft",
+      "safety_class": "read_only",
+      "fixture": null,
+      "status": "manual",
+      "reason": "AUTHN by taxonomy: the runner never sends an authentication-flow probe; an operator runs the published-URL read"
+    },
+    {
+      "id": "object-existence-oracle",
+      "title": "An object route discloses which ids exist",
+      "category": "INFO",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/object-existence.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "oidc-discovery",
+      "title": "Identity provider advertises a deprecated grant type",
+      "category": "CONFIG",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/oidc-discovery.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "oob-callback",
+      "title": "A parameter causes the server to fetch a callback URL",
+      "category": "INPVAL",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/oob-callback.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "open-redirect",
+      "title": "A redirect parameter carries an attacker-chosen host",
+      "category": "INPVAL",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/open-redirect.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "orm-injection",
+      "title": "A parameter reaches an ORM query parser",
+      "category": "INPVAL",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/orm-injection.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "path-normalization-bypass",
+      "title": "A protected path is reachable through a normalisation mismatch",
+      "category": "AUTHZ",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/path-normalization-bypass.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "path-relative-stylesheet-import",
+      "title": "A stylesheet imports another sheet by a relative path",
+      "category": "CLIENT",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/path-relative-stylesheet-import.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "product-specific-exploit",
+      "title": "The write-up describes one product's endpoint, with no reusable HTTP shape",
+      "category": "INFO",
+      "tier": "draft",
+      "safety_class": "read_only",
+      "fixture": null,
+      "status": "manual",
+      "reason": "the write-up names a product endpoint with no reusable request shape; a dossier needs the product's own flow"
+    },
+    {
+      "id": "race-condition-window",
+      "title": "Two requests that should be serialised both commit",
+      "category": "BUSLOGIC",
+      "tier": "draft",
+      "safety_class": "state_change",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    },
+    {
+      "id": "reflection-context",
+      "title": "A parameter is reflected into HTML without encoding",
+      "category": "INPVAL",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/reflection-context.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "regex-denial-of-service",
+      "title": "A user-supplied string is matched by a backtracking expression",
+      "category": "CONFIG",
+      "tier": "draft",
+      "safety_class": "state_change",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    },
+    {
+      "id": "remote-code-execution-chain",
+      "title": "A chain that ends in command execution on the host",
+      "category": "INPVAL",
+      "tier": "draft",
+      "safety_class": "state_change",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    },
+    {
+      "id": "response-header-override",
+      "title": "A URL parameter rewrites the headers of a static asset",
+      "category": "CONFIG",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/response-header-override.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "robots-disclosure",
+      "title": "robots.txt discloses unlinked sensitive paths",
+      "category": "INFO",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/robots-disclosure.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "saml-assertion-surface",
+      "title": "A SAML response is accepted on a field the signature does not cover",
+      "category": "AUTHN",
+      "tier": "draft",
+      "safety_class": "state_change",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    },
+    {
+      "id": "script-execution",
+      "title": "Attacker-controlled markup reaches a browser and runs as script",
+      "category": "INPVAL",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/script-execution.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "security-headers",
+      "title": "HTML page omits hardening headers",
+      "category": "CONFIG",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/security-headers.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "server-side-prototype-pollution",
+      "title": "A JSON merge writes __proto__ into the object graph the server reuses",
+      "category": "INPVAL",
+      "tier": "draft",
+      "safety_class": "state_change",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    },
+    {
+      "id": "service-state-divergence",
+      "title": "Two endpoints disagree about whether an object is in a privileged state",
+      "category": "AUTHZ",
+      "tier": "draft",
+      "safety_class": "state_change",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    },
+    {
+      "id": "service-worker-import",
+      "title": "A service worker imports code from another origin",
+      "category": "CLIENT",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/service-worker-import.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "session-cookie-flags",
+      "title": "Session cookie issued without HttpOnly",
+      "category": "SESS",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/session-cookie-flags.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "session-fixation",
+      "title": "Session identifier survives login (fixation)",
+      "category": "SESS",
+      "tier": "draft",
+      "safety_class": "state_change",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    },
+    {
+      "id": "session-puzzling",
+      "title": "A session variable set by one flow is read by another",
+      "category": "AUTHN",
+      "tier": "draft",
+      "safety_class": "state_change",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    },
+    {
+      "id": "sql-injection-gated",
+      "title": "A parameter reaches a SQL parser (error or boolean oracle)",
+      "category": "INPVAL",
+      "tier": "draft",
+      "safety_class": "read_only",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    },
+    {
+      "id": "sri",
+      "title": "Cross-origin asset loads without Subresource Integrity",
+      "category": "CONFIG",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/sri.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "sse-stream-disclosure",
+      "title": "A server-sent event stream is readable without a session",
+      "category": "INFO",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/sse-stream-disclosure.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "sso-ticket-flow",
+      "title": "A single-sign-on ticket is accepted by a service that did not request it",
+      "category": "AUTHN",
+      "tier": "draft",
+      "safety_class": "state_change",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    },
+    {
+      "id": "ssti-evaluation",
+      "title": "A parameter is evaluated by a server-side template engine",
+      "category": "INPVAL",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/ssti-evaluation.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "stack-trace-disclosure",
+      "title": "Malformed input returns an internal stack trace",
+      "category": "ERR",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/stack-trace-disclosure.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "static-alias-traversal",
+      "title": "Static alias traversal through an off-by-slash prefix",
+      "category": "INPVAL",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/static-alias-traversal.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "stored-render-sink",
+      "title": "Uploaded markup is later rendered as active content for another viewer",
+      "category": "INPVAL",
+      "tier": "draft",
+      "safety_class": "state_change",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    },
+    {
+      "id": "text-interpolation",
+      "title": "A parameter is evaluated by a ${prefix:name} text interpolator",
+      "category": "INPVAL",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/text-interpolation.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "tls-weak-configuration",
+      "title": "Deprecated TLS protocol, weak cipher, or invalid certificate",
+      "category": "CRYPST",
+      "tier": "draft",
+      "safety_class": "read_only",
+      "fixture": null,
+      "status": "manual",
+      "reason": "TLS is decided before HTTP; the technique runner speaks HTTP only, so nmap ssl-enum-ciphers and openssl s_client produce the evidence"
+    },
+    {
+      "id": "trace-method-enabled",
+      "title": "TRACE echoes the request back",
+      "category": "CONFIG",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/trace-method-enabled.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "traversal-read",
+      "title": "A file parameter climbs out of its directory and reads a public file",
+      "category": "INPVAL",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/traversal-read.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "type-juggling",
+      "title": "A loose comparison in the login path accepts a value of the wrong type",
+      "category": "AUTHN",
+      "tier": "draft",
+      "safety_class": "state_change",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    },
+    {
+      "id": "url-secret",
+      "title": "Page links carry a credential in the query string",
+      "category": "INFO",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/url-secret.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "username-enumeration",
+      "title": "Account name produces a different answer from an unused name",
+      "category": "IDENT",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/username-enumeration.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "vault-management-surface",
+      "title": "A secret manager's management API answers without authentication",
+      "category": "CONFIG",
+      "tier": "draft",
+      "safety_class": "state_change",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    },
+    {
+      "id": "webauthn-rp",
+      "title": "The WebAuthn relying-party id is not the host serving the page",
+      "category": "CONFIG",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/webauthn-rp.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "webhook-signature",
+      "title": "An inbound webhook is accepted without a signature",
+      "category": "AUTHN",
+      "tier": "draft",
+      "safety_class": "state_change",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    },
+    {
+      "id": "xml-deserialization-surface",
+      "title": "An XML body is decoded into objects rather than read as data",
+      "category": "INPVAL",
+      "tier": "draft",
+      "safety_class": "state_change",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    },
+    {
+      "id": "xml-tag-injection",
+      "title": "A value reaches a server-built XML document without escaping",
+      "category": "INPVAL",
+      "tier": "tested",
+      "safety_class": "read_only",
+      "fixture": "labs/techniques/fixtures/xml-tag-injection.json",
+      "status": "bounded_probe",
+      "reason": "promoted card with a fixture and a negative control"
+    },
+    {
+      "id": "xs-leak",
+      "title": "A cross-site observable tells one state of the application from another",
+      "category": "CLIENT",
+      "tier": "draft",
+      "safety_class": "state_change",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    },
+    {
+      "id": "xslt-injection",
+      "title": "A value reaches an XSLT transform the server runs",
+      "category": "INPVAL",
+      "tier": "draft",
+      "safety_class": "state_change",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    },
+    {
+      "id": "xss-payload-craft",
+      "title": "The payload shape is the technique: what survives the filter, not the sink",
+      "category": "CLIENT",
+      "tier": "draft",
+      "safety_class": "state_change",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    },
+    {
+      "id": "xxe-php-filter-source",
+      "title": "An XML entity is expanded, and php://filter reads the app's own source",
+      "category": "INPVAL",
+      "tier": "draft",
+      "safety_class": "state_change",
+      "fixture": null,
+      "status": "manual",
+      "reason": "dossier: state_change or severity critical never runs"
+    }
+  ]
+}

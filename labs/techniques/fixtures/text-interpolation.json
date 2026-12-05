@@ -1,0 +1,6 @@
+{
+  "card": "text-interpolation",
+  "endpoint": "/lookup?name=hello",
+  "expect": "candidate",
+  "note": "year=2026 appears and the literal ${date:yyyy} is absent"
+}

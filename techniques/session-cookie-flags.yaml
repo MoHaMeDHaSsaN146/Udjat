@@ -1,0 +1,31 @@
+id: session-cookie-flags
+title: "Session cookie issued without HttpOnly"
+category: SESS
+severity: medium
+safety_class: read_only
+preconditions:
+  - page_reachable
+endpoint_archetype: html_document
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: header_delta
+  headers:
+    - name: Set-Cookie
+      not_matches: "(?i)HttpOnly"
+  match: all
+  expect: "the login response sets a session cookie a script can read"
+  control: "a login response whose cookie carries HttpOnly (and Secure on TLS)"
+controls:
+  - "one observation names the missing flag; it is not a claim that the cookie is exploitable"
+  - "the card is a candidate: reading the cookie still needs a script-execution path"
+false_positive_notes: >
+  A cookie set by a different host, or a pre-session cookie, is not the session
+  cookie.  A cookie that carries HttpOnly but not Secure on plain HTTP is a
+  different finding; this card only claims HttpOnly is absent.
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/06-Session_Management_Testing/02-Testing_for_Cookies_Attributes"
+lab_fixture: labs/techniques/fixtures/session-cookie-flags.json
+tier: tested

@@ -1,0 +1,6 @@
+{
+  "card": "static-alias-traversal",
+  "endpoint": "/public/file.txt",
+  "expect": "candidate",
+  "note": "/static/../public/file.txt returns the same bytes as the direct file"
+}

@@ -15,6 +15,11 @@ oracle:
   type: header_delta
   expect: "neither X-Frame-Options nor CSP frame-ancestors is present"
   control: "a page that declares DENY or frame-ancestors is negative"
+  headers:
+    - name: X-Frame-Options
+      expected: absent
+    - name: Content-Security-Policy
+      not_contains: frame-ancestors
 controls:
   - "one GET; the page is never rendered in a frame"
   - "ALLOW-FROM is reported as a candidate because no current browser enforces it"
@@ -26,4 +31,5 @@ false_positive_notes: >
 references:
   - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/11-Client-side_Testing/09-Testing_for_Clickjacking"
   - "https://cwe.mitre.org/data/definitions/1021.html"
-tier: draft
+tier: tested
+lab_fixture: labs/techniques/fixtures/frame-protection.json

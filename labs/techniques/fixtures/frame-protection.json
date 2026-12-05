@@ -1,0 +1,6 @@
+{
+  "card": "frame-protection",
+  "endpoint": "/weak",
+  "expect": "candidate",
+  "note": "no X-Frame-Options and no CSP frame-ancestors; /hardened declares both"
+}

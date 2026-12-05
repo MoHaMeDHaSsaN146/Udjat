@@ -12,7 +12,7 @@ probe:
   method: GET
   mutate: {}
 oracle:
-  type: reflection
+  type: sse
   expect: "a stream the page subscribes to delivers a data event to a request with no credentials"
   control: "the same request with a session cookie either streams the same events or is refused"
 controls:
@@ -27,4 +27,5 @@ false_positive_notes: >
 references:
   - "https://cwe.mitre.org/data/definitions/200.html"
   - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/11-Client-side_Testing/20-Testing_for_Server-Sent_Events"
-tier: draft
+lab_fixture: labs/techniques/fixtures/sse-stream-disclosure.json
+tier: tested

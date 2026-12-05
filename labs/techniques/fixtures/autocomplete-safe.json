@@ -1,0 +1,9 @@
+{
+  "card": "autocomplete",
+  "endpoint": "/login/password-safe",
+  "expect": "negative",
+  "controls": [
+    {"identity": "default", "object": "/login/password-safe", "expected": "observe", "label": "password form page"}
+  ],
+  "note": "the input carries autocomplete=new-password"
+}

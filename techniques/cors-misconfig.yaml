@@ -10,11 +10,17 @@ endpoint_archetype: api_endpoint
 probe:
   type: http
   method: GET
-  mutate: {}
+  mutate:
+    header.Origin: "https://canary.invalid"
 oracle:
   type: header_delta
   expect: "Access-Control-Allow-Origin echoes a reserved .invalid origin"
   control: "the site's own origin is sent as a control, and the baseline has no Origin header"
+  headers:
+    - name: Access-Control-Allow-Origin
+      matches: '(?i)^https://canary\.invalid$'
+    - name: Access-Control-Allow-Credentials
+      matches: '(?i)^true$'
 controls:
   - "four GETs, no preflight with a method, no cookie, no redirect followed"
   - "the canary origin is a reserved .invalid name and is never contacted"
@@ -27,4 +33,5 @@ false_positive_notes: >
 references:
   - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/11-Client-side_Testing/07-Testing_Cross_Origin_Resource_Sharing"
   - "https://cwe.mitre.org/data/definitions/942.html"
-tier: draft
+tier: tested
+lab_fixture: labs/techniques/fixtures/cors-misconfig.json

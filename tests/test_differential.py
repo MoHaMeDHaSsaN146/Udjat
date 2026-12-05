@@ -229,5 +229,23 @@ class RobustnessTests(unittest.TestCase):
                          "login_page")
 
 
+class ParserErrorFamilyTests(unittest.TestCase):
+    """Graph, ORM and XML parsers name their own engine."""
+
+    def test_each_parser_family_is_recognised(self):
+        cases = (
+            ("Neo.ClientError.Statement.SyntaxError: Invalid input", "neo4j"),
+            ("org.hibernate.hql.internal.ast.QuerySyntaxException", "orm"),
+            ("SAXParseException: content must be well-formed", "xml"),
+        )
+        for body, family in cases:
+            with self.subTest(family=family):
+                self.assertEqual(
+                    fingerprint(html(body, 500)).error_signature, family)
+
+    def test_a_plain_page_has_no_parser_family(self):
+        self.assertIsNone(fingerprint(html("<p>hello</p>")).error_signature)
+
+
 if __name__ == "__main__":
     unittest.main()

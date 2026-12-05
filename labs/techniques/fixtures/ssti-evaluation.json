@@ -1,0 +1,7 @@
+{
+  "card": "ssti-evaluation",
+  "endpoint": "/ssti",
+  "parameter": "q",
+  "expect": "candidate",
+  "note": "{{7*7}} is evaluated to 49; the literal expression is absent"
+}

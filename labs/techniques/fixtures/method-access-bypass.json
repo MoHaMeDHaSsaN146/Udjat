@@ -1,0 +1,9 @@
+{
+  "card": "method-access-bypass",
+  "endpoint": "/guarded",
+  "expect": "candidate",
+  "controls": [
+    {"identity": "default", "object": "/guarded", "expected": "observe", "method": "GET", "label": "GET redirects"}
+  ],
+  "note": "GET is 302 to /login; HEAD answers 200"
+}

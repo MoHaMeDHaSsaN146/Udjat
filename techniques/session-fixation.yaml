@@ -1,0 +1,28 @@
+id: session-fixation
+title: "Session identifier survives login (fixation)"
+category: SESS
+severity: high
+safety_class: state_change
+preconditions:
+  - page_reachable
+endpoint_archetype: html_document
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: status_delta
+  expect: "the identifier captured before login is still the authenticated session's identifier"
+  control: "the server issues a fresh identifier at authentication"
+controls:
+  - "the test completes a login; it is an operator-run dossier, never an automated request"
+  - "use a throwaway account and a single-use token if the flow has one"
+manual: true
+manual_reason: "fixation is decided by a login that changes account state; the technique runner never sends an authentication step"
+false_positive_notes: >
+  A load balancer may rewrite the cookie at the edge; compare the full value,
+  not only the prefix.  An identifier that changes only its signature is a
+  fresh identifier, not the old one.
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/06-Session_Management_Testing/03-Testing_for_Session_Fixation"
+tier: draft

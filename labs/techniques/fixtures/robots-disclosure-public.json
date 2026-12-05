@@ -1,0 +1,6 @@
+{
+  "card": "robots-disclosure",
+  "endpoint": "/robots-public.txt",
+  "expect": "negative",
+  "note": "only /cart and /shop are disallowed; a public entry is not a disclosure"
+}

@@ -10,8 +10,14 @@ preconditions:
 endpoint_archetype: graphql_query
 probe:
   type: matrix
+  method: POST
   identities: [a, b, anonymous]
   objects: ["{node_id}"]
+  body: '{"query": "query($id: ID!) { node(id: $id) { id owner secret } }", "variables": {"id": "{object}"}}'
+  resolve:
+    body: '{"query": "query { viewer { id } }"}'
+    json_path: data.viewer.id
+    into: node_id
 oracle:
   type: content_similarity
   expect: "b receives a's node fields through a nested object"
@@ -25,5 +31,5 @@ false_positive_notes: >
   as a denial.
 references:
   - "https://portswigger.net/web-security/graphql"
-lab_fixture: null
-tier: draft
+lab_fixture: labs/techniques/fixtures/graphql-field-authz.json
+tier: tested

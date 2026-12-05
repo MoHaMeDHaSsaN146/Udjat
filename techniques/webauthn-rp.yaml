@@ -11,7 +11,9 @@ probe:
   method: GET
   mutate: {}
 oracle:
-  type: reflection
+  type: policy
+  check: json_host_suffix
+  value_path: rp.id
   expect: "rp.id advertised by the options route that is not a suffix of the current host"
   control: "an rp.id equal to the current host"
 controls:
@@ -23,4 +25,5 @@ false_positive_notes: >
   the operator decides.
 references:
   - "https://owasp.org/www-project-web-security-testing-guide/latest/08-Authentication/40-Passkeys_and_WebAuthn"
-tier: draft
+lab_fixture: labs/techniques/fixtures/webauthn-rp.json
+tier: tested

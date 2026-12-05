@@ -1,0 +1,9 @@
+{
+  "card": "mixed-content",
+  "endpoint": "/page/mixed",
+  "expect": "candidate",
+  "controls": [
+    {"identity": "default", "object": "/page/mixed", "expected": "observe", "label": "page response"}
+  ],
+  "note": "a script src points at http://"
+}

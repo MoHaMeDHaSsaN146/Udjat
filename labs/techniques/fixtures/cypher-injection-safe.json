@@ -1,0 +1,7 @@
+{
+  "card": "cypher-injection",
+  "endpoint": "/cypher-safe",
+  "parameter": "q",
+  "expect": "negative",
+  "note": "the hardened route answers the quote with the normal search page and no engine error"
+}

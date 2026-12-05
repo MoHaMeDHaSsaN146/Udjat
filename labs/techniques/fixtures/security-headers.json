@@ -1,0 +1,6 @@
+{
+  "card": "security-headers",
+  "endpoint": "/weak",
+  "expect": "candidate",
+  "note": "the weak page carries none of XCTO, Referrer-Policy or CSP; /hardened carries all three"
+}

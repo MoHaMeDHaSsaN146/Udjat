@@ -1,0 +1,6 @@
+{
+  "card": "api-schema-exposure",
+  "endpoint": "/api-docs-clean.json",
+  "expect": "negative",
+  "note": "openapi is present but paths is empty: the JSON predicate refuses it"
+}

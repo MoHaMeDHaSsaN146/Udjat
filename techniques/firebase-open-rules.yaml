@@ -14,6 +14,8 @@ oracle:
   type: status_delta
   expect: "200 with a JSON object of top-level keys"
   control: "401/403 or a permission error means the rules deny read"
+  expect_status: [200]
+  control_status: [401, 403]
 controls:
   - "shallow=true returns keys only, never the records"
   - "the host must be declared or end in firebaseio.com/firebaseapp.com; never guessed"
@@ -24,4 +26,5 @@ false_positive_notes: >
 references:
   - "https://hacktricks.wiki/en/pentesting-web/firebase-database.html"
   - "https://cwe.mitre.org/data/definitions/284.html"
-tier: draft
+tier: tested
+lab_fixture: labs/techniques/fixtures/firebase-open-rules.json

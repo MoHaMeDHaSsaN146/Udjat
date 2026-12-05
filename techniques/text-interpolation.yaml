@@ -11,17 +11,20 @@ probe:
   method: GET
   mutate: {}
 oracle:
-  type: content_similarity
+  type: content_match
   expect: "the lookup value appears and the literal ${date:yyyy} disappears"
   control: "the benign value is echoed literally and the year is absent"
+  pattern: '(?i)\byear\s*[:=]\s*20\d{2}\b'
+  not_pattern: '\$\{date:'
 controls:
   - "only harmless lookups: the year and the OS name"
   - "up to three parameter names are tried in order; a page whose first GET field is inert and whose later field reaches the interpolator is still a candidate, and the evidence lists the names tried"
   - "never ${script:...} or ${url:...} (code execution / SSRF)"
+lab_fixture: labs/techniques/fixtures/text-interpolation.json
+tier: tested
 false_positive_notes: >
   A page that prints the year anyway is the control.  The confirmation needs the
   literal to disappear *and* the lookup value to appear.
 references:
   - "https://hacktricks.wiki/en/pentesting-web/ssti-server-side-template-injection/index.html"
   - "https://cwe.mitre.org/data/definitions/94.html"
-tier: draft

@@ -1,0 +1,6 @@
+{
+  "card": "api-schema-exposure",
+  "endpoint": "/api-docs.json",
+  "expect": "candidate",
+  "note": "the JSON carries openapi and a non-empty paths object"
+}

@@ -12,7 +12,8 @@ probe:
   mutate:
     header.X-Feature-Flag: "udjat-canary"
 oracle:
-  type: content_similarity
+  type: content_diff
+  change: different
   expect: "the body differs from a baseline without the flag"
   control: "the same route with no flag value"
 controls:
@@ -22,4 +23,5 @@ false_positive_notes: >
   the request; the probe reports the name it sent so the operator can tell.
 references:
   - "https://owasp.org/www-project-web-security-testing-guide/latest/06-Configuration_and_Deployment_Management/22-Feature_Flag_Security_Bypass"
-tier: draft
+lab_fixture: labs/techniques/fixtures/feature-flag-bypass.json
+tier: tested

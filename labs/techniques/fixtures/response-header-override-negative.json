@@ -1,0 +1,6 @@
+{
+  "card": "response-header-override",
+  "endpoint": "/download/plain",
+  "expect": "negative",
+  "note": "query.as=text/html is accepted but Content-Type stays text/plain"
+}

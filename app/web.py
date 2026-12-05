@@ -2685,7 +2685,10 @@ def create_app() -> FastAPI:
                                       proxy=options["proxy"],
                                       calibrate=options["calibrate"],
                                       filter_sizes=options["filter_sizes"],
-                                      filter_words=options["filter_words"])
+                                      filter_words=options["filter_words"],
+                                      word_sort=bool(form.get("wsort")),
+                                      word_include=str(form.get("winclude", "") or "").strip() or None,
+                                      word_exclude=str(form.get("wexclude", "") or "").strip() or None)
         except PermissionError as exc:
             raise HTTPException(400, f"scope refusal: {exc}")
         except (ValueError, OSError) as exc:
@@ -3133,6 +3136,126 @@ def create_app() -> FastAPI:
             return _form_error(str(exc))
         suffix = "?notice=auto_try_refused" if _auto_try_requested(form) else ""
         return RedirectResponse(f"/playbooks/{playbook_id}{suffix}", status_code=302)
+
+    # ---- Technique cards: manual entry, no model call (Track C2) ----
+
+    def _technique_form(request: Request, vals: dict, error: str,
+                        warnings: list[str] | None = None):
+        from app.techniques import manual
+        return templates.TemplateResponse(request, "technique_form.html", {
+            "request": request, "project_name": "", "vals": vals,
+            "error": error, "warnings": list(warnings or ()),
+            "choices": manual.vocabulary(),
+        })
+
+    @app.get("/techniques", response_class=HTMLResponse)
+    def technique_library(request: Request, saved: str = ""):
+        from app.techniques import classify, loader, manual
+
+        result = loader.load_packs(manual.PACKS_DIR)
+        report = classify.classify_packs(result.packs, result.errors)
+        return templates.TemplateResponse(request, "techniques.html", {
+            "request": request, "project_name": "", "packs": result.packs,
+            "errors": result.errors, "saved": saved,
+            "directory": str(manual.PACKS_DIR),
+            "verdicts": report.by_id(), "summary": report.counts(),
+            "kinds": classify.OUTPUT_KINDS,
+        })
+
+    @app.get("/techniques/new", response_class=HTMLResponse)
+    def technique_new_form(request: Request):
+        from app.techniques import manual
+
+        return _technique_form(request, manual.blank_values(), "")
+
+    @app.post("/techniques/new", response_class=HTMLResponse)
+    async def technique_new_save(request: Request):
+        """One hand-written card: validate, then write.  No LLM, no htmx."""
+        from app.techniques import manual
+        from app.techniques.schema import PackError
+
+        form = await request.form()
+        intent = str(form.get("intent", ""))
+        if intent == "extract":
+            from app.techniques import extract
+
+            found = extract.extract(str(form.get("writeup", "") or ""))
+            vals = manual.values_from_form(form)
+            vals.update({key: value for key, value in found["values"].items()
+                         if value not in ("", [], None)})
+            vals["writeup"] = str(form.get("writeup", "") or "")
+            return _technique_form(
+                request, vals,
+                "extracted a draft from the write-up — review every field, "
+                "especially the oracle, before saving", found["warnings"])
+        if intent == "parse":
+            try:
+                parsed = manual.parse_http_request(
+                    str(form.get("raw_request", "") or ""))
+            except ValueError as exc:
+                return _technique_form(request, manual.values_from_form(form),
+                                       f"could not parse the request: {exc}")
+            vals = manual.values_from_form(form)
+            vals.update(manual.values_from_request(parsed))
+            return _technique_form(
+                request, vals,
+                f"parsed {parsed.method} {parsed.path} — review the proposed "
+                "mutate rows, then save")
+        data = manual.form_to_pack(form)
+        overwrite = str(form.get("overwrite", "")) in ("on", "true", "1")
+        try:
+            path = manual.save_pack(data, overwrite=overwrite)
+        except (PackError, FileExistsError, OSError) as exc:
+            return _technique_form(request, manual.values_from_form(form),
+                                   str(exc))
+        return RedirectResponse(f"/techniques?saved={path.stem}",
+                                status_code=302)
+
+    @app.get("/projects/{name}/techniques", response_class=HTMLResponse)
+    def project_techniques(request: Request, name: str, ran: str = ""):
+        from app.techniques import loader, planner, run
+
+        project = get_project_or_404(name)
+        packs = loader.load_packs().packs
+        return templates.TemplateResponse(request, "techniques_project.html", {
+            "request": request, "project_name": name,
+            "plan": planner.plan(project, packs=packs),
+            "policy": run.policy(project), "policies": run.POLICIES,
+            "recent": run.recent(project), "ran": ran,
+        })
+
+    @app.post("/projects/{name}/techniques")
+    def project_techniques_action(name: str, action: str = Form(""),
+                                  policy: str = Form(""),
+                                  pack_id: str = Form(""),
+                                  endpoint: str = Form(""),
+                                  approved: str = Form("")):
+        """Policy change or one explicit run (sync: FastAPI threadpool)."""
+        from app.techniques import loader, run, target_model
+
+        project = get_project_or_404(name)
+        if action == "policy":
+            try:
+                run.set_policy(project, policy)
+            except ValueError as exc:
+                raise HTTPException(400, str(exc))
+            return RedirectResponse(f"/projects/{name}/techniques",
+                                    status_code=302)
+        if action != "run":
+            raise HTTPException(400, "unknown action")
+        pack = loader.load_packs().by_id().get(pack_id.strip())
+        if pack is None:
+            raise HTTPException(404, f"unknown card {pack_id!r}")
+        endpoint_facts = next(
+            (item for item in target_model.endpoints(project)
+             if item.url == endpoint.strip()), None)
+        if endpoint_facts is None:
+            raise HTTPException(
+                400, "that endpoint is not in this project's inventory")
+        run.execute(project, pack, endpoint_facts,
+                    approved=approved in ("on", "true", "1"))
+        return RedirectResponse(
+            f"/projects/{name}/techniques?ran={pack.id}", status_code=302)
 
     # ---- Diff / monitoring view (Phase 9) ----
 

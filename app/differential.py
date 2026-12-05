@@ -108,6 +108,15 @@ _ERROR_FAMILIES: tuple[tuple[str, re.Pattern[str]], ...] = (
         r"(?i)(sql syntax|mysql_|mysqli_|pg_query|postgresql.{0,40}error|"
         r"ora-\d{4,}|sqlite.{0,40}error|unclosed quotation mark|"
         r"odbc.{0,40}driver|sequelize.{0,40}error)")),
+    # A graph, ORM or XML parser names its own engine.  These sit before the
+    # generic language families because a Neo4j error also says "SyntaxError"
+    # (the node family) and an XML stack trace says org.xml.sax (java).
+    ("neo4j", re.compile(
+        r"(?i)(neo\.clienterror|org\.neo4j|cypher\.(?:syntax|client))")),
+    ("orm", re.compile(r"(?i)(org\.hibernate|hibernate\.|jpql|antlr)")),
+    ("xml", re.compile(
+        r"(?i)(saxparseexception|not well-formed|xmlsyntaxerror|"
+        r"org\.xml\.sax)")),
     ("java", re.compile(
         r"(?i)(java\.lang\.|javax\.|org\.springframework|org\.apache\.|"
         r"at java\.|servlet\.service)")),

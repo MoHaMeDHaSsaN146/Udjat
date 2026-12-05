@@ -1,0 +1,6 @@
+{
+  "card": "sse-stream-disclosure",
+  "endpoint": "/sse-plain",
+  "expect": "negative",
+  "note": "a plain text response with no data line is not an event stream"
+}

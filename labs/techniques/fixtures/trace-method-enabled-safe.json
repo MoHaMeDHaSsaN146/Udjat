@@ -1,0 +1,6 @@
+{
+  "card": "trace-method-enabled",
+  "endpoint": "/trace-plain",
+  "expect": "negative",
+  "note": "TRACE answers 200 with a fixed page and never echoes the canary"
+}

@@ -12,7 +12,9 @@ probe:
   method: GET
   mutate: {}
 oracle:
-  type: content_similarity
+  type: content_diff
+  change: token_same
+  token: 'nonce="([^"]+)"'
   expect: "the nonce in the second uncached response equals the first one"
   control: "two responses that carry different nonces prove the value is per response"
 controls:
@@ -29,4 +31,5 @@ false_positive_notes: >
 references:
   - "https://portswigger.net/research/hunting-nonce-based-csp-bypasses-with-dynamic-analysis"
   - "https://cwe.mitre.org/data/definitions/330.html"
-tier: draft
+lab_fixture: labs/techniques/fixtures/csp-nonce-reuse.json
+tier: tested

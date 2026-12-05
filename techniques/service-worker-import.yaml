@@ -11,7 +11,9 @@ probe:
   method: GET
   mutate: {}
 oracle:
-  type: reflection
+  type: policy
+  check: foreign_origin
+  source: importScripts
   expect: "an importScripts target whose origin differs from the site's"
   control: "same-origin importScripts targets in the same file"
 controls:
@@ -23,4 +25,5 @@ false_positive_notes: >
   decide whether it is trusted.
 references:
   - "https://owasp.org/www-project-web-security-testing-guide/latest/15-Client-side/18-Service_Workers"
-tier: draft
+lab_fixture: labs/techniques/fixtures/service-worker-import.json
+tier: tested

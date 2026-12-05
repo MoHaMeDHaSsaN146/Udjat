@@ -1,0 +1,6 @@
+{
+  "card": "sse-stream-disclosure",
+  "endpoint": "/sse",
+  "expect": "candidate",
+  "note": "an anonymous request receives one data event on a text/event-stream"
+}

@@ -1,0 +1,6 @@
+{
+  "card": "traversal-read",
+  "endpoint": "/download?file=private.txt",
+  "expect": "negative",
+  "note": "the direct private body is not the public body the traversal spelling returns"
+}

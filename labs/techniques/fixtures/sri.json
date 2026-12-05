@@ -1,0 +1,6 @@
+{
+  "card": "sri",
+  "endpoint": "/page/external-script",
+  "expect": "candidate",
+  "note": "a cross-origin script tag has no integrity attribute"
+}

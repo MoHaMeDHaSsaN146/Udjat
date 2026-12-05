@@ -1,0 +1,6 @@
+{
+  "card": "client-side-path-traversal",
+  "endpoint": "/static/nav.js",
+  "expect": "candidate",
+  "note": "the script reads location.hash and feeds it to fetch in the same window"
+}

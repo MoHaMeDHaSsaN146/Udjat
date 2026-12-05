@@ -15,10 +15,25 @@ oracle:
   type: header_delta
   expect: "a __Host- cookie carries Secure, Path=/ and no Domain, and a __Secure- cookie carries Secure"
   control: "one GET; a cookie named without a prefix is not judged at all"
+  # Each pattern matches a *violation*; match:any means one bad prefixed
+  # cookie is enough.  The runner checks every Set-Cookie value, not only the
+  # last one, so a second cookie cannot hide behind a good first one.
+  headers:
+    - name: Set-Cookie
+      matches: '(?i)^__Host-[^=]+=(?!.*;\s*secure(?:\s*;|$))'
+    - name: Set-Cookie
+      matches: '(?i)^__Host-[^=]+=(?!.*;\s*path\s*=\s*/(?:\s*;|$))'
+    - name: Set-Cookie
+      matches: '(?i)^__Host-[^=]+=(?=.*;\s*domain\s*=)'
+    - name: Set-Cookie
+      matches: '(?i)^__Secure-[^=]+=(?!.*;\s*secure(?:\s*;|$))'
+  match: any
 controls:
   - "one GET with no body and no cookie jar change; the cookie value is never printed"
   - "every Set-Cookie header is read, not only the last one per header name"
   - "a prefix that is absent is a design note, not this check"
+lab_fixture: labs/techniques/fixtures/cookie-prefix-broken.json
+tier: tested
 false_positive_notes: >
   A response can set a prefixed cookie over plain HTTP in a lab that terminates
   TLS upstream; the Secure attribute must still be present for the browser to
@@ -30,4 +45,3 @@ false_positive_notes: >
 references:
   - "https://portswigger.net/research/cookie-chaos-how-to-bypass-host-and-secure-cookie-prefixes"
   - "https://datatracker.ietf.org/doc/html/draft-ietf-httpbis-rfc6265bis"
-tier: draft

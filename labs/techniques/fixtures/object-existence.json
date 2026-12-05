@@ -1,0 +1,16 @@
+{
+  "card": "object-existence-oracle",
+  "endpoint": "/object/{object}",
+  "expect": "candidate",
+  "objects": {
+    "id": "1001",
+    "missing": "999999",
+    "missing2": "999998"
+  },
+  "controls": [
+    {"identity": "default", "object": "id", "expected": "observe", "label": "known id answers"},
+    {"identity": "default", "object": "missing", "expected": "observe", "label": "absent id is refused"},
+    {"identity": "default", "object": "missing2", "expected": "observe", "label": "second absent id agrees"}
+  ],
+  "note": "1001 answers 200; two absent ids answer 404"
+}

@@ -1,0 +1,6 @@
+{
+  "card": "oidc-discovery",
+  "endpoint": "/oidc/.well-known/openid-configuration",
+  "expect": "candidate",
+  "note": "grant_types_supported contains implicit"
+}

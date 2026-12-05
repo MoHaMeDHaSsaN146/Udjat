@@ -1,0 +1,6 @@
+{
+  "card": "backup-file",
+  "endpoint": "/backup.sql",
+  "expect": "candidate",
+  "note": "the body starts with a MySQL dump preamble"
+}

@@ -1,0 +1,6 @@
+{
+  "card": "webauthn-rp",
+  "endpoint": "/webauthn/safe",
+  "expect": "negative",
+  "note": "rp.id equals the host that served the options"
+}

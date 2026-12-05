@@ -11,8 +11,10 @@ probe:
   method: GET
   mutate: {}
 oracle:
-  type: content_similarity
-  expect: "Disallow entries naming admin/backup/staging paths"
+  type: content_match
+  pattern: >-
+    (?im)^\s*Disallow:\s*/[^\s#]*(?:admin|backup|staging|config|private|internal|secret)(?:[/\s#]|$)
+  expect: "Disallow entries naming admin/backup/staging/config/private/internal paths"
   control: "no robots.txt, or entries that are all public paths"
 controls:
   - "the file is public; the probe never requests the listed paths"
@@ -23,4 +25,5 @@ false_positive_notes: >
   the operator, not fetched.
 references:
   - "https://cwe.mitre.org/data/definitions/200.html"
-tier: draft
+lab_fixture: labs/techniques/fixtures/robots-disclosure.json
+tier: tested

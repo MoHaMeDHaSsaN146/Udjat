@@ -1,0 +1,6 @@
+{
+  "card": "webauthn-rp",
+  "endpoint": "/webauthn/weak",
+  "expect": "candidate",
+  "note": "rp.id is other.example, which is not a suffix of the serving host"
+}

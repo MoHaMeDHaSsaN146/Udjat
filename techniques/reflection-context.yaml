@@ -10,7 +10,11 @@ endpoint_archetype: reflected_parameter
 probe:
   type: http
   method: GET
-  mutate: {}
+  # {marker} is replaced by one nonce per run.  {param} is the name the
+  # endpoint's own query string carries, so the card is not tied to `q`; a
+  # target with no discovered query name is skipped before a request.
+  mutate:
+    "query.{param}": "<b>{marker}</b>"
 oracle:
   type: reflection
   expect: "a framed <b> marker comes back with its tag intact"
@@ -30,4 +34,5 @@ references:
   - "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/XSS%20Injection/README.md"
   - "https://owasp.org/www-community/attacks/xss/"
   - "https://cwe.mitre.org/data/definitions/79.html"
-tier: draft
+lab_fixture: labs/techniques/fixtures/reflection-context.json
+tier: tested

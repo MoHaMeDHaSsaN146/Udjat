@@ -1,0 +1,7 @@
+{
+  "card": "username-enumeration",
+  "endpoint": "/register",
+  "parameter": "username",
+  "expect": "candidate",
+  "note": "the known name admin is answered as already taken"
+}

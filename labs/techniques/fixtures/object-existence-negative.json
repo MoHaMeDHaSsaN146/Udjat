@@ -1,0 +1,16 @@
+{
+  "card": "object-existence-oracle",
+  "endpoint": "/object-all/{object}",
+  "expect": "negative",
+  "objects": {
+    "id": "1001",
+    "missing": "999999",
+    "missing2": "999998"
+  },
+  "controls": [
+    {"identity": "default", "object": "id", "expected": "observe", "label": "known id answers"},
+    {"identity": "default", "object": "missing", "expected": "observe", "label": "absent id answers"},
+    {"identity": "default", "object": "missing2", "expected": "observe", "label": "second absent id answers"}
+  ],
+  "note": "every id answers 200; there is no existence oracle"
+}

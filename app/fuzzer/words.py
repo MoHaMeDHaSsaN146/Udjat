@@ -4,14 +4,21 @@ Library layout (seeded at build; extend freely on Kali with SecLists):
     wordlists/dirs/*.txt  wordlists/params/*.txt  wordlists/xss/*.txt
     wordlists/sqli/*.txt  wordlists/lfi/*.txt     wordlists/custom/*.txt
     wordlists/backups/*.txt (backup-file names: .bak/.old/.swp/.git/...)
-The operator picks MULTIPLE lists per job; merge() dedupes them into the one
-file ffuf (or the fallback prober) actually consumes.
+
+The operator picks MULTIPLE lists per job; ``merge()`` dedupes them into the
+one file ffuf (or the fallback prober) actually consumes.  An installed
+SecLists tree is offered as a second, read-only library: the operator selects
+``seclists/<relative path>`` and the file is read in place, never copied into
+the project.  ``merge()`` can also sort the result and keep/drop lines by a
+regular expression, so one job can combine a local seed list with a large
+SecLists payload list without hand-editing either.
 """
 
 from __future__ import annotations
 
 import logging
 import os
+import re
 from pathlib import Path
 
 from app.config import WORDLISTS_DIR
@@ -23,48 +30,93 @@ CLASSES = ("dirs", "params", "xss", "sqli", "lfi", "backups", "custom",
 # Optional host library, discovered at runtime. Nothing is copied into the
 # project: operators may have SecLists installed system-wide (Kali package).
 SECLISTS_ROOT = Path(os.environ.get("UDJAT_SECLISTS_DIR", "/usr/share/seclists"))
+#: Always offered first, even if the tree is large or partially installed.
 SECLISTS_LISTS = (
     "Discovery/Web-Content/common.txt",
     "Discovery/Web-Content/raft-small-words.txt",
     "Discovery/Web-Content/burp-parameter-names.txt",
     "Fuzzing/LFI/LFI-Jhaddix.txt",
+    "Fuzzing/XSS/XSS-Jhaddix.txt",
+    "Fuzzing/SQLi/Generic-SQLi.txt",
+    "Fuzzing/command-injection-commix.txt",
+    "Fuzzing/XXE-Fuzzing.txt",
+    "Fuzzing/template-engines-expression.txt",
 )
+#: Directories scanned for the picker.  Passwords/ is deliberately absent:
+#: this tool does not spray credentials, and listing it invites it.
+SECLISTS_DIRS = ("Fuzzing", "Discovery/Web-Content", "Usernames")
+SECLISTS_MAX_FILES = 200
+SECLISTS_MAX_BYTES = 8_000_000
+
+
+def _count_lines(path: Path) -> int:
+    """Visible word count: blank lines and ``#`` comments are not words."""
+    with path.open(encoding="utf-8", errors="replace") as handle:
+        return sum(1 for line in handle
+                   if line.strip() and not line.startswith("#"))
+
+
+def _entry(name: str, path: Path) -> dict:
+    try:
+        lines = _count_lines(path)
+    except OSError as exc:
+        log.warning("wordlist unreadable %s: %s", path, exc)
+        return {"name": name, "path": str(path), "lines": 0}
+    return {"name": name, "path": str(path), "lines": lines}
 
 
 def list_wordlists() -> dict[str, list[dict]]:
     """{class: [{name, path, lines}]} — unreadable files are skipped, not fatal."""
     out: dict[str, list[dict]] = {}
     for cls in CLASSES:
+        if cls == "seclists":
+            continue
         items: list[dict] = []
-        d = WORDLISTS_DIR / cls
-        if d.is_dir():
-            for path in sorted(d.glob("*.txt")):
-                try:
-                    with path.open(encoding="utf-8", errors="replace") as fh:
-                        n = sum(1 for line in fh
-                               if line.strip() and not line.startswith("#"))
-                except OSError as exc:
-                    log.warning("wordlist unreadable %s: %s", path, exc)
-                    continue
-                items.append({"name": f"{cls}/{path.name}", "path": str(path),
-                              "lines": n})
+        directory = WORDLISTS_DIR / cls
+        if directory.is_dir():
+            for path in sorted(directory.glob("*.txt")):
+                items.append(_entry(f"{cls}/{path.name}", path))
         out[cls] = items
-    external: list[dict] = []
-    for rel in SECLISTS_LISTS:
-        path = SECLISTS_ROOT / rel
-        if not path.is_file():
-            continue
-        try:
-            with path.open(encoding="utf-8", errors="replace") as fh:
-                n = sum(1 for line in fh
-                        if line.strip() and not line.startswith("#"))
-        except OSError as exc:
-            log.warning("SecLists file unreadable %s: %s", path, exc)
-            continue
-        external.append({"name": f"seclists/{rel}", "path": str(path),
-                         "lines": n})
-    out["seclists"] = external
+    out["seclists"] = seclists_inventory()
     return out
+
+
+def seclists_inventory(root: Path | None = None) -> list[dict]:
+    """The installed SecLists files this tool may use, in a stable order.
+
+    The curated names come first (so the picker is useful before the scan
+    reaches the long tail), then every ``*.txt`` under the declared
+    directories.  Huge wordlists are still listed — the size is shown — but
+    the line count is bounded by ``SECLISTS_MAX_BYTES`` to keep the page fast.
+    """
+    base = Path(root) if root is not None else SECLISTS_ROOT
+    if not base.is_dir():
+        return []
+    seen: dict[str, dict] = {}
+    for rel in SECLISTS_LISTS:
+        path = base / rel
+        if path.is_file():
+            seen[str(path.resolve())] = _entry(f"seclists/{rel}", path)
+    count = len(seen)
+    for directory in SECLISTS_DIRS:
+        top = base / directory
+        if not top.is_dir():
+            continue
+        for path in sorted(top.rglob("*.txt")):
+            if count >= SECLISTS_MAX_FILES:
+                return list(seen.values())
+            try:
+                if path.stat().st_size > SECLISTS_MAX_BYTES:
+                    continue
+            except OSError:
+                continue
+            key = str(path.resolve())
+            if key in seen:
+                continue
+            rel = path.relative_to(base).as_posix()
+            seen[key] = _entry(f"seclists/{rel}", path)
+            count += 1
+    return list(seen.values())
 
 
 def resolve(names: list[str]) -> list[Path]:
@@ -90,25 +142,56 @@ def resolve(names: list[str]) -> list[Path]:
     return out
 
 
-def merge(paths: list[Path], dest: Path, cap: int = 200_000) -> int:
-    """Merge + dedupe (sort -u equivalent) into dest. Returns word count."""
-    seen: set[str] = set()
+def compile_filter(pattern: str | None, label: str) -> re.Pattern | None:
+    """Compile an optional include/exclude regex, or raise a clear error."""
+    text = (pattern or "").strip()
+    if not text:
+        return None
+    try:
+        return re.compile(text)
+    except re.error as exc:
+        raise ValueError(f"{label} is not a valid regex: {exc}") from exc
+
+
+def merge(paths: list[Path], dest: Path, cap: int = 200_000, *,
+          sort: bool = False, include: str | None = None,
+          exclude: str | None = None) -> int:
+    """Merge + dedupe into ``dest``; optionally sort and filter by regex.
+
+    Default order is the order words were first seen (the previous
+    behaviour).  ``sort=True`` writes a sorted unique file.  ``include``
+    keeps only matching words; ``exclude`` drops matching words; both are
+    Python regexes searched anywhere in the line.  Returns the word count.
+    """
+    keep = compile_filter(include, "include filter")
+    drop = compile_filter(exclude, "exclude filter")
+    seen: dict[str, None] = {}
+    reached_cap = False
+    for path in paths:
+        try:
+            handle = path.open(encoding="utf-8", errors="replace")
+        except OSError as exc:
+            log.warning("skipping unreadable wordlist %s: %s", path, exc)
+            continue
+        with handle:
+            for line in handle:
+                word = line.strip()
+                if not word or word.startswith("#"):
+                    continue
+                if keep is not None and not keep.search(word):
+                    continue
+                if drop is not None and drop.search(word):
+                    continue
+                seen.setdefault(word, None)
+                if len(seen) >= cap:
+                    log.warning("wordlist cap %d reached at %s", cap, path)
+                    reached_cap = True
+                    break
+        if reached_cap:
+            break
+    ordered = sorted(seen) if sort else list(seen)
     dest.parent.mkdir(parents=True, exist_ok=True)
     with dest.open("w", encoding="utf-8") as out:
-        for path in paths:
-            try:
-                fh = path.open(encoding="utf-8", errors="replace")
-            except OSError as exc:
-                log.warning("skipping unreadable wordlist %s: %s", path, exc)
-                continue
-            with fh:
-                for line in fh:
-                    word = line.strip()
-                    if not word or word.startswith("#") or word in seen:
-                        continue
-                    seen.add(word)
-                    out.write(word + "\n")
-                    if len(seen) >= cap:
-                        log.warning("wordlist cap %d reached at %s", cap, path)
-                        return len(seen)
-    return len(seen)
+        for word in ordered:
+            out.write(word + "\n")
+    return len(ordered)

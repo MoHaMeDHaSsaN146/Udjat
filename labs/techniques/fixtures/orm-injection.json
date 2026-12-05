@@ -1,0 +1,7 @@
+{
+  "card": "orm-injection",
+  "endpoint": "/orm",
+  "parameter": "q",
+  "expect": "candidate",
+  "note": "an unbalanced quote produces a Hibernate/ANTLR parser error the baseline does not carry"
+}

@@ -1,0 +1,6 @@
+{
+  "card": "feature-flag-bypass",
+  "endpoint": "/flag",
+  "expect": "candidate",
+  "note": "X-Feature-Flag changes the body from disabled to enabled"
+}

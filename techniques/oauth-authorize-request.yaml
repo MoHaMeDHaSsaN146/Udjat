@@ -12,9 +12,12 @@ probe:
   method: GET
   mutate: {}
 oracle:
-  type: reflection
-  expect: "an authorize URL the page itself publishes has no state parameter, or asks for response_type=token"
-  control: "the same page with state= and code_challenge= present is negative"
+  type: policy
+  check: url_param_absent
+  param: state
+  url_marker: authorize
+  expect: "an authorize URL the page itself publishes has no state parameter"
+  control: "the same page with state= present is negative"
 controls:
   - "one GET of the page; the authorize URL is parsed, never followed"
   - "no login attempt, no client secret, no token exchange"
@@ -28,4 +31,6 @@ false_positive_notes: >
 references:
   - "https://cwe.mitre.org/data/definitions/352.html"
   - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/05-Authorization_Testing/"
+manual: true
+manual_reason: "AUTHN by taxonomy: the runner never sends an authentication-flow probe; an operator runs the published-URL read"
 tier: draft

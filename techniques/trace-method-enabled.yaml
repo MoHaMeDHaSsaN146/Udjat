@@ -9,7 +9,8 @@ endpoint_archetype: method_surface
 probe:
   type: http
   method: TRACE
-  mutate: {}
+  mutate:
+    header.X-Udjat-Canary: "{marker}"
 oracle:
   type: reflection
   expect: "the response body repeats a canary header value sent in the request"
@@ -27,4 +28,5 @@ false_positive_notes: >
 references:
   - "https://www.rfc-editor.org/rfc/rfc9110.html"
   - "https://portswigger.net/research/trace-desync-attack"
-tier: draft
+lab_fixture: labs/techniques/fixtures/trace-method-enabled.json
+tier: tested

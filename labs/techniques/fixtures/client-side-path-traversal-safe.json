@@ -1,0 +1,6 @@
+{
+  "card": "client-side-path-traversal",
+  "endpoint": "/static/nav-safe.js",
+  "expect": "negative",
+  "note": "the path is a constant; no location value reaches the sink"
+}

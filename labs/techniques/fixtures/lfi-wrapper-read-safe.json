@@ -1,0 +1,7 @@
+{
+  "card": "lfi-wrapper-read",
+  "endpoint": "/lfi-safe?file=index.php",
+  "parameter": "file",
+  "expect": "negative",
+  "note": "the safe route returns HTML for the wrapper value"
+}

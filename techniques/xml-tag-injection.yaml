@@ -9,10 +9,11 @@ endpoint_archetype: xml_builder
 probe:
   type: http
   method: GET
-  mutate: {}
+  mutate:
+    query.{param}: "<udjat>"
 oracle:
   type: error_signature
-  expect: "the XML parser's own error (SAXParseException, not well-formed, XMLSyntaxError) or the injected element coming back as markup"
+  expect: "the XML parser's own error (SAXParseException, not well-formed, XMLSyntaxError) that the baseline does not carry"
   control: "a benign value first; a value that comes back as &lt; is escaped and is negative"
 controls:
   - "three GETs: one baseline, two payloads; no body stored"
@@ -25,4 +26,5 @@ false_positive_notes: >
 references:
   - "https://hacktricks.wiki/en/pentesting-web/xml-injection.html"
   - "https://cwe.mitre.org/data/definitions/91.html"
-tier: draft
+lab_fixture: labs/techniques/fixtures/xml-tag-injection.json
+tier: tested

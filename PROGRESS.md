@@ -1,5 +1,138 @@
 # PROGRESS.md — Udjat build log
 
+## Wordlists + four WSTG categories (2026-12-05)
+
+الطلب: «اعمل كله وأجّل التجربة على موقع حقيقي للآخر»، مع merge/فلترة/ترتيب
+للـwordlists والـpayloads، وأخذ SecLists من Kali.
+
+**Wordlists (`app/fuzzer/words.py`)**
+- اكتشاف SecLists ديناميكي: Fuzzing، Discovery/Web-Content، Usernames (حد
+  200 ملف و8MB للعدّ)، تُقرأ في مكانها (`seclists/<path>`) ولا تُنسخ.
+- `merge()`: دمج متعدد + إزالة تكرار + `sort` + `include`/`exclude` regex؛
+  فلتر غير صالح يُرفض قبل إنشاء الوظيفة.
+- الفورم يمرر `wsort`/`winclude`/`wexclude`، والـaudit يسجلها.
+
+**البطاقات (95 الآن):**
+- SESS: `session-cookie-flags` (header_delta على Set-Cookie) و
+  `session-fixation` dossier.
+- ERR: `stack-trace-disclosure` (content_match على إطار محرك).
+- IDENT: `username-enumeration` (اسم معروف مقابل الفورم).
+- CRYPST: `tls-weak-configuration` dossier (الـrunner لا يتكلم TLS).
+
+**القياس على Kali:** classifier **55/0/0/40**، lab **101/101**،
+`test_fuzzer_words` 9 OK. `labs/techniques/coverage.json` مولّد بـ
+`scripts/update_coverage.py` (95: 55 bounded_probe، 40 manual)، و`AGENTS.md`
+يشير إليه بدل مسار juice-shop المختفي. `scripts/gate.sh` يجمع docs + coverage
++ focused tests.
+
+**الحدود:** لا تشغيل على هدف حقيقي (مؤجل بطلب المشغل)؛ browser probe ما زال
+lab-only؛ `length_delta` بلا بطاقة.
+
+## Technique cards v8 — آخر أربع فجوات أُغلقت (2026-12-05)
+
+الطلب: «اعمل الكل عادي ابدأ بالتدريج». الأربعة الباقية من v7 اتحلت:
+
+- `trace-method-enabled`: TRACE أصبح method آمن في `app/scope.py`
+  (RFC 9110 §9.2.1)؛ الـrunner والـlive transport يقبلانه، والـlab يستجيب
+  بـTRACE يعكس الرؤوس. الفيّكستشران: `/trace` (candidate) و`/trace-plain`
+  (negative).
+- `sse-stream-disclosure`: oracle جديد `sse` + `TechniqueRequest.stream`؛
+  النقل الحي يقرأ حتى 4096 بايت أو ثانيتين بدل انتظار جسم لا ينتهي.
+  الفيّكستشران: `/sse` و`/sse-plain`.
+- `jquery-extend-pp`: `probe.type: browser` (lab-only) +
+  `TechniqueRequest.script`؛ `run_lab.py` يشغّل Chromium عبر Playwright
+  وينفّذ السكربت على الصفحة. الصفحتان `/jq/weak` و`/jq/safe` تنفّذان نفس
+  دمج `__proto__` (المصححة تتخطاه).
+- `business-logic-flaw`: dossier يدوي (`manual: true`) لأن قاعدة التدفق
+  تحتاج خطوة تغيّر حالة، والـrunner لا يرسلها.
+
+**القياس على Kali:** lab **95/95** (6 فيّكستشرات جديدة)، classifier
+**executable=52, suggestion=0, control_gap=0, reference=38**،
+`test_technique*` **219 OK** (منها `test_technique_transports` 6)،
+`test_differential` **26 OK**.
+
+## Technique cards v7 — six capability gaps closed (2026-12-05)
+
+الطلب: «اعمل ال 10». اللي كان محتاج كابابيليتي حقيقية (مش فيّكستشر) اتنفّذ:
+
+**عوراكل جديدة في `app/techniques/policies.py` + الـrunner:**
+- `reflection_context`: يصنّف مكان انعكاس الماركر — داخل `<script>` أو
+  `on*` = executable، داخل href/src/action = link، غير ذلك = text.
+  البطاقتان: `script-execution` و`host-header-injection`.
+- `policy` بثلاثة فحوص هيكلية: `url_param_absent` (الـauthorize URL بلا
+  `state`)، `foreign_origin` (هدف `importScripts` على أصل آخر)، و
+  `json_host_suffix` (`rp.id` ليس لاحقة للـhost). البطاقات:
+  `service-worker-import` و`webauthn-rp`.
+- `esi-markers` لم تحتج كودًا جديدًا: content_match على
+  `udjatESIstartudjatESIend` مع `not_pattern` للوسم الحرفي.
+- `oauth-authorize-request` بقيت **dossier**: تصنيفها AUTHN، والـrunner لا
+  يرسل أي بطاقة AUTHN (تعارض مع قاعدة AGENTS.md لو صارت executable).
+
+**ما تبقّى (4) بأسباب حقيقية:** `business-logic-flaw` (خطوة تغيّر حالة →
+ dossier)، `jquery-extend-pp` (يحتاج متصفحًا يشغّل JS)،
+`sse-stream-disclosure` (يحتاج قراءة streaming؛ الـfetcher يقرأ جسمًا واحدًا)،
+`trace-method-enabled` (بوابة scope تعتبر كل method غير GET/HEAD/OPTIONS
+بمثابة mutation).
+
+**القياس على Kali:** lab **89/89** (12 فيّكستشر جديدًا)، classifier
+**executable=49, suggestion=0, control_gap=4, reference=37**،
+`test_technique*` **213 OK**، `test_differential` **26 OK**، وfull suite
+**4704 اختبارًا، OK (skipped=2)، 1323.7s**
+(`/tmp/udjat-suite-v9-20261205.log`).
+
+## Technique cards v6 — promotion round + named capability gaps (2026-12-05)
+
+كل ما لم يكن محتاجًا لهدف حقيقي أُنجز: ثماني بطاقات رُقّيت إلى `tested` بفيكستشر
+إيجابي وسلبي، والعشر الباقية لم تعد `suggestion` صامتة بل `control_gap` تسمّي
+الكابابيليتي الناقصة، وبطاقة `jwt-jwk-header-injection` صارت `reference` لأن
+`safety_class: auth_attempt` يطلب موافقة المشغّل على كل host (حتى الـlab).
+
+**رُقّيت (8):** `csrf-form-surface` (content_match على form بلا hidden token)،
+`cypher-injection` و`orm-injection` (error_signature بعائلات محرّك حقيقية)،
+`xml-tag-injection` (error_signature للـXML parser)، `format-string`
+(content_match على `0x…`/`(null)`)، `ssti-evaluation` (content_match على ناتج
+`{{7*7}}` مع `not_pattern` للنسخة الحرفية)، `email-header-injection`
+(content_match على `^Bcc:` بعد CRLF)، و`open-redirect` (header_delta على
+`Location`).
+
+**أسباب حقيقية ظهرت أثناء الترقية:**
+- `app/differential._ERROR_FAMILIES`: أُضيفت عائلات `neo4j` و`orm` و`xml`
+  **قبل** العائلات اللغوية العامة، لأن خطأ Neo4j يقول `SyntaxError` (عائلة
+  `node`) وstack الـXML يقول `org.xml.sax` (عائلة `java`).
+- `header_delta` في الـrunner كان يُرمى كـ`redirect` (inconclusive) قبل أن يصل
+  إلى العوراكل؛ الآن 3xx يُقارَن، وفقط 0/5xx يُوقف المقارنة.
+- `run.py`: بطاقة `header_delta` على `redirect_endpoint` تأخذ control
+  `observe` بدل `allow`، لأن 302 لا يمرّ control الـallow فتُخفى الـLocation.
+- `classify`: `auth_attempt` → `reference`، وأي oracle غير موجود في
+  `SUPPORTED_ORACLES` → `control_gap` مسمّى (يشمل `length_delta`).
+
+**القياس على Kali:** lab **79/79** (16 فيكستشر جديدًا: إيجابي وسلبي لكل
+بطاقة)؛ classifier **executable=44, suggestion=0, control_gap=10,
+reference=36** على 90 بطاقة؛ `test_technique*.py` **197 OK**؛
+`test_differential.py` **26 OK**؛ full suite على Kali **4688 اختبارًا، OK
+(skipped=2)، 1254.7s** (`/tmp/udjat-suite-v8-20261205.log`).
+
+**الحدود:** لا تشغيل ضد هدف حقيقي؛ لا commit/push. البطاقات العشر المتبقية
+تحتاج كابابيليتي حقيقية: browser (prototype pollution)، JWT forging، SSE
+streaming، TRACE transport، origin/suffix comparison (service worker,
+WebAuthn)، DOM context، URL parsing لغياب parameter، وstate-changing business
+step.
+
+## Technique cards v5 — content_diff + multi-arm (2026-12-04)
+
+Schema v5 added `content_diff` (token/status/body comparisons over one probe or
+`{path}` variants), `object_existence` (known + two absent observations) and
+`path_bypass` (denied baseline + normalisation variants), plus `ControlSpec.method`
+and a read-only GraphQL POST exception. Eight content cards moved from
+`content_similarity` to executable machine checks: `csp-nonce-reuse`,
+`feature-flag-bypass`, `method-access-bypass`, `method-override`,
+`static-alias-traversal`, `traversal-read`, `backup-file`, `lfi-wrapper-read`.
+
+Measured on Kali: lab **63/63** fixtures match; classifier **executable=36,
+suggestion=19, control_gap=0, reference=35** over 90 cards; focused technique
+suite **193 tests OK**; full suite **4682 tests OK (skipped=2), 1141.3 s**.
+No real-target run.
+
 > اقرأ `AGENTS.md` أولًا (الخطة الثابتة)، ثم هذا الملف (الحالة الحالية)، قبل أي شغل في أي session.
 
 ## Data coverage index — NVD + Exploit-DB (2026-12-03)
@@ -8214,3 +8347,236 @@ corrected tree.
 **Gate after the correction: `Ran 4488 tests in 1484.534s — OK (skipped=2)`.**
 `update_docs.py` ran and `--check` reports "Documentation is current" on the
 same tree. No commit was made (none was requested).
+
+### 2026-12-04 — Manual technique-card entry (Track C2): schema as form, no AI
+
+**الجديد:**
+- `app/techniques/manual.py`: parser حتمي لطلب HTTP خام (request line/headers/body)
+  بلا LLM وبلا شبكة، يقترح `header./query./body.` فقط لأن `technique_runner`
+  لا يطبّق `path.*` (والفورم يرفضه)؛ قيم الرؤوس/الكوكيز/التوكنات لا تُنسخ
+  (أسماء فقط). تجميع الفورم إلى mapping يمرّ على `parse_pack`، وحفظ YAML.
+- مسارات: `GET /techniques` (قائمة + الملفات غير الصالحة)، `GET/POST /techniques/new`
+  (intent=parse يملأ method والمرشّحات؛ intent=save يتحقق ويكتب). POST عادي:
+  بلا htmx أو JavaScript أو مفتاح LLM.
+- `templates/techniques.html`، `templates/technique_form.html`، ورابط Techniques
+  في `templates/base.html`.
+- `tests/test_technique_manual.py` (12 اختبارًا).
+
+**التحقق:**
+- على Kali: `test_technique_manual test_techniques test_technique_safe_methods
+  test_playbook_new_scenario test_technique_card_catalog` → **Ran 45 tests, OK**.
+- `py_compile` للثلاثة ملفات، وJinja compile للقوالب الثلاثة → OK.
+- `python3 scripts/update_docs.py` ثم `--check` → "Documentation is current".
+
+**قصور:**
+- لا صفحة تعديل/حذف لبطاقة محفوظة بعد (الحفظ بـoverwrite فقط).
+- الإدخال اليدوي لا يرقّي: `tested`/`trusted` يحتاج `lab_fixture` موجودًا.
+
+**حالة الـsuite:**
+- Baseline التي بدأت 16:14 على شجرة ما قبل التعديل أوقفت عند 27:43 (لا تصلح
+  لتوثيق الشجرة المعدّلة). أُعيد تشغيل full suite على الشجرة النهائية:
+  PID `18162`، log `/tmp/udjat-suite-final-20261204.log` — النتيجة لم تظهر بعد.
+
+**التالي:** قراءة نتيجة full suite وتسجيل العدد/الزمن/EXIT، ثم تعديل/حذف بطاقة
+ومقارنة/تصدير إن لزم.
+
+### 2026-12-04 — Card classifier: four deterministic outputs (Track C3)
+
+**القرار:** المسار القديم (playbooks/import) خارج نطاق العمل الحالي؛ الشغل على
+المسار الجديد + الإدخال اليدوي. الـplaybooks تبقى في الكود ولا تُحذف.
+
+**الجديد:**
+- `app/techniques/classify.py`: تصنيف حتمي لكل بطاقة إلى `executable` /
+  `suggestion` / `control_gap` / `reference` مع reason وmissing facts.
+  الترتيب: critical→reference، oracle `oob`/`time_delay`→control_gap،
+  `runnable`→executable، وإلا suggestion (tier/lab_fixture/الموافقة المطلوبة).
+- `python -m app.techniques.classify [--json]` لتقرير كامل.
+- `/techniques` يعرض output + السبب + missing لكل بطاقة، وملخص العدّادات.
+- `tests/test_technique_classify.py` (11 اختبارًا).
+
+**قياس على الـ89 بطاقة (2026-12-04):**
+`executable=0, suggestion=55, control_gap=0, reference=34`، errors=0.
+- `executable=0` لأن كل الحزم `draft` بلا fixture — وهذا هو السلوك المطلوب.
+- `reference=34` = 31 state_change + 3 read_only بـseverity critical.
+- `control_gap=0` لأن البطاقتين بـtime_delay هما `state_change` فذهبتا dossier
+  أولًا؛ الفرع مُختبَر ببطاقة صناعية.
+
+**التحقق:**
+- على Kali: `test_technique_classify test_technique_manual test_techniques
+  test_technique_safe_methods test_technique_card_catalog
+  test_playbook_new_scenario` → **Ran 59 tests, OK**.
+
+**قصور:**
+- `executable` لسه تصنيفًا فقط؛ لا يوجد زر تشغيل يربط البطاقة بمشروع/scope/session.
+- لا صفحة تعديل/حذف، ولا تحويل من writeup إلى بطاقة (الإدخال يدوي فقط الآن).
+
+### 2026-12-04 — المسار الجديد v1: Target Model + Planner + منفّذ حقيقي + سياسة تشغيل
+
+**Schema v2 (إضافي):** `oracle.header` + `oracle.header_expected` و
+`oracle.expect_status` / `oracle.control_status`. كل حزم v1 تفضل صالحة؛
+`header_delta` بلا رأس معلن يبقى صالحًا لكنه يُصنَّف `control_gap` والـrunner
+يرفض إرساله، لحد ما تُعلن توقعاته.
+
+**جديد:**
+- `app/techniques/target_model.py`: حقائق لكل مسار من جداول الـcollectors فقط؛
+  اشتقاق الـarchetype من شكل المسار/الپارامترات؛ أي precondition غير معروفة = False.
+- `app/techniques/planner.py`: مطابقة البطاقات مع المسارات → `Hypothesis`
+  (output_kind, unmet, missing).
+- `app/technique_live.py`: النقل الوحيد (خارج `app/techniques` بسبب حظر
+  الشبكة في الاختبار) عبر `scope.urlopen`؛ scope + mutation gate + budget،
+  بلا متابعة redirects، GET/HEAD/OPTIONS فقط.
+- `app/techniques/run.py`: سياسة لكل مشروع `auto` / `gated` / `off` في
+  `project_meta`، والتنفيذ يحفظ الملاحظة في `technique-runs/`.
+- `app/techniques/extract.py`: writeup → حقول الفورم حتميًا (بلا نموذج/شبكة).
+- `/projects/<name>/techniques`: الخطة + زر Run + السياسة + آخر الملاحظات،
+  ورابط في الـnav. `/techniques/new` فيه قسم writeup وحقول oracle v2.
+
+**القياس (89 بطاقة):** executable 0، suggestion 48، control_gap 7، reference 34.
+
+**التحقق:** على Kali 71 اختبارًا مركزًا OK.
+
+**قصور هذه الجولة:**
+- الـ11 بطاقة status/header **لم تُحوَّل ولم تُرقَّ**: حقول رأس واحد لا تعبّر عن
+  سياسات متعددة الرؤوس/القيم (CSP + XCTO + Referrer-Policy، Allow، Set-Cookie،
+  ETag)، فتحتاج oracle بقائمة سياسات + lab محلي قبل `tested`.
+- لا lab تقني محلي بعد، ולכן `executable` ما زال 0.
+- نتيجة full suite لم تُقرأ بعد.
+
+**التالي:** oracle متعدد السياسات (رؤوس/قيم/statuses) ثم lab محلي صغير + ترقية
+الـ11 بدليل، ثم full suite.
+
+## 2026-12-04 — oracle متعدد السياسات + lab محلي: الـ11 بطاقة status/header تُحسم
+
+**ما تم:**
+- schema v3 إضافي: `oracle.headers` قائمة 1..8 فحوص، كل فحص واحد من
+  `expected` / `contains` / `matches` / `not_contains` / `not_matches`، مع
+  `oracle.match: all|any` (افتراضي all) و`oracle.gap` سبب نصي. `header` المفرد
+  و`headers` متعارضان؛ `headers` مع `header_delta` فقط؛ `gap` مع
+  `tested`/`trusted` خطأ schema. الـ89 بطاقة القديمة تبقى صالحة.
+- runner: `_header_list_oracle` يقيّم كل فحص على كل قيم الرأس (get_all يحفظ
+  قيم Set-Cookie المتعددة)؛ بلا mutate = مرشح متوسط، ومع mutate يشترط ألا
+  يكون الـcontrol قد حقق نفس السياسة وإلا inconclusive. OPTIONS صار مسموحًا
+  في بوابة read_only (RFC 9110 §9.2.1)، والـcontrol يقبل 2xx بلا جسم
+  لـHEAD/OPTIONS.
+- المصنّف: `oracle.gap` → `control_gap` بسببها المسجّل؛ و`header_delta` بلا
+  `header`/`headers` يبقى control_gap.
+- الـ11 بطاقة: 6 رُقّيت إلى `tested` بدليل lab (cors-misconfig، etag-inode،
+  firebase-open-rules، frame-protection، http-methods-surface،
+  security-headers) و5 سُجّل لها `oracle.gap` صريح (cookie-prefix-rules،
+  object-existence-oracle، path-normalization-bypass، product-specific-exploit،
+  response-header-override).
+- target_model: `firebase_database_host` صار يُحسم من الـhostname (ولا
+  يُخمَّن)، وأُزيلت `method_surface_not_wrapped` من بطاقة methods لأن الـcontrol
+  هو ما يثبت السطح — بدونهما كانت بطاقتان ستُتخطّى دائمًا على هدف حقيقي.
+- lab: `labs/techniques/server.py` (stdlib، 127.0.0.1 فقط) + 6 fixtures +
+  `labs/techniques/run_lab.py`.
+- اختبارات: `tests/test_technique_oracle_headers.py` (schema/classifier/runner/
+  lab/الـ11 بطاقة/حقائق البطاقات المرقّاة).
+
+**القياس (89 بطاقة):** executable 6، suggestion 44، control_gap 5، reference 34، errors 0.
+
+**التحقق:** 108 اختبارًا مركّزًا OK على Kali؛ `run_lab.py` 6/6 تطابق؛
+`update_docs.py --check` → current.
+
+**لم يُعمل:** لا commit. البطاقات الخمس تبقى control_gap حتى تُبنى القدرة
+المذكورة في `oracle.gap` لكل واحدة.
+
+**تحقق لاحق (full suite على الشجرة النهائية):** 4597 اختبارًا، OK (skipped=2)، EXIT=0.
+
+## 2026-12-04 — محاسبة القدرات: 48/89 بطاقة لها كود بالفعل، و50 بطاقة تحتاج oracle
+
+**السؤال:** هل الـ89 «لسه مش شغالين»؟
+**الجواب المقيس:** لا. الحالة الآن: 6 `tested`/`executable`، 5 `control_gap`،
+44 `suggestion`، 34 `reference`. و**48 من 89 عندها وحدة في
+`app/capabilities/`** بالاسم المطابق — أي أن الفئة منفذة كـbounded probe في
+مسار الـcollector (يعمل فقط عند `UDJAT_CAPABILITIES` مع profile، وهو opt-in).
+
+**جديد:**
+- `app/techniques/coverage.py`: ربط حتمي بالاسم (كل توكنز الوحدة ⊆ توكنز
+  البطاقة بعد حذف probe/oracle/detection/surface/check/test). `capability`
+  صار جزءًا من حكم المصنّف و`to_dict`، و`--coverage [--json]` يطبع
+  cards/covered/without_capability.
+- `techniques/README.md`: جدول ما يدعمه الـrunner فعلًا + قاعدة الربط.
+- `tests/test_technique_coverage.py`.
+
+**توزيع الـoracles (89):** content_similarity 26، reflection 21، state_delta 18،
+error_signature 9، header_delta 7، status_delta 6، time_delay 2.
+**المدعوم في الـrunner:** content_similarity + header_delta + status_delta = 39 بطاقة.
+**غير المنفّذ:** reflection (21) + state_delta (18) + error_signature (9) +
+time_delay (2) = 50 بطاقة لا يمكن تشغيلها مهما رُقّيت.
+ومن الـ39 المدعومة: 6 executable، 5 control_gap، و**24 بطاقة `suggestion`
+تفصلها Fixture واحدة عن `tested`**، و4 `reference` حرجة تبقى dossier ولا
+تُشغَّل أبدًا.
+
+**الحد الأدنى:** 41 بطاقة بلا وحدة كابابيليتي بنفس الاسم؛ بعضها قد يكون
+موجودًا باسم مختلف (`xxe_entity_probe`، `bola_object_read`،
+`graphql_object_read_probe`) ويحتاج مراجعة يدوية قبل أي ادعاء تغطية.
+
+**تحقق:** full suite على الشجرة النهائية 4605 اختبارًا، OK (skipped=2)، EXIT=0؛
+`update_docs --check` current؛ `--coverage` = 48/89.
+
+## 2026-12-04 — oracle الـreflection/error_signature + matrix بهويات حقيقية: 9 بطاقات executable
+
+**الطلب:** «نفّذ الكل بالترتيب اللي انت عايزه».
+
+**ما نُفّذ بالترتيب:**
+1. **`reflection` في الـrunner.** البطاقة تكتب `{marker}` داخل `probe.mutate`
+   والـrunner يستبدله بـnonce حتمي واحد لكل (run، pack) = `udjat` + أول 8 hex
+   من `sha256(run_id:pack_id)`. الـcontrol يأخذ nonce مختلفًا (`ctl…`) حتى لا
+   يكون الماركر موجودًا في الـbaseline. النتيجة `candidate` لا `confirmed`:
+   الانعكاس شرط لـXSS وليس تنفيذًا.
+2. **`error_signature`.** يقارن عائلة خطأ المحرك (`sql/java/php/...`) بين
+   الـallow control والـprobe. 500 بعائلة جديدة إشارة (لا تُبتلع في بوابة
+   «server error»)؛ 500 بلا عائلة `inconclusive`؛ نفس العائلة في الـbaseline
+   `negative`.
+3. **بوابة `content_similarity`.** بطاقة HTTP بلا `probe.mutate` تُتخطى الآن:
+   مقارنة صفحة بنفسها لا تُنتج دليلًا، وكانت ستعطي `candidate` كاذبًا لكل
+   البطاقات الـ24 «على بُعد fixture». لذلك هي **ليست** على بُعد fixture: تحتاج
+   oracle محتوى (تعبير على الجسم)، ولم تُرقَّ أي منها.
+4. **matrix بهويات حقيقية.** `TargetContext.identity_headers` (رؤوس جلسة لكل
+   هوية، مع رفض CRLF واسم رأس غير صالح)، و`_matrix_request` يستبدل `{object}`
+   في القالب. `app/techniques/run.py` يربط هويات البطاقة بجلسات المخزن
+   (`app/sessions.py`) لنفس الـhost فقط: الاسم المطابق أولًا ثم الترتيب
+   المخزّن، و`anonymous` بلا جلسة أبدًا، وجلسة host آخر لا تُمرَّر. object_ids
+   من المقطع الرقمي (`id/id-1/id+1/missing`)، وتحكم owner-read allow +
+   random-id deny، وفشل baseline = `inconclusive` لا finding.
+5. **الترقية بدليل lab:** reflection-context، dbms-error-identification،
+   idor-numeric-neighbour → `tested` + fixture. والـlab فيه الآن `/reflect`،
+   `/reflect-safe`، `/query`، `/query-safe`، و`/matrix/object/<id>` (كوكي
+   جلسة، ملكية، وتسريب planted).
+
+**القياس:** executable=9، suggestion=41، control_gap=5، reference=34.
+**التحقق:** 139 اختبارًا مركّزًا OK؛ `run_lab.py` 11/11 (بما فيها فيّكستشران
+سلبيان)؛ `--coverage` 48/89 كما هو (قاعدة الربط بالاسم لم تتغير)؛
+`update_docs --check` current بعد التوليد.
+
+## 2026-12-04 (جلسة 3) — oracle المحتوى + state/time/oob + بارامتر مكتشف
+
+**الطلب:** «اعمل الباقي كله معادًا مفيش تشغيل ضد هدف حقيقي: كل التحقق
+unit/lab. ومفيش commit أو push.»
+
+**ما نُفّذ:**
+- **`content_match`** في schema/runner: `pattern`/`not_pattern` (regex ≤500)
+  و`json_path` (مفاتيح منقّطة) مع `json_contains` (أي عضو من نص/قائمة).
+  ملاحظة واحدة بلا mutation = `candidate` متوسط، ومع mutation يشترط control
+  نظيفًا. التفاصيل لا تقتبس النص المطابق (قد يكون قيمة سرية).
+- **`state_delta`** (`token` regex + `change`)، **`time_delay`** (3 عينات
+  لكل جهة + median/MAD) و**`oob`** (`callback_url` + `oob_count` من المستدعي،
+  و`{callback}` في mutation). state/time **lab-only**؛ هدف حقيقي يحتاج dossier.
+  matrix يقبل `status_delta`/`content_similarity` فقط، وأي oracle آخر يُتخطى.
+- **`{param}`**: الـrunner يستبدل اسم الپارامتر المكتشف من URL/جدول الـcollector
+  ويستبدل قيمته الموجودة عبر `_merge_query` بدل `?term=&term=payload`؛
+  بلا اسم → skip قبل أي طلب. reflection-context وdbms-error-identification
+  لم يعودا يعتمدان على `q`. `target_model._params` صار يقرأ عمود `query`
+  بدل حلقة كانت ترمي عند وجوده.
+- **6 بطاقات محتوى → `tested`**: robots-disclosure، comment-disclosure، sri،
+  api-schema-exposure، oidc-discovery، config-disclosure؛ ولكل واحدة فيّكستشر
+  إيجابي وسلبي. الـlab أضاف المسارات المقابلة و`/timing` و`/state`.
+- **الفورم اليدوي**: حقول `oracle_pattern`/`oracle_json_path`/
+  `oracle_json_contains` حتى لا يكون `content_match` نوعًا بلا مدخل.
+
+**القياس:** executable=15، suggestion=35، control_gap=5، reference=34؛
+23 فيّكستشرًا / 15 بطاقة `tested`.
+**التحقق:** py_compile OK؛ 173 اختبار technique OK؛ `run_lab.py` 23/23
+(كلها تطابق، بما فيها السلبيات)؛ `classify` 15/35/5/34؛ full suite على
+Kali: **4662 اختبارًا، OK (skipped=2)، EXIT=0** (1614.2s).

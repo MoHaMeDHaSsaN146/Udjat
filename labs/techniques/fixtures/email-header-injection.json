@@ -1,0 +1,7 @@
+{
+  "card": "email-header-injection",
+  "endpoint": "/email",
+  "parameter": "email",
+  "expect": "candidate",
+  "note": "the decoded CRLF starts a Bcc header line in the response; delivery is not attempted"
+}

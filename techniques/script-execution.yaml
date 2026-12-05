@@ -10,9 +10,11 @@ endpoint_archetype: html_document
 probe:
   type: http
   method: GET
-  mutate: {}
+  mutate:
+    query.{param}: "{marker}"
 oracle:
-  type: reflection
+  type: reflection_context
+  context: executable
   expect: "the marker is reflected unencoded into an executable context"
   control: "the same marker reflected into text is encoded"
 controls:
@@ -27,4 +29,5 @@ false_positive_notes: >
 references:
   - "https://owasp.org/www-community/attacks/xss/"
   - "https://cwe.mitre.org/data/definitions/79.html"
-tier: draft
+lab_fixture: labs/techniques/fixtures/script-execution.json
+tier: tested

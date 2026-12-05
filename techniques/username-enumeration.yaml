@@ -1,0 +1,29 @@
+id: username-enumeration
+title: "Account name produces a different answer from an unused name"
+category: IDENT
+severity: medium
+safety_class: read_only
+preconditions:
+  - parameter_reaches_a_query
+endpoint_archetype: parameterised_get
+probe:
+  type: http
+  method: GET
+  mutate:
+    query.{param}: "admin"
+oracle:
+  type: content_match
+  pattern: '(?i)(already (?:taken|registered|exists|in use)|username is not available|choose another)'
+  expect: "a known account name is answered as taken while the plain form is not"
+  control: "the same form with no name returns the form, not a taken claim"
+controls:
+  - "the probe reads a public registration form; no account is created"
+  - "a second unused name is the manual confirmation that the site does not answer 'taken' for every input"
+false_positive_notes: >
+  A site that answers "taken" for every name is not enumeration; confirm with
+  one unused name before reporting.  The candidate verdict says the answer is
+  differentiated, not that a specific account exists.
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/03-Identity_Management_Testing/04_Testing_for_Account_Enumeration_and_Guessable_User_Account"
+lab_fixture: labs/techniques/fixtures/username-enumeration.json
+tier: tested

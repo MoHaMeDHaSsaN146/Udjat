@@ -1,0 +1,6 @@
+{
+  "card": "jquery-extend-pp",
+  "endpoint": "/jq/safe",
+  "expect": "negative",
+  "note": "a patched merge skips __proto__, so a fresh object has no marker"
+}

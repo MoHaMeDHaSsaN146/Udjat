@@ -1,0 +1,6 @@
+{
+  "card": "dbms-error-identification",
+  "endpoint": "/query?search=hello",
+  "expect": "candidate",
+  "note": "search is the discovered parameter; an unbalanced quote returns 500 with a MySQL phrase the plain baseline does not carry"
+}

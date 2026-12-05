@@ -12,8 +12,11 @@ probe:
   type: http
   method: GET
   mutate: {}
+  variants:
+    - "/static/..{path}"
 oracle:
-  type: content_similarity
+  type: content_diff
+  change: body_same
   expect: "the off-by-slash request returns the direct public file's bytes"
   control: "a random file under the same shape is refused, and the file is not served under the static prefix"
 controls:
@@ -28,5 +31,5 @@ false_positive_notes: >
 references:
   - "https://www.assetnote.io/resources/research/nginx-apache-path-confusion-to-auth-bypass-in-pan-os"
   - "https://github.com/PortSwigger/nginx-alias-traversal"
-lab_fixture: labs/cspt-alias-lab/lab_app.py
-tier: draft
+lab_fixture: labs/techniques/fixtures/static-alias-traversal.json
+tier: tested

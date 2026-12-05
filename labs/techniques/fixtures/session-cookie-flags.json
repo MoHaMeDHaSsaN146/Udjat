@@ -1,0 +1,6 @@
+{
+  "card": "session-cookie-flags",
+  "endpoint": "/session/login",
+  "expect": "candidate",
+  "note": "the login response sets sid without HttpOnly"
+}

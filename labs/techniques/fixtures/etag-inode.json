@@ -1,0 +1,6 @@
+{
+  "card": "etag-inode",
+  "endpoint": "/static/etag",
+  "expect": "candidate",
+  "note": "an Apache inode-size-mtime triple; /static/nginx answers a hex digest as the control"
+}

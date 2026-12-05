@@ -1,0 +1,6 @@
+{
+  "card": "sri",
+  "endpoint": "/page/sri",
+  "expect": "negative",
+  "note": "the same cross-origin script carries an integrity hash"
+}

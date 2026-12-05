@@ -1,0 +1,6 @@
+{
+  "card": "service-worker-import",
+  "endpoint": "/sw-safe.js",
+  "expect": "negative",
+  "note": "every import is a relative, same-origin path"
+}

@@ -12,13 +12,15 @@ probe:
   method: GET
   mutate: {}
 oracle:
-  type: status_delta
+  type: object_existence
   expect: "a known id and a random id get different statuses"
   control: "two random ids must agree with each other"
 controls:
   - "the known id is the profile's own object, never a guess"
   - "two random ids; if they disagree the route is unstable and the verdict is inconclusive"
   - "the body is measured for size only, never stored"
+lab_fixture: labs/techniques/fixtures/object-existence.json
+tier: tested
 false_positive_notes: >
   A 403 for a real object and 404 for an invented one is an enumeration oracle
   even though nothing is read.  A route that answers both the same way has no
@@ -27,4 +29,3 @@ false_positive_notes: >
 references:
   - "https://hackerone.com/reports/1848176"
   - "https://cwe.mitre.org/data/definitions/204.html"
-tier: draft

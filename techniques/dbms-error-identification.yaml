@@ -9,7 +9,10 @@ endpoint_archetype: search_endpoint
 probe:
   type: http
   method: GET
-  mutate: {}
+  # One unbalanced quote: enough to reach the parser, never a UNION or a
+  # stacked query.  {param} is discovered from the endpoint's query string.
+  mutate:
+    "query.{param}": "'{marker}"
 oracle:
   type: error_signature
   expect: "an engine error code or phrase (ORA-01756, 'Unclosed quotation mark after the character string', 'unterminated quoted string') that the baseline does not carry"
@@ -28,4 +31,5 @@ false_positive_notes: >
 references:
   - "https://github.com/swisskyrepo/PayloadsAllTheThings/tree/master/SQL%20Injection"
   - "https://cwe.mitre.org/data/definitions/209.html"
-tier: draft
+lab_fixture: labs/techniques/fixtures/dbms-error-identification.json
+tier: tested

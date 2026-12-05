@@ -628,10 +628,19 @@
 - `app/target_budget.py` — Per-project request-budget settings for a target.
 - `app/target_map.py` — Read-only Target Map: paths, methods, forms, findings and known relations.
 - `app/tech_confidence.py` — Decision 7: confidence-scored technology observations and probe-family gating.
+- `app/technique_live.py` — Live transport for technique packs: scope-gated HTTP, nothing else.
 - `app/technique_runner.py` — Execute one technique pack against a target context (Track D1).
 - `app/techniques/__init__.py` — Technique packs: schema, validation and YAML loading (Track C).
+- `app/techniques/classify.py` — Technique-card classifier: one deterministic output kind per card (Track C3).
+- `app/techniques/coverage.py` — Which technique card already has a capability module? (measured, not claimed)
+- `app/techniques/extract.py` — Deterministic write-up prefill: text in, card form fields out (no model).
 - `app/techniques/loader.py` — Technique-pack YAML loader (Track C).
+- `app/techniques/manual.py` — Manual technique-card entry: no write-up, no model call (Track C2).
+- `app/techniques/planner.py` — Planner v1: which cards apply to which discovered route, and why.
+- `app/techniques/policies.py` — Structural checks over one response body (Track D3).
+- `app/techniques/run.py` — Run one technique pack against a project, under an explicit policy.
 - `app/techniques/schema.py` — Technique pack schema v1 (Track C, 2026-11-22).
+- `app/techniques/target_model.py` — Target Model v1: the facts a planner may match a card against.
 - `app/tls_policy.py` — Process-wide TLS verification, but only for as long as one scan needs it.
 - `app/tools.py` — AI-visible data access (Phase 8): plain functions, clear docstrings.
 - `app/unauth_access.py` — Generic unauthenticated object-access detector (GET only).
@@ -648,6 +657,7 @@
 - `scripts/gate.py` — Fast gate for a change: focused tests and generated docs.
 - `scripts/pat_fetch.py` — Fetch agent-2's PAT half, classify text vs binary, write a manifest.
 - `scripts/read_round_gh.py` — Round-1 items from the HackTricks source repo (current Markdown, not the
+- `scripts/update_coverage.py` — Write ``labs/techniques/coverage.json`` from the classifier.
 - `scripts/update_docs.py` — Generate navigation documentation from the current source without importing the app.
 - `tests/_bypass_fixture.py` — Local HTTP fixture for the read-only bypass capabilities.
 - `tests/capability_support.py` — Shared fixture transport for capability regression tests.
@@ -811,6 +821,7 @@
 - `tests/test_frame_protection_check.py` — Clickjacking is judged from headers, and only from a response that can carry them.
 - `tests/test_frame_protection_probe.py` — Frame protection: no header, DENY, frame-ancestors, and the legacy form.
 - `tests/test_framework_training.py` — Framework-training ingestion rollout.
+- `tests/test_fuzzer_words.py` — Wordlist manager: merge ordering, sort, regex filters, SecLists discovery.
 - `tests/test_gate_script.py` — The fast gate must include the focused suites it claims to run.
 - `tests/test_graphql_depth_probe.py` — GraphQL depth: schema-driven nesting, an unlimited twin and a limited one.
 - `tests/test_graphql_introspection_probe.py` — GraphQL introspection: enabled, disabled, and an endpoint that is not GraphQL.
@@ -1236,8 +1247,21 @@
 - `tests/test_tech_confidence.py` — Phase 17 decision 7 — confidence-scored tech observations and probe-family
 - `tests/test_tech_product_scope.py` — G-9: a vendor banner names a product, not every product that vendor ships.
 - `tests/test_technique_card_catalog.py` — Every technique card in ``techniques/`` parses, and the dossier classes have one.
+- `tests/test_technique_classify.py` — Deterministic card classification: one of four outputs, same answer always.
+- `tests/test_technique_coverage.py` — Card -> capability coverage: the name rule and the measured split.
+- `tests/test_technique_manual.py` — Manual technique-card entry: schema as form, no model call, no network.
+- `tests/test_technique_oracle_headers.py` — Multi-header oracle checks (schema v3) and the local technique lab.
+- `tests/test_technique_oracles_content.py` — The content-policy oracle (``content_match``).
+- `tests/test_technique_oracles_multi.py` — Multi-arm oracles and GraphQL matrix resolution (Track D2).
+- `tests/test_technique_oracles_reflection.py` — Tests for the reflection and error-signature oracles in the runner.
+- `tests/test_technique_oracles_state_timing.py` — The state, timing and OOB oracles in the runner.
+- `tests/test_technique_parameter.py` — Parameter discovery for technique cards.
+- `tests/test_technique_plan.py` — Schema v2 machine expectations, target facts, planner and the run policy.
+- `tests/test_technique_policies.py` — Structural policy oracles: published URLs, origins and JSON host suffixes.
+- `tests/test_technique_run_matrix.py` — Matrix identity binding for the technique run path.
 - `tests/test_technique_runner.py` — Tests for the technique runner (Track D1).
 - `tests/test_technique_safe_methods.py` — RFC 9110 safe methods: OPTIONS and TRACE are read-only, DELETE is not.
+- `tests/test_technique_transports.py` — Transports behind the last capability gaps: TRACE, SSE and a browser probe.
 - `tests/test_techniques.py` — Tests for technique packs (Track C).
 - `tests/test_text_interpolation_probe.py` — Text interpolation: the lookup value appears and the literal disappears.
 - `tests/test_tls_hygiene_probe.py` — TLS hygiene: protocol/cipher grading is pure; a plaintext base is blocked.
@@ -1347,45 +1371,50 @@
 - `POST /projects/{name}/fuzzer/presets` → `app/web.py:2579` / `create_app.preset_create`
 - `POST /projects/{name}/fuzzer/presets/{preset_id}/delete` → `app/web.py:2635` / `create_app.preset_delete`
 - `POST /projects/{name}/fuzzer` → `app/web.py:2642` / `create_app.fuzzer_start`
-- `POST /projects/{name}/fuzzer/lfi-sweep` → `app/web.py:2728` / `create_app.fuzzer_lfi_sweep`
-- `GET /projects/{name}/fuzzer/jobs/{job_id}` → `app/web.py:2751` / `create_app.fuzz_job_page`
-- `GET /api/projects/{name}/fuzzer/jobs/{job_id}/status` → `app/web.py:2762` / `create_app.fuzz_job_status`
-- `WEBSOCKET /ws/projects/{name}/fuzzer/jobs/{job_id}` → `app/web.py:2776` / `create_app.fuzz_job_ws`
-- `GET /playbooks` → `app/web.py:2806` / `create_app.playbook_library`
-- `GET /playbooks/new` → `app/web.py:2839` / `create_app.playbook_new_form`
-- `GET /playbooks/import` → `app/web.py:2857` / `create_app.import_form`
-- `POST /playbooks/import` → `app/web.py:2866` / `create_app.import_run`
-- `POST /playbooks/import-offline` → `app/web.py:2932` / `create_app.import_offline_run`
-- `POST /playbooks/save-raw` → `app/web.py:2987` / `create_app.save_raw`
-- `POST /playbooks/save-form` → `app/web.py:3016` / `create_app.playbook_draft_save`
-- `GET /playbooks/{playbook_id}` → `app/web.py:3045` / `create_app.playbook_view`
-- `POST /playbooks/{playbook_id}/reject` → `app/web.py:3063` / `create_app.playbook_reject`
-- `GET /playbooks/{playbook_id}/edit` → `app/web.py:3093` / `create_app.playbook_edit_form`
-- `POST /playbooks/{playbook_id}/edit` → `app/web.py:3107` / `create_app.playbook_edit_save`
-- `GET /projects/{name}/diff` → `app/web.py:3140` / `create_app.diff_view`
-- `GET /projects/{name}/report` → `app/web.py:3163` / `create_app.report_view`
-- `GET /projects/{name}/report.md` → `app/web.py:3173` / `create_app.report_markdown`
-- `GET /projects/{name}/report.csv` → `app/web.py:3183` / `create_app.report_csv`
-- `GET /projects/{name}/report-jira.csv` → `app/web.py:3195` / `create_app.report_jira_csv`
-- `GET /chat` → `app/web.py:3211` / `create_app.chat_form`
-- `GET /api/projects/{name}/ai/actions` → `app/web.py:3228` / `create_app.ai_actions`
-- `POST /chat` → `app/web.py:3233` / `create_app.chat_run`
-- `GET /tools/encoder` → `app/web.py:3290` / `create_app.encoder_form`
-- `POST /tools/encoder` → `app/web.py:3298` / `create_app.encoder_run`
-- `POST /api/encode` → `app/web.py:3316` / `create_app.encode_api`
-- `GET /api/system/mutation` → `app/web.py:3339` / `create_app.system_mutation`
-- `POST /system/mutation` → `app/web.py:3345` / `create_app.configure_mutation`
-- `GET /system/budgets` → `app/web.py:3356` / `create_app.system_budgets`
-- `POST /system/budgets` → `app/web.py:3361` / `create_app.configure_budget`
-- `GET /projects/{name}/browser` → `app/web.py:3379` / `create_app.browser_page`
-- `POST /projects/{name}/browser` → `app/web.py:3395` / `create_app.browser_run`
-- `GET /projects/{name}/http-probe` → `app/web.py:3470` / `create_app.http_probe_page`
-- `POST /projects/{name}/http-probe` → `app/web.py:3482` / `create_app.http_probe_run`
-- `POST /projects/{name}/ws-probe` → `app/web.py:3568` / `create_app.ws_probe_run`
-- `GET /system` → `app/web.py:3625` / `create_app.system_page`
-- `GET /system/logs` → `app/web.py:3637` / `create_app.system_logs`
-- `GET /api/system/logs` → `app/web.py:3653` / `create_app.system_logs_api`
-- `POST /system/restart` → `app/web.py:3660` / `create_app.system_restart`
+- `POST /projects/{name}/fuzzer/lfi-sweep` → `app/web.py:2731` / `create_app.fuzzer_lfi_sweep`
+- `GET /projects/{name}/fuzzer/jobs/{job_id}` → `app/web.py:2754` / `create_app.fuzz_job_page`
+- `GET /api/projects/{name}/fuzzer/jobs/{job_id}/status` → `app/web.py:2765` / `create_app.fuzz_job_status`
+- `WEBSOCKET /ws/projects/{name}/fuzzer/jobs/{job_id}` → `app/web.py:2779` / `create_app.fuzz_job_ws`
+- `GET /playbooks` → `app/web.py:2809` / `create_app.playbook_library`
+- `GET /playbooks/new` → `app/web.py:2842` / `create_app.playbook_new_form`
+- `GET /playbooks/import` → `app/web.py:2860` / `create_app.import_form`
+- `POST /playbooks/import` → `app/web.py:2869` / `create_app.import_run`
+- `POST /playbooks/import-offline` → `app/web.py:2935` / `create_app.import_offline_run`
+- `POST /playbooks/save-raw` → `app/web.py:2990` / `create_app.save_raw`
+- `POST /playbooks/save-form` → `app/web.py:3019` / `create_app.playbook_draft_save`
+- `GET /playbooks/{playbook_id}` → `app/web.py:3048` / `create_app.playbook_view`
+- `POST /playbooks/{playbook_id}/reject` → `app/web.py:3066` / `create_app.playbook_reject`
+- `GET /playbooks/{playbook_id}/edit` → `app/web.py:3096` / `create_app.playbook_edit_form`
+- `POST /playbooks/{playbook_id}/edit` → `app/web.py:3110` / `create_app.playbook_edit_save`
+- `GET /techniques` → `app/web.py:3152` / `create_app.technique_library`
+- `GET /techniques/new` → `app/web.py:3166` / `create_app.technique_new_form`
+- `POST /techniques/new` → `app/web.py:3172` / `create_app.technique_new_save`
+- `GET /projects/{name}/techniques` → `app/web.py:3215` / `create_app.project_techniques`
+- `POST /projects/{name}/techniques` → `app/web.py:3228` / `create_app.project_techniques_action`
+- `GET /projects/{name}/diff` → `app/web.py:3263` / `create_app.diff_view`
+- `GET /projects/{name}/report` → `app/web.py:3286` / `create_app.report_view`
+- `GET /projects/{name}/report.md` → `app/web.py:3296` / `create_app.report_markdown`
+- `GET /projects/{name}/report.csv` → `app/web.py:3306` / `create_app.report_csv`
+- `GET /projects/{name}/report-jira.csv` → `app/web.py:3318` / `create_app.report_jira_csv`
+- `GET /chat` → `app/web.py:3334` / `create_app.chat_form`
+- `GET /api/projects/{name}/ai/actions` → `app/web.py:3351` / `create_app.ai_actions`
+- `POST /chat` → `app/web.py:3356` / `create_app.chat_run`
+- `GET /tools/encoder` → `app/web.py:3413` / `create_app.encoder_form`
+- `POST /tools/encoder` → `app/web.py:3421` / `create_app.encoder_run`
+- `POST /api/encode` → `app/web.py:3439` / `create_app.encode_api`
+- `GET /api/system/mutation` → `app/web.py:3462` / `create_app.system_mutation`
+- `POST /system/mutation` → `app/web.py:3468` / `create_app.configure_mutation`
+- `GET /system/budgets` → `app/web.py:3479` / `create_app.system_budgets`
+- `POST /system/budgets` → `app/web.py:3484` / `create_app.configure_budget`
+- `GET /projects/{name}/browser` → `app/web.py:3502` / `create_app.browser_page`
+- `POST /projects/{name}/browser` → `app/web.py:3518` / `create_app.browser_run`
+- `GET /projects/{name}/http-probe` → `app/web.py:3593` / `create_app.http_probe_page`
+- `POST /projects/{name}/http-probe` → `app/web.py:3605` / `create_app.http_probe_run`
+- `POST /projects/{name}/ws-probe` → `app/web.py:3691` / `create_app.ws_probe_run`
+- `GET /system` → `app/web.py:3748` / `create_app.system_page`
+- `GET /system/logs` → `app/web.py:3760` / `create_app.system_logs`
+- `GET /api/system/logs` → `app/web.py:3776` / `create_app.system_logs_api`
+- `POST /system/restart` → `app/web.py:3783` / `create_app.system_restart`
 
 ## Collectors: dependencies and binaries
 
@@ -1466,6 +1495,8 @@
 - `UDJAT_LOGIN_USER` → `app/cli.py`
 - `UDJAT_LOG_FILE` → `app/logs.py`
 - `UDJAT_MENU_OPTIONS` → `app/collectors/menu_routes.py`
+- `UDJAT_OOB_CALLBACK` → `app/techniques/run.py`
+- `UDJAT_OOB_COUNT_FILE` → `app/techniques/run.py`
 - `UDJAT_POST_ALLOW` → `app/collectors/post_probe.py`
 - `UDJAT_PROBE_MAX_BODY` → `app/probe_http.py`
 - `UDJAT_REQUIRE_ORIGIN` → `app/security.py`
@@ -1766,6 +1797,9 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `templates/suggestions.html`
 - `templates/system.html`
 - `templates/target_map.html`
+- `templates/technique_form.html`
+- `templates/techniques.html`
+- `templates/techniques_project.html`
 - `templates/watchlist.html`
 
 ## playbooks

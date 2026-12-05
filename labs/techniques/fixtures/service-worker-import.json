@@ -1,0 +1,6 @@
+{
+  "card": "service-worker-import",
+  "endpoint": "/sw-weak.js",
+  "expect": "candidate",
+  "note": "one importScripts target is on another origin"
+}

@@ -1,0 +1,6 @@
+{
+  "card": "method-override",
+  "endpoint": "/method",
+  "expect": "candidate",
+  "note": "X-HTTP-Method-Override: DELETE turns 200 into 403"
+}

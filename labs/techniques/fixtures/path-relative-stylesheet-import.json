@@ -1,0 +1,6 @@
+{
+  "card": "path-relative-stylesheet-import",
+  "endpoint": "/static/app.css",
+  "expect": "candidate",
+  "note": "@import \"theme.css\" is relative"
+}

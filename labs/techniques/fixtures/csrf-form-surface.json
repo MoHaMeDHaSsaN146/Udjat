@@ -1,0 +1,6 @@
+{
+  "card": "csrf-form-surface",
+  "endpoint": "/form/weak",
+  "expect": "candidate",
+  "note": "a POST form with no hidden token field: the pattern matches and not_pattern does not"
+}

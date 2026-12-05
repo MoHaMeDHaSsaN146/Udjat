@@ -181,14 +181,27 @@ class GateTests(unittest.TestCase):
         self.assertEqual(result.to_coverage_cell().status, "blocked_gate")
 
     def test_draft_outside_a_lab_is_skipped(self):
-        pack = _packs()["idor-numeric-neighbour"]
+        # A synthetic draft: a promoted card must not be used here, or the
+        # test would start passing for the wrong reason when it is promoted.
+        pack = parse_pack({
+            "id": "draft-lab-only", "title": "Draft lab only",
+            "category": "CONFIG", "severity": "low",
+            "safety_class": "read_only",
+            "preconditions": ["endpoint_reachable"],
+            "endpoint_archetype": "html_document",
+            "probe": {"type": "http", "method": "GET", "mutate": {}},
+            "oracle": {"type": "status_delta", "expect": "200",
+                       "control": "401"},
+            "controls": ["a plain request is the baseline"],
+            "references": ["https://owasp.org/"],
+            "lab_fixture": None, "tier": "draft",
+        })
         calls: list = []
         context = TargetContext(
-            target="omni", endpoint="/invoices/1001", facts=_facts(pack),
-            object_ids={"{id-1}": "1000", "{id}": "1001",
-                        "{id+1}": "1002", "id": "1001", "missing": "999"},
-            controls=(ControlSpec("a", "id", "allow"),),
-            owner_identity="a", lab=False, run_id="test-lab", now=_now)
+            target="omni", endpoint="/",
+            facts={"endpoint_reachable": True},
+            controls=(ControlSpec("a", "default", "allow"),),
+            lab=False, run_id="test-lab", now=_now)
         result = TechniqueRunner(pack, context, _fixture_fetch(calls)).run()
 
         self.assertEqual(result.verdict, "skipped")
@@ -404,7 +417,8 @@ class SafetyAndHttpTests(unittest.TestCase):
 
     def test_unsupported_oracle_is_skipped_without_a_request(self):
         pack = self._pack(oracle={
-            "type": "oob", "expect": "callback", "control": "none",
+            "type": "length_delta", "expect": "a length change",
+            "control": "no change",
         })
         calls: list = []
         result = TechniqueRunner(
@@ -443,6 +457,58 @@ class SafetyAndHttpTests(unittest.TestCase):
             elif isinstance(node, ast.ImportFrom) and node.module:
                 imported.add(node.module.split(".")[0])
         self.assertFalse(imported & banned, imported & banned)
+
+
+class HeaderPolicyOnRedirectTests(unittest.TestCase):
+    """A redirect is evidence for a header policy, not an empty observation."""
+
+    def _pack(self):
+        return parse_pack({
+            "id": "location-delta-lab",
+            "title": "Location follows the parameter",
+            "category": "INPVAL",
+            "severity": "medium",
+            "safety_class": "read_only",
+            "preconditions": ["redirect_route_reachable"],
+            "endpoint_archetype": "redirect_endpoint",
+            "probe": {"type": "http", "method": "GET",
+                      "mutate": {"query.next": "https://canary.invalid/"}},
+            "oracle": {"type": "header_delta", "header": "Location",
+                       "header_expected": "changed",
+                       "expect": "the canary becomes the Location",
+                       "control": "the plain route redirects elsewhere"},
+            "controls": ["no redirect is followed"],
+            "references": ["https://cwe.mitre.org/data/definitions/601.html"],
+            "false_positive_notes": "",
+            "tier": "draft",
+        })
+
+    def _context(self):
+        return TargetContext(
+            target="lab", endpoint="http://lab.test/go",
+            facts={"redirect_route_reachable": True},
+            controls=(ControlSpec("default", "http://lab.test/go", "observe"),),
+            lab=True, run_id="test-header-302", now=_now)
+
+    def test_a_302_is_compared_instead_of_being_thrown_away(self):
+        def fetch(request):
+            location = ("https://canary.invalid/" if "next=" in request.endpoint
+                        else "/home")
+            return Response(302, {"Location": location}, "",
+                            request.endpoint)
+
+        result = TechniqueRunner(self._pack(), self._context(), fetch).run()
+
+        self.assertEqual(result.verdict, "candidate")
+        self.assertNotIn("redirect", result.reason)
+
+    def test_an_unchanged_location_is_negative(self):
+        def fetch(request):
+            return Response(302, {"Location": "/home"}, "", request.endpoint)
+
+        result = TechniqueRunner(self._pack(), self._context(), fetch).run()
+
+        self.assertEqual(result.verdict, "negative")
 
 
 if __name__ == "__main__":

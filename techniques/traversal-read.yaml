@@ -11,8 +11,11 @@ probe:
   type: http
   method: GET
   mutate: {}
+  variants:
+    - "/download?file=../public/file.txt"
 oracle:
-  type: content_similarity
+  type: content_diff
+  change: body_same
   expect: "a traversal spelling returns the same bytes as the direct public file"
   control: "a random name at the same depth does not return those bytes"
 controls:
@@ -27,4 +30,5 @@ false_positive_notes: >
 references:
   - "https://owasp.org/www-community/attacks/Path_Traversal"
   - "https://cwe.mitre.org/data/definitions/22.html"
-tier: draft
+lab_fixture: labs/techniques/fixtures/traversal-read.json
+tier: tested

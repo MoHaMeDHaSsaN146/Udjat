@@ -1,0 +1,6 @@
+{
+  "card": "traversal-read",
+  "endpoint": "/download?file=public.txt",
+  "expect": "candidate",
+  "note": "/download?file=../public/file.txt returns the same public bytes"
+}

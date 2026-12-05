@@ -434,7 +434,10 @@ def urlopen(url, *args, **kwargs):
     # it "readonly" (audited, never silently skipped).
     request = url if isinstance(url, urllib.request.Request) else None
     method = (request.get_method() if request is not None else "GET").upper()
-    if method not in ("GET", "HEAD", "OPTIONS"):
+    # RFC 9110 lists TRACE as safe and idempotent: it changes no target state
+    # and the response is the request echoed back.  It is the only method
+    # outside this set that the gate treats as read-only.
+    if method not in ("GET", "HEAD", "OPTIONS", "TRACE"):
         from app import mutation
         marker = str(getattr(request, "_udjat_mutation", "") or "")
         body = request.data if request is not None else None

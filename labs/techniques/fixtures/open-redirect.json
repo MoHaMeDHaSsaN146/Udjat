@@ -1,0 +1,15 @@
+{
+  "card": "open-redirect",
+  "endpoint": "/go?next=",
+  "parameter": "next",
+  "controls": [
+    {
+      "identity": "default",
+      "object": "/go?next=",
+      "expected": "observe",
+      "label": "plain redirect baseline"
+    }
+  ],
+  "expect": "candidate",
+  "note": "Location changes from the site default to the reserved .invalid canary"
+}

@@ -1,0 +1,6 @@
+{
+  "card": "config-disclosure",
+  "endpoint": "/config/app.json",
+  "expect": "candidate",
+  "note": "a credential-shaped key with a value is served; only the key shape is reported"
+}

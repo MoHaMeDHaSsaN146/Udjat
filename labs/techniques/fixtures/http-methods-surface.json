@@ -1,0 +1,6 @@
+{
+  "card": "http-methods-surface",
+  "endpoint": "/options/dav",
+  "expect": "candidate",
+  "note": "OPTIONS advertises PUT/DELETE and DAV: 1; /options/readonly is the control"
+}

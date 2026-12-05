@@ -1,0 +1,6 @@
+{
+  "card": "csp-nonce-reuse",
+  "endpoint": "/csp-static",
+  "expect": "candidate",
+  "note": "two GETs return nonce=abc; the token is stable"
+}

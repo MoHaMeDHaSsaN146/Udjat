@@ -1,0 +1,6 @@
+{
+  "card": "firebase-open-rules",
+  "endpoint": "/db/open.json",
+  "expect": "candidate",
+  "note": "200 with a JSON key object; /db/closed.json answers 401 as the control"
+}

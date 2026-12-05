@@ -21,12 +21,12 @@ Read `docs/PROGRAM_MAP.md`, `docs/CODE_MAP.md` and `docs/FUNCTION_INDEX.md` befo
 
 Prior findings and suggestions are detection knowledge, not one-off results. Every agent must keep the automation coverage current so the next agent can expand it without rediscovering context:
 
-1. **Before working**, read `PROGRESS.md`, `labs/juice-shop/coverage.json`, the latest scan evidence, and the owning agent log in `agent work/`. Check whether the target already has a finding, a bounded probe, or only a suggestion.
+1. **Before working**, read `PROGRESS.md`, `labs/techniques/coverage.json`, the latest scan evidence, and the owning agent log in `agent work/`. Check whether the target already has a finding, a bounded probe, or only a suggestion.
 2. **When you confirm a vulnerability or add a useful suggestion**, do one of these before calling the work complete:
    - add/update a generic playbook under `playbooks/` (with `auto_try: false`), and/or
    - add a bounded T2 probe under `app/detection_probes.py`, `app/active_web.py`, or the matching collector, with a regression test.
    Do not hardcode a benchmark target, credentials, or a destructive chain into the core scanner. Lab-specific recipes belong under `labs/`.
-3. **Update the coverage matrix** in `labs/juice-shop/coverage.json` (or the current lab pack) using explicit statuses: `automated_finding`, `bounded_probe`, `session_assisted`, `suggestion_only`, `manual`, `blocked`. A suggestion alone is never `automated_finding`.
+3. **Update the coverage matrix** in `labs/techniques/coverage.json` (or the current lab pack) using explicit statuses: `automated_finding`, `bounded_probe`, `session_assisted`, `suggestion_only`, `manual`, `blocked`. A suggestion alone is never `automated_finding`.
 4. **Record what changed** in `PROGRESS.md`, the generated docs, and your own `agent work/<agent>/work-log.txt`: files, tests run, live evidence, limitations, and the next expansion. Never rewrite another agent's log.
 5. **“Expand coverage” means moving items to a stronger status**, not adding another duplicate suggestion. Prefer generic primitives (safe GET probes, bounded mutation through the gate, session-assisted read-only checks) over benchmark-specific answers.
 6. Safety still wins: scope and mutation gates, no `auto_try`, no destructive/DoS/RCE execution, and critical checks remain evidence/dossier-only. `labs/` may describe the oracle; it must not bypass those rules.

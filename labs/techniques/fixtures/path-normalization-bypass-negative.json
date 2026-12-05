@@ -1,0 +1,9 @@
+{
+  "card": "path-normalization-bypass",
+  "endpoint": "/admin-hardened",
+  "expect": "negative",
+  "controls": [
+    {"identity": "default", "object": "/admin-hardened", "expected": "deny", "label": "untouched path is denied"}
+  ],
+  "note": "the variant also answers 403; there is no normalisation bypass"
+}

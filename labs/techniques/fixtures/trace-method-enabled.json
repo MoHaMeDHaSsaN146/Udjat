@@ -1,0 +1,6 @@
+{
+  "card": "trace-method-enabled",
+  "endpoint": "/trace",
+  "expect": "candidate",
+  "note": "TRACE echoes the request, so the canary header value appears in the body"
+}

@@ -9,10 +9,11 @@ endpoint_archetype: search_endpoint
 probe:
   type: http
   method: GET
-  mutate: {}
+  mutate:
+    query.{param}: "'"
 oracle:
   type: error_signature
-  expect: "Neo.ClientError / Cypher / org.neo4j exception text"
+  expect: "Neo.ClientError / Cypher / org.neo4j exception text the baseline does not carry"
   control: "a benign value, and an error already present in the baseline"
 controls:
   - "unbalanced quotes only; no valid MATCH that could read another node"
@@ -22,4 +23,5 @@ false_positive_notes: >
 references:
   - "https://hacktricks.wiki/en/pentesting-web/sql-injection/index.html"
   - "https://cwe.mitre.org/data/definitions/89.html"
-tier: draft
+lab_fixture: labs/techniques/fixtures/cypher-injection.json
+tier: tested

@@ -1,0 +1,6 @@
+{
+  "card": "feature-flag-bypass",
+  "endpoint": "/flag-clean",
+  "expect": "negative",
+  "note": "the route returns the same body with or without the flag"
+}

@@ -22,7 +22,10 @@
 <label>Ignore sizes (ffuf -fs, space/comma separated): <input name="filter_sizes" size="14" placeholder="1234 5678"></label>
 <label>Ignore word-counts (-fw): <input name="filter_words" size="14" placeholder=""></label>
 <label>Approved by: <input name="approved_by" value="operator" size="12"></label><br>
-<h4>Position 1 wordlists (merged + deduped)</h4>
+<label><input type="checkbox" name="wsort"> sort merged list</label>
+<label>keep lines matching: <input name="winclude" size="18" placeholder="regex"></label>
+<label>drop lines matching: <input name="wexclude" size="18" placeholder="regex"></label><br>
+<h4>Position 1 wordlists (merged + deduped; SecLists is read in place)</h4>
 {% for cls, items in inventory.items() %}
 <b>{{ cls }}</b> {% for w in items %}<label><input type="checkbox" name="w1" value="{{ w.name }}"> <code>{{ w.name }}</code> ({{ w.lines }})</label> {% endfor %}<br>
 {% endfor %}

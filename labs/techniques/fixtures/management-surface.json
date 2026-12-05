@@ -1,0 +1,6 @@
+{
+  "card": "management-surface",
+  "endpoint": "/actuator/env",
+  "expect": "candidate",
+  "note": "the body carries the product's own propertySources field"
+}

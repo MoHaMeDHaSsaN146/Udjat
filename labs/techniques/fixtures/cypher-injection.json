@@ -1,0 +1,7 @@
+{
+  "card": "cypher-injection",
+  "endpoint": "/cypher",
+  "parameter": "q",
+  "expect": "candidate",
+  "note": "an unbalanced quote produces a Neo.ClientError the benign baseline does not carry"
+}

@@ -11,11 +11,12 @@ probe:
   type: http
   method: GET
   mutate:
-    query.q: "%s%s%x%p"
+    query.{param}: "%s%s%x%p"
 oracle:
-  type: reflection
+  type: content_match
   expect: "conversion output (a 0x word or (null)) that the inert control never had"
   control: "the same parameter with an inert random marker"
+  pattern: '(?i)(?:0x[0-9a-f]{6,}|\(null\))'
 controls:
   - "two GETs, percent-encoded conversions, no write conversion sent to a sink that executes it"
   - "a literal echo of %s%s%x is reported negative, not blocked"
@@ -26,4 +27,5 @@ false_positive_notes: >
   remnant) is manual.
 references:
   - "https://owasp.org/www-project-web-security-testing-guide/latest/11-Injection/12-Format_String_Injection"
-tier: draft
+lab_fixture: labs/techniques/fixtures/format-string.json
+tier: tested

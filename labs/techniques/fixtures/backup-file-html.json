@@ -1,0 +1,6 @@
+{
+  "card": "backup-file",
+  "endpoint": "/backup.html",
+  "expect": "negative",
+  "note": "an HTML page does not carry a ZIP/gzip/SQL signature"
+}

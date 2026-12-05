@@ -1,0 +1,6 @@
+{
+  "card": "response-header-override",
+  "endpoint": "/download/asset",
+  "expect": "candidate",
+  "note": "the baseline is text/plain; query.as=text/html changes Content-Type"
+}

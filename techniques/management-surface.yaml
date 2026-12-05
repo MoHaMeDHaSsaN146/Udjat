@@ -12,13 +12,16 @@ probe:
   method: GET
   mutate: {}
 oracle:
-  type: content_similarity
+  type: content_match
   expect: "the product's own token is in the body (actuator property sources, pprof profile types, PersonaBar dnnVersion, a Moodle composer manifest)"
   control: "a random path that answers 2xx without the token is a catch-all and is reported as inconclusive, never confirmed"
+  pattern: '(?is)(?:"propertySources"|propertySources\s*=|\bpprof\b|\bdnnVersion\b|composer/(?:install|json))'
 controls:
   - "the probe reads a fixed table of known management paths; it never guesses a product path"
   - "the signature is checked in the body, not the status code, because a catch-all 404 page also answers 200"
   - "one GET per path, at most fourteen per run; no login, no credential is sent"
+lab_fixture: labs/techniques/fixtures/management-surface.json
+tier: tested
 false_positive_notes: >
   A page that merely mentions the product is not its status endpoint: the token
   has to be the product's own field name or package id.  A 2xx without the token
@@ -30,4 +33,3 @@ references:
   - "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/dotnetnuke-dnn.html"
   - "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/moodle.html"
   - "https://cwe.mitre.org/data/definitions/497.html"
-tier: draft

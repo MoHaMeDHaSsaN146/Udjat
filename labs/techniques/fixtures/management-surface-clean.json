@@ -1,0 +1,6 @@
+{
+  "card": "management-surface",
+  "endpoint": "/actuator/clean",
+  "expect": "negative",
+  "note": "a generic HTML page mentions no product status field"
+}

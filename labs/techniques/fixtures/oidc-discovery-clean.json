@@ -1,0 +1,6 @@
+{
+  "card": "oidc-discovery",
+  "endpoint": "/oidc/clean.json",
+  "expect": "negative",
+  "note": "authorization_code only is the control"
+}

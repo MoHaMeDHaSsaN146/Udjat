@@ -1,0 +1,6 @@
+{
+  "card": "dbms-error-identification",
+  "endpoint": "/query-safe?search=hello",
+  "expect": "negative",
+  "note": "the same quote is handled without an engine error family"
+}

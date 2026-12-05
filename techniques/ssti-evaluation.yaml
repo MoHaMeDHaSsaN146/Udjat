@@ -10,14 +10,17 @@ endpoint_archetype: rendered_parameter
 probe:
   type: http
   method: GET
-  mutate: {}
+  mutate:
+    query.{param}: "{{7*7}}"
 oracle:
-  type: reflection
+  type: content_match
   expect: "a multiplication written in template syntax comes back as its product, not as the literal expression"
   control: "a benign baseline does not contain the product, and a literal echo is negative"
+  pattern: '(?<![\w.])49(?![\w.])'
+  not_pattern: '\{\{\s*7\s*\*\s*7\s*\}\}'
 controls:
   - "only arithmetic is sent; no object traversal, filter, command or file read"
-  - "three syntaxes are tried separately, so one engine's literal is not read as another's evaluation"
+  - "one arithmetic expression is sent; a page that echoes it literally is negative"
   - "the product must be absent from the baseline, so a page that already prints the number is not a hit"
 false_positive_notes: >
   A product in the response proves the engine evaluated the expression, not that
@@ -29,4 +32,5 @@ references:
   - "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/Server%20Side%20Template%20Injection/README.md"
   - "https://portswigger.net/knowledgebase/papers/serversidetemplateinjection.pdf"
   - "https://cwe.mitre.org/data/definitions/1336.html"
-tier: draft
+lab_fixture: labs/techniques/fixtures/ssti-evaluation.json
+tier: tested

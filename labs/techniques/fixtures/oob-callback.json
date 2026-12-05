@@ -1,0 +1,7 @@
+{
+  "card": "oob-callback",
+  "endpoint": "/fetch?url=placeholder",
+  "expect": "confirmed",
+  "callback": true,
+  "note": "the lab /fetch route calls the loopback listener; one fresh hit is the signal"
+}

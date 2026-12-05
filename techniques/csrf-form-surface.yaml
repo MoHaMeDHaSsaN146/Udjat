@@ -12,9 +12,11 @@ probe:
   method: GET
   mutate: {}
 oracle:
-  type: reflection
+  type: content_match
   expect: "a POST form with no hidden token-shaped field"
   control: "a POST form that does carry a hidden token field"
+  pattern: '(?is)<form\b[^>]*\bmethod\s*=\s*["'']?post'
+  not_pattern: '(?is)<input\b[^>]*\btype\s*=\s*["'']?hidden'
 controls:
   - "one GET; the probe never submits the form, so nothing changes server-side"
   - "SameSite=Lax/Strict on the session cookie is reported as the mitigation"
@@ -26,4 +28,5 @@ false_positive_notes: >
   operator performs manually.
 references:
   - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/06-Session_Management_Testing/05-Testing_for_Cross_Site_Request_Forgery"
-tier: draft
+lab_fixture: labs/techniques/fixtures/csrf-form-surface.json
+tier: tested

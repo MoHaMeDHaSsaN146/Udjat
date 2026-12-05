@@ -1,0 +1,18 @@
+{
+  "card": "graphql-field-authz",
+  "endpoint": "/graphql",
+  "expect": "candidate",
+  "identities": {
+    "a": {"Cookie": "session=a"},
+    "b": {"Cookie": "session=b"}
+  },
+  "owner": "a",
+  "objects": {
+    "missing_node": "udjat-missing-node"
+  },
+  "controls": [
+    {"identity": "a", "object": "node_id", "expected": "allow", "label": "owner reads its own node"},
+    {"identity": "a", "object": "missing_node", "expected": "deny", "label": "missing node is denied"}
+  ],
+  "note": "the resolver turns viewer.id into node-1; b also reads node-1"
+}

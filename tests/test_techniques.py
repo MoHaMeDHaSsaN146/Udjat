@@ -55,7 +55,7 @@ def _pack() -> dict:
 
 class SeedPackTests(unittest.TestCase):
 
-    def test_seed_packs_load_and_are_honest_drafts(self):
+    def test_seed_packs_load_and_only_promote_with_a_fixture(self):
         result = load_packs(PACKS_DIR)
         self.assertEqual(result.errors, ())
         self.assertGreaterEqual(len(result.packs), 28)
@@ -69,7 +69,15 @@ class SeedPackTests(unittest.TestCase):
                         "csp-nonce-reuse",
                         "path-relative-stylesheet-import"):
             self.assertIn(pack_id, by_id)
-        self.assertTrue(all(pack.tier == "draft" for pack in result.packs))
+        # A promotion is a fixture on disk, never a label: the lab-proven
+        # cards are ``tested`` and the rest stay honest drafts.
+        for pack in result.packs:
+            if pack.tier == "draft":
+                continue
+            self.assertTrue(pack.lab_fixture,
+                            f"{pack.id} is {pack.tier} without a fixture")
+            self.assertFalse(pack.critical,
+                             f"{pack.id} is critical but not a draft")
         jwt = by_id["jwt-jwk-header-injection"]
         self.assertFalse(jwt.critical)
         self.assertFalse(jwt.dossier_only)
@@ -78,7 +86,11 @@ class SeedPackTests(unittest.TestCase):
         idor = by_id["idor-numeric-neighbour"]
         self.assertFalse(idor.critical)
         self.assertFalse(idor.requires_second_confirmation)
-        self.assertFalse(idor.runnable)
+        # Promoted with a matrix fixture: two session identities, one planted
+        # cross-identity read, and a random-id control.
+        self.assertTrue(idor.runnable)
+        self.assertEqual(idor.lab_fixture,
+                         "labs/techniques/fixtures/idor-numeric-neighbour.json")
 
     def test_load_is_deterministic(self):
         first = load_packs(PACKS_DIR)

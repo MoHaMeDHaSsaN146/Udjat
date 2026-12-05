@@ -1,0 +1,6 @@
+{
+  "card": "text-interpolation",
+  "endpoint": "/lookup-safe?name=hello",
+  "expect": "negative",
+  "note": "the literal ${date:yyyy} is returned and no evaluated year appears"
+}

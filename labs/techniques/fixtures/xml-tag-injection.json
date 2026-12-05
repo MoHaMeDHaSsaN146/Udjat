@@ -1,0 +1,7 @@
+{
+  "card": "xml-tag-injection",
+  "endpoint": "/xml",
+  "parameter": "xml",
+  "expect": "candidate",
+  "note": "an unescaped tag reaches the parser and produces a SAXParseException"
+}

@@ -1,0 +1,6 @@
+{
+  "card": "reflection-context",
+  "endpoint": "/reflect-safe?term=hello",
+  "expect": "negative",
+  "note": "the same term value comes back HTML-escaped, so the framed tag is not intact"
+}

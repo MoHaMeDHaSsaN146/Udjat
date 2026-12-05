@@ -1,0 +1,7 @@
+{
+  "card": "stack-trace-disclosure",
+  "endpoint": "/error/safe",
+  "parameter": "id",
+  "expect": "negative",
+  "note": "the safe endpoint answers with a generic error page only"
+}

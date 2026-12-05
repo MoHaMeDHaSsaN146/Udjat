@@ -1,0 +1,6 @@
+{
+  "card": "cors-misconfig",
+  "endpoint": "/api/cors-echo",
+  "expect": "candidate",
+  "note": "the route echoes the canary Origin with Allow-Credentials true; without an Origin it sets neither header"
+}

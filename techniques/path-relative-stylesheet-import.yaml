@@ -11,13 +11,16 @@ probe:
   method: GET
   mutate: {}
 oracle:
-  type: content_similarity
+  type: content_match
   expect: "an @import target that is neither absolute nor a full URL"
   control: "a sheet whose imports all start with / or https:// cannot be moved"
+  pattern: '(?is)@import\s+(?:(?!url\()["'']?|url\(\s*["'']?)(?!https?://|/)[A-Za-z0-9._~-][^"'')\s;]*'
 controls:
   - "one GET of one stylesheet; the body is parsed for import targets only"
   - "the content-type must be CSS, otherwise the route is not a sheet"
   - "the finding names the import, never the page that links it"
+lab_fixture: labs/techniques/fixtures/path-relative-stylesheet-import.json
+tier: tested
 false_positive_notes: >
   A relative import is only reachable when a page links the sheet from a path
   an attacker can extend, and browsers differ on which base they resolve
@@ -27,4 +30,3 @@ false_positive_notes: >
 references:
   - "https://portswigger.net/research/detecting-and-exploiting-path-relative-stylesheet-import-prssi-vulnerabilities"
   - "https://cwe.mitre.org/data/definitions/16.html"
-tier: draft

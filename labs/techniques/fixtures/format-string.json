@@ -1,0 +1,7 @@
+{
+  "card": "format-string",
+  "endpoint": "/format",
+  "parameter": "q",
+  "expect": "candidate",
+  "note": "percent conversions come back as conversion output (0xdeadbeef / (null))"
+}

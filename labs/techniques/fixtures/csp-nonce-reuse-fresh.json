@@ -1,0 +1,6 @@
+{
+  "card": "csp-nonce-reuse",
+  "endpoint": "/csp-fresh",
+  "expect": "negative",
+  "note": "the lab rotates the nonce on every response"
+}

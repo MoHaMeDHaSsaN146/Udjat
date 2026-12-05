@@ -1,0 +1,6 @@
+{
+  "card": "path-relative-stylesheet-import",
+  "endpoint": "/static/app-absolute.css",
+  "expect": "negative",
+  "note": "@import url(\"/theme.css\") is absolute"
+}

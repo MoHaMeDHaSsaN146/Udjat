@@ -1,0 +1,7 @@
+{
+  "card": "esi-markers",
+  "endpoint": "/esi-safe",
+  "parameter": "q",
+  "expect": "negative",
+  "note": "the hardened route escapes the value and the halves never join"
+}

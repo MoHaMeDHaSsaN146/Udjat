@@ -215,7 +215,7 @@ class TrainingGroundTruthTests(ProjectCase):
         phase16 = Path(__file__).resolve().parent / "test_phase16.py"
         text = phase16.read_text(encoding="utf-8")
         self.assertIn("MATCH_CEILING", text)
-        self.assertIn("assertLess(elapsed, 30)", text)
+        self.assertIn("assertLess(elapsed, 45)", text)
 
     def test_external_skips_declared_not_passed(self):
         run = _ensure_run()

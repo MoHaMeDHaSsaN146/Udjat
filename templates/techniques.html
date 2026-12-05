@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %} — Technique cards{% endblock %}
+{% block body %}
+<h1>Technique cards <span class="badge suggested">{{ packs|length }} loaded</span></h1>
+{% if saved %}<div class="card"><p>Saved <code>{{ saved }}</code>. It stays a draft until a lab fixture and a control prove it; nothing here runs by itself.</p></div>{% endif %}
+<p class="muted">A card is expertise as data: preconditions, one probe, an oracle with a negative control, and a safety class. Directory: <code>{{ directory }}</code>. Cards are validated on read; an invalid file is listed below, never silently ignored.</p>
+<p>
+{% set badge = {'executable': 'executed', 'suggestion': 'suggested', 'control_gap': 'approved', 'reference': 'rejected'} %}
+{% for k in kinds %}<span class="badge {{ badge.get(k, 'rejected') }}">{{ k }} {{ summary.get(k, 0) }}</span> {% endfor %}
+<span class="muted">— the classifier is a fixed rule over the validated card, not a model call.</span>
+</p>
+<p><a href="/techniques/new">＋ New card by hand — no write-up, no model, no JavaScript</a></p>
+<table>
+<tr><th>id</th><th>title</th><th>category</th><th>severity</th><th>safety</th><th>tier</th><th>output</th><th>state</th></tr>
+{% for p in packs %}
+{% set v = verdicts.get(p.id) %}
+<tr>
+<td><code>{{ p.id }}</code></td>
+<td>{{ p.title }}</td>
+<td>{{ p.category }}</td>
+<td>{{ p.severity }}</td>
+<td>{{ p.safety_class }}</td>
+<td>{{ p.tier }}</td>
+<td>{% if v %}<span class="badge {{ badge.get(v.output_kind, 'rejected') }}">{{ v.output_kind }}</span><br><span class="muted">{{ v.reason }}</span>{% if v.missing %}<br><span class="muted">missing: {{ v.missing|join('; ') }}</span>{% endif %}{% endif %}</td>
+<td>
+{% if p.runnable %}<span class="badge executed">runnable</span>{% else %}<span class="badge rejected">not runnable</span>{% endif %}
+{% if p.dossier_only %}<span class="badge confirmed">dossier only</span>{% endif %}
+{% if p.requires_second_confirmation %}<span class="badge suggested">second confirmation</span>{% endif %}
+</td>
+</tr>
+{% endfor %}
+</table>
+{% if errors %}
+<h3>Invalid files ({{ errors|length }})</h3>
+<table>
+<tr><th>file</th><th>error</th></tr>
+{% for path, message in errors %}<tr><td><code>{{ path }}</code></td><td>{{ message }}</td></tr>{% endfor %}
+</table>
+{% endif %}
+<p class="muted">A draft can only become <code>tested</code>/<code>trusted</code> with an existing <code>lab_fixture</code>; <code>state_change</code> or <code>severity: critical</code> stays dossier-only regardless of tier. CLI: <code>python -m app.techniques.classify --json</code>.</p>
+{% endblock %}

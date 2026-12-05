@@ -1,0 +1,6 @@
+{
+  "card": "static-alias-traversal",
+  "endpoint": "/private/file.txt",
+  "expect": "negative",
+  "note": "the alias path is refused, so the direct body is not reproduced"
+}

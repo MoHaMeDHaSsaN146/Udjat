@@ -61,8 +61,9 @@ signal), the real matcher on the collected findings (expected proposal
 present, forbidden proposals absent, reasons present), the playbook
 `exclude` field with a control twin, DBMS pin isolation across two
 services on one host, the conflict fallback (mode `conflict`, no pin),
-the XST negative control, and the 10k-library matcher ceiling (same 30 s
-gate as `tests/test_phase16.py`).
+the XST negative control, and the 10k-library matcher ceiling (same 45 s
+gate as `tests/test_phase16.py`; 30 s failed at 31.02 s under full-suite
+load while the isolated run measured 7.94 s).
 
 Tier stats in the tests are generated from real events: `suggested` from
 `match_and_record` over lab findings, `rejected` via `record_rejected`,

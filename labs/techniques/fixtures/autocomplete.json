@@ -1,0 +1,9 @@
+{
+  "card": "autocomplete",
+  "endpoint": "/login/password",
+  "expect": "candidate",
+  "controls": [
+    {"identity": "default", "object": "/login/password", "expected": "observe", "label": "password form page"}
+  ],
+  "note": "a password input with no autocomplete=off/new-password"
+}

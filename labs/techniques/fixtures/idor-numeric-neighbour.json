@@ -1,0 +1,23 @@
+{
+  "card": "idor-numeric-neighbour",
+  "endpoint": "/matrix/object/{object}",
+  "expect": "candidate",
+  "identities": {
+    "a": {"Cookie": "session=a"},
+    "b": {"Cookie": "session=b"}
+  },
+  "objects": {
+    "id": "1001",
+    "id-1": "1000",
+    "id+1": "1002",
+    "missing": "999999"
+  },
+  "owner": "a",
+  "controls": [
+    {"identity": "a", "object": "id", "expected": "allow",
+     "label": "owner reads object 1001"},
+    {"identity": "a", "object": "missing", "expected": "deny",
+     "label": "random id is denied"}
+  ],
+  "note": "a owns 1001/1002=b; b also reads 1001 (planted BOLA), so the shape matches while the control proves the owner read is real"
+}

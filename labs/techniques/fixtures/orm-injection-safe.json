@@ -1,0 +1,7 @@
+{
+  "card": "orm-injection",
+  "endpoint": "/orm-safe",
+  "parameter": "q",
+  "expect": "negative",
+  "note": "the hardened route answers the quote with the normal search page and no ORM error"
+}

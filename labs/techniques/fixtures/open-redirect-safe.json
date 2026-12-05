@@ -1,0 +1,15 @@
+{
+  "card": "open-redirect",
+  "endpoint": "/go-safe?next=",
+  "parameter": "next",
+  "controls": [
+    {
+      "identity": "default",
+      "object": "/go-safe?next=",
+      "expected": "observe",
+      "label": "plain redirect baseline"
+    }
+  ],
+  "expect": "negative",
+  "note": "the hardened route ignores the parameter and always redirects to /home"
+}

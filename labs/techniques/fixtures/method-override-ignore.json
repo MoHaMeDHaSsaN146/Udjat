@@ -1,0 +1,6 @@
+{
+  "card": "method-override",
+  "endpoint": "/method-ignore",
+  "expect": "negative",
+  "note": "the status stays 200 with the override header"
+}

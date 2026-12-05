@@ -1,0 +1,7 @@
+{
+  "card": "script-execution",
+  "endpoint": "/js/escaped",
+  "parameter": "q",
+  "expect": "negative",
+  "note": "the marker lands in a text node, which is not an executable context"
+}

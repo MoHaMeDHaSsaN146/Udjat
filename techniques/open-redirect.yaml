@@ -10,9 +10,12 @@ endpoint_archetype: redirect_endpoint
 probe:
   type: http
   method: GET
-  mutate: {}
+  mutate:
+    query.{param}: "https://udjat-canary.invalid/"
 oracle:
-  type: reflection
+  type: header_delta
+  header: Location
+  header_expected: changed
   expect: "Location carries a reserved .invalid canary only when it is sent in the parameter"
   control: "the same route without the parameter points elsewhere"
 controls:
@@ -27,4 +30,5 @@ false_positive_notes: >
 references:
   - "https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html"
   - "https://cwe.mitre.org/data/definitions/601.html"
-tier: draft
+lab_fixture: labs/techniques/fixtures/open-redirect.json
+tier: tested
