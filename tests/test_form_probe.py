@@ -72,5 +72,24 @@ class FormProbeTest(unittest.TestCase):
         self.assertNotIn("reflected_input_raw", kinds)
 
 
+    def test_out_of_scope_request_is_counted_not_answered(self):
+        # P9: _get used to call urllib.request.urlopen directly, so a form
+        # action pointing at another host was fetched with no scope, budget or
+        # audit check. A refusal is counted now and must never be mistaken for
+        # an empty answer.
+        stats: dict = {}
+        with mock.patch.object(m, "_get",
+                               side_effect=PermissionError("out of scope")):
+            self.assertIsNone(m._get_any("https://elsewhere.test/x", stats=stats))
+        self.assertEqual(stats.get("scope_refused"), 1)
+
+    def test_get_uses_the_scoped_transport(self):
+        import inspect
+
+        source = inspect.getsource(m._get)
+        self.assertIn("app.scope", source)
+        self.assertNotIn("urllib.request.urlopen(", source)
+
+
 if __name__ == "__main__":
     unittest.main()

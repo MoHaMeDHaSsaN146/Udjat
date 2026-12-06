@@ -8,11 +8,12 @@ tool_hint: "jwt_tool -X a <token>"
 confidence: medium
 severity: high
 auto_try: false
+requires_second_confirmation: true
 source: "manual"
 notes: "Confirm the server truly skips signature verification rather than just tolerating a malformed header — false positives are common"
 steps:
   - "Supply a signed original JWT (three segments) for your own test account, plus the protected endpoint it reaches. The check refuses an already-unsigned token."
-  - "Approve this match (layer 0). No checkbox is required; the check is bounded and sends a small fixed sequence of GETs."
+  - "Approve this match AND tick the second confirmation: the playbook is AUTHN, so the classification rule requires both gates. The check itself stays bounded and sends a small fixed sequence of GETs."
   - "Establish the controls first: anonymous must be denied, the original token must return a distinct 2xx body, and an invalid-signature twin must be distinctly denied."
   - "Only then does the check send the two unsigned twins (three-segment alg=none and two-segment alg=none). Read both statuses and bodies."
   - "Call it confirmed only when an unsigned twin reproduces the exact original 2xx status and body while both controls were denied. Verify the account identity before reporting."

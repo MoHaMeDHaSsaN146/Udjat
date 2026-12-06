@@ -34,9 +34,20 @@ CAT = "INPVAL" if "INPVAL" in WSTG_CATEGORIES else "CONFIG"
 
 
 def _get(url, auth=None):
+    """One GET through the scoped, budgeted transport (P9).
+
+    This used to call ``urllib.request.urlopen`` directly, which bypassed
+    scope enforcement, the shared request budget and the audit log: a form
+    action pointing at an external host was fetched with no check at all.
+    ``scope.urlopen`` re-checks every hop and refuses an out-of-scope URL
+    with PermissionError, which callers count as a skip — never as an answer.
+    """
+    from app.scope import urlopen as scoped_urlopen
+
     headers = {"User-Agent": "Mozilla/5.0 (Udjat form_probe)"}
     headers.update(auth or {})
-    return urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=TIMEOUT)
+    return scoped_urlopen(urllib.request.Request(url, headers=headers),
+                          timeout=TIMEOUT)
 
 
 def _auth_for(project, host, scheme):
@@ -56,7 +67,7 @@ def _auth_for(project, host, scheme):
     return None
 
 
-def _get_any(url, project=None, auth=None):
+def _get_any(url, project=None, auth=None, stats=None):
     parts = urllib.parse.urlsplit(url)
     for scheme in (parts.scheme, "https" if parts.scheme == "http" else "http"):
         candidate = urllib.parse.urlunsplit((scheme, parts.netloc, parts.path or "/",
@@ -66,6 +77,12 @@ def _get_any(url, project=None, auth=None):
         try:
             with _get(candidate, candidate_auth) as resp:
                 return resp.read(300_000).decode("utf-8", "replace")
+        except PermissionError:
+            # Out of scope: counted once, never retried on the other scheme
+            # and never mistaken for an empty answer.
+            if stats is not None:
+                stats["scope_refused"] = stats.get("scope_refused", 0) + 1
+            return None
         except (OSError, ValueError, urllib.error.URLError):
             continue
     return None
@@ -104,25 +121,26 @@ def _forms(html, base):
     return out
 
 
-def _probe(url, param, project):
+def _probe(url, param, project, stats=None):
     parts = urllib.parse.urlsplit(url)
     query = urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
     payload = f"<b>{MARKER}</b>"
     query = [(k, payload if k == param else v) for k, v in query] or [(param, payload)]
     target = urllib.parse.urlunsplit((parts.scheme, parts.netloc, parts.path,
                                       urllib.parse.urlencode(query), ""))
-    text = _get_any(target, project) or ""
+    text = _get_any(target, project, stats=stats) or ""
     return MARKER in text, payload in text, text
 
 
 def run(project: Project, workdir: Path) -> list[Finding]:
     hosts = (db.list_hostnames(project.db_path) or [project.root_target])[:2]
     findings = []
+    stats: dict[str, int] = {}
     for host in hosts:
         root = origins.target_url(project, host) or f"https://{host}/"
         if not root.endswith("/"):
             root += "/"
-        html = _get_any(root, project)
+        html = _get_any(root, project, stats=stats)
         if html is None:
             continue
         pages = [root]
@@ -132,7 +150,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                 pages.append(absolute)
         seen = set()
         for page in pages[:MAX_PAGES]:
-            page_html = html if page == root else _get_any(page, project)
+            page_html = html if page == root else _get_any(page, project, stats=stats)
             if not page_html:
                 continue
             for form in _forms(page_html, page)[:MAX_FORMS]:
@@ -155,7 +173,8 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                     # settings.json (post_allow).
                     continue
                 for param in form["params"]:
-                    reflected, tag, body = _probe(form["action"], param["name"], project)
+                    reflected, tag, body = _probe(form["action"], param["name"],
+                                                  project, stats)
                     sig = ERROR_SIG.search(body)
                     if sig:
                         findings.append(Finding(
@@ -172,5 +191,12 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                         endpoint_method="GET",
                         raw_json=json.dumps({"page": page, "param": param["name"],
                                              "marker": MARKER, "tag_survived": tag})))
+    refused = stats.get("scope_refused", 0)
+    if refused:
+        from app.runtime import mark_outcome
+
+        mark_outcome("note", f"form_probe: {refused} request(s) skipped as "
+                             f"out-of-scope (external form actions)")
+        log.warning("form_probe: %d request(s) refused by scope", refused)
     log.info("form_probe: %d findings", len(findings))
     return findings

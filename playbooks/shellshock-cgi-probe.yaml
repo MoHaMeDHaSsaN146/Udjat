@@ -10,11 +10,12 @@ applies_to:
 confidence: medium
 severity: critical
 auto_try: false
+requires_second_confirmation: true
 source: "manual"
 notes: "Very old CVE — only worth testing on clearly legacy-looking hosts. Use a harmless marker string, never a real command."
 steps:
   - "Use a finding whose endpoint path contains /cgi-bin/. The check refuses any other path because the test would not reach a CGI handler."
-  - "Approve this match (layer 0). The check is zero-input: two GETs, one baseline and one with a crafted User-Agent."
+  - "Approve this match AND tick the second confirmation. The check is classified critical because the CVE-2014-6271 family reaches command execution, so it needs both gates even though it is zero-input: two GETs, one baseline and one with a crafted User-Agent."
   - "Read the baseline first. If the marker already appears there, the page echoes input and no verdict is possible."
   - "The crafted header contains only a harmless echo of a random marker, never a command, file read or reverse shell."
   - "A marker that appears only in the crafted response is inconclusive by design: it is consistent with CVE-2014-6271 but not proof. Do not escalate; verify on an isolated copy."

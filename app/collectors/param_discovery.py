@@ -1,8 +1,11 @@
 """param_discovery: find hidden/unlinked params on discovered endpoints.
 
-`arjun` first (per endpoint). Where arjun is missing/unsupported, a built-in
-miner tries common parameter names and keeps those whose name or canary value
-reflects — same outputs either way:
+Engine order per endpoint, and why: `arjun` is asked first but exposes no
+proxy flag, so the metered budget gateway refuses it — it is skipped with one
+warning instead of one doomed request per endpoint (see `_arjun`). `x8` is
+metered and takes over for the first X8_MAX_RUNS_PER_HOST routes per host
+(it is expensive: learning requests + one per wordlist entry). The built-in
+reflection miner reads everything else. All three produce the same outputs:
 - endpoints rows (source param_discovery) so the Fuzzer has real targets, and
 - findings (kind discovered_param, INFO) naming the parameter.
 Pure GET recon, rate-polite, hard-capped. Never invents params: only

@@ -2593,6 +2593,15 @@ def create_app() -> FastAPI:
                 with _SCAN_LOCK:
                     _SYNC_STATE.update({"running": False, "done": True,
                                         "error": str(exc)})
+            except Exception as exc:  # noqa: BLE001 — never wedge `running`
+                # sqlite3.Error and friends escaped the bounded tuple above and
+                # left running=True forever, so every later sync was refused
+                # with 400 until the server restarted (P5). Logged, recorded,
+                # and the flag is always cleared.
+                log.exception("watchlist sync failed with an unclassified error")
+                with _SCAN_LOCK:
+                    _SYNC_STATE.update({"running": False, "done": True,
+                                        "error": f"{type(exc).__name__}: {exc}"})
 
         threading.Thread(target=_bg, daemon=True).start()
         return RedirectResponse("/watchlist", status_code=302)

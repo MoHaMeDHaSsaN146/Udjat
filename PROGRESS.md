@@ -1,5 +1,98 @@
 # PROGRESS.md — Udjat build log
 
+## 2026-12-06 — جولة الدقة P1–P12 (مراجعة Qoder + تدقيق المشغّل)
+
+**الطلب:** «صلح كل البنود». التحرير على Windows فقط، وكل التنفيذ/التحقق على
+Kali (192.168.211.128 عبر المفتاح `~/.ssh/udjat_kali`، المشاركة
+`/mnt/hgfs/Udjat`). الشجرة بدأت نظيفة عند `bc0bd08`.
+
+**السلامة أولًا:**
+- `app/collectors/form_probe.py` (**P9** — كان الحاجز الحقيقي أمام موقع حقيقي):
+  `_get` كان يستدعي `urllib.request.urlopen` مباشرة، أي بلا scope ولا budget
+  ولا audit، وأي `action` على مضيف خارجي كان يُجلب بلا فحص. الآن عبر
+  `scope.urlopen`، و`PermissionError` يُحتسب `scope_refused` ويُبلَّغ
+  (log + `mark_outcome`) ولا يُعامل أبدًا كأنه إجابة فارغة.
+- `app/collectors/takeover_check.py` (**P11**): `service_gone` كان يبتلع
+  `PermissionError` داخل `(OSError, ValueError, TimeoutError)`، فيموت نصف
+  التحقق عبر HTTP بصمت ويعيد `False` كأن النطاق «مطالب به». فرع مستقل الآن
+  يعدّ `http_skipped_scope` ويظهر في `takeover.txt` + `mark_outcome`.
+- `app/web.py` (**P5**): `except Exception` أخير في `_bg()` يمسح
+  `_SYNC_STATE["running"]` دائمًا؛ كان `sqlite3.Error` يترك المزامنة «قيد
+  التشغيل» إلى الأبد فترفض كل محاولة لاحقة بـ400 حتى إعادة التشغيل.
+
+**صحة الأحكام:**
+- `app/checks.py` (**RC-1/RC-2**): `sqlite3.Error` أُضيفت إلى
+  `promote_confirmed` و`_audit`؛ `db.set_match_approved` صار يفشل صراحةً
+  `error` **قبل** أي إرسال (Hard Rule 5: لا تنفيذ نشط بلا سجل موافقة)؛
+  وكتلة `set_match_tech_snapshot`/`record_executed` داخل `try` — عقد
+  «never raises» في `run_check` صار صادقًا، والحكم لا يضيع بسبب db مقفل.
+- `app/checks.py` (**IIS-1**): `check_iis_shortname` كان يقارن الأجسام خام،
+  فصفحة 404 التي تكرر المسار تجعل كل probe «مختلفًا» بالتعريف والفحص
+  `inconclusive` دائمًا. يُحذف مسار كل طلب من الجسمين قبل المقارنة.
+- `app/capabilities/coupon_sqli.py` (**P4**): الـprobe صار محميًا مثل
+  الـbaseline — `error` أو `status 0` (ميزانية مستنفدة) يعيد `blocked` بدل
+  السقوط إلى `negative`، فلا يُقرأ مسار غير مُختبَر على أنه نظيف.
+
+**البوابة المزدوجة (P1):**
+- `playbooks/jwt-alg-none-bypass.yaml` و`playbooks/shellshock-cgi-probe.yaml`:
+  `requires_second_confirmation: true`، مع تصحيح نص الخطوة التي كانت تقول
+  «لا checkbox مطلوب».
+- `INPUT_SPECS`: حقل `confirm` إجباري لـjwt، ومدخل جديد لـshellshock بلا حقل
+  `url` مخادع (الفحص zero-input ويستخدم مسار الـfinding نفسه).
+- `tests/test_phase14.py`: قائمة `LOUD` صارت ثمانية والدوال `*_all_loud`،
+  فالاختبار يثبت البوابتين ورفض الشات للاثنين الجديدين أيضًا.
+- `AGENTS.md`: تعليق الـschema كان يقول «ONLY for credential-related» بينما
+  قسم التصنيف يجعل AUTHN/RCE حرجة — وُحّدت الصياغة، وإلا كان الإصلاح شكليًا.
+  صُححت أيضًا أمثلة الـseed التي كانت تعرض `requires_second_confirmation:
+  false` على playbooks حرجة/صاخبة.
+
+**الدقة والتغطية:**
+- **P10 — مؤجل بقرار المشغّل (2026-12-06):** لم يُعتمد تحويل
+  `cloud_storage_recon` إلى `provider_urlopen`؛ أُعيد الملف إلى HEAD
+  (`scope.urlopen` + `skipped_scope`) حتى لا يُشحن bypass غير مصرح.
+- `nikto_scan.py` (**P12**): خرج غير مفهوم ≠ مضيف نظيف — عدّاد
+  `unparsed_output_hosts` في الـartifact + `mark_outcome("partial")`.
+- `tech_fingerprint.py` (**P12**): مستوى `httpx -td` يتخطى المضيفين الذين
+  سجّل لهم `live_hosts` tech من httpx بالفعل (كان طلبًا مقيسًا ثانيًا
+  وأسماء مكررة). أُضيف `live_hosts` إلى `COLLECTOR_DEPS` لضمان أن الحفظ
+  يسبق الفحص؛ الفشل مفتوح للسلوك القديم عند أي شك. القياس على هدف حقيقي
+  مؤجل إلى جولة لاحقة.
+- `param_discovery.py` (**P12**): الـdocstring كان يعد «arjun أولًا» بينما
+  البوابة ترفضه دائمًا (لا proxy flag)؛ كُتب الترتيب الحقيقي: arjun مرفوض
+  بقياس، x8 لأول 3 مسارات/مضيف، والـminer الداخلي للباقي.
+- `AGENTS.md` (**P3**): توضيح أن `automated_finding` للكشف المؤكد فقط،
+  فالـcandidate يُسجَّل `bounded_probe` — صفر صفوف في المصفوفة هو المفردات
+  تعمل، لا غياب كشف.
+- `tests/test_budget_http_transport.py` (**P6**): تثبيت pin المزود على
+  الـhandler الاثنين؛ النقل نفسه كان بلا اختبار مباشر.
+
+**اختبارات انحدار جديدة:** `tests/test_iis_shortname_echo.py` (صدى المسار →
+`not_found`، وdifferential حقيقي يبقى `inconclusive`)، اختباران في
+`test_form_probe.py` (رفض scope يُعد ولا يُجاب؛ `_get` يستخدم النقل المقيّد)،
+واختبار في `test_capability_coupon_sqli.py` (probe غير مُرسل = `blocked`)،
+و`tests/test_tech_fingerprint_dedup.py` (P12d: الاعتماد/الترتيب + تخطي
+`-td` عند وجود tech مخزّن من httpx؛ القياس على هدف حقيقي مؤجل).
+
+**التحقق النهائي (على Kali):** focused = 17 اختبارًا في 22.0s **OK**
+(تشمل `TestDoubleGateLoudChecks` بالقائمة الجديدة)، وجولة P12d =
+14 اختبارًا OK. `update_docs.py` = «Documentation updated»، و`--check` =
+«Documentation is current» exit=0.
+**Full suite النهائية = 4876 اختبارًا في 1813.731s، skipped=3، OK، exit=0**
+(`/tmp/udjat-full-20261206-final.log`). لا FAIL ولا ERROR.
+
+**بنود مفتوحة/صادقة:**
+- لم يُمسح باقي `app/capabilities/*` بحثًا عن probe بلا فحص `error/status 0`؛
+  `coupon_sqli` كانت الحالة المثبتة فقط.
+- `tests/test_passive_http_checks.py:63` فيه SyntaxWarning قديم (`"\/"` داخل
+  bytes literal) — ليس من هذه الجولة ولم يُحرَّر لأن الشجرة كانت مجمّدة
+  أثناء تشغيل المجموعة؛ إصلاحه حرف واحد (`"\\/"`).
+- التسمية `active_web_safe`/`crawl_modes` لم تُغيّر (كسر توافق بلا مكسب)؛
+  التسجيل هنا توثيقي فقط.
+- **P10 مؤجل:** الكود أُعيد إلى fail-closed، ولا يُشحن provider bypass قبل
+  قرار المشغّل.
+- **P12d:** الاعتماد/الترتيب أُغلقا باختبار؛ قياس ازدواج `httpx -td` على هدف
+  حقيقي مؤجل.
+
 ## 2026-12-06 — scope deny safety، headers، وتوثيق المشروع
 
 **الطلب:** عدم حذف قواعد `!deny` عند Auto scope، وإغلاق clickjacking إن كان

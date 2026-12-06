@@ -167,7 +167,6 @@ COLLECTOR_DEPS: dict[str, set[str]] = {
     "dns_enum": {"subdomain_enum"},
     "crawler": {"subdomain_enum"},
     "crawl_modes": {"crawler"},
-    "tech_fingerprint": {"subdomain_enum"},
     "wpscan": {"tech_fingerprint"},
     "cms_scan": {"tech_fingerprint"},
     "graphql_scan": {"graphql_detect"},
@@ -191,6 +190,10 @@ COLLECTOR_DEPS: dict[str, set[str]] = {
     # Tier 2 — need live_hosts' alive/dead status (db.host_finding_summary)
     # or crawler's endpoints (db.list_endpoints)
     "cdn_detect": {"live_hosts"},
+    # tech_fingerprint reads live_hosts' persisted httpx tech rows before
+    # deciding whether its own -td tier is needed; the dependency is what makes
+    # that read reliable (P12d).
+    "tech_fingerprint": {"subdomain_enum", "live_hosts"},
     "js_analysis": {"crawler"},
     "authz_matrix": {"crawler", "js_analysis"},
     "unauth_access": {"crawler", "js_analysis"},

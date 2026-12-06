@@ -95,6 +95,7 @@ def _alive_hosts(project: Project) -> list[str]:
 def run(project: Project, workdir: Path) -> list[Finding]:
     findings: list[Finding] = []
     attempted = 0
+    unparsed = 0
     for host in _alive_hosts(project):
         try:
             scope.check_or_raise(host, project.project_dir)
@@ -112,7 +113,14 @@ def run(project: Project, workdir: Path) -> list[Finding]:
             log.warning("nikto_scan: %s skipped (rc=%d): %s", host,
                         res.returncode, (res.stderr or "")[:200])
             continue
-        for row in parse_nikto_text(res.stdout):
+        rows = parse_nikto_text(res.stdout)
+        if not rows and (res.stdout or "").strip():
+            # nikto produced output but nothing matched the item grammar: a
+            # format change would otherwise read as "clean host" (P12).
+            unparsed += 1
+            log.warning("nikto_scan: %s produced %d bytes of unparsed output",
+                        host, len(res.stdout))
+        for row in rows:
             if row["kind"] == "tech":
                 findings.append(Finding(
                     hostname=host, category="INFO", kind="tech",
@@ -127,7 +135,14 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                 raw_json=json.dumps({**row["raw"], "host": host})))
     (workdir / "nikto_scan.txt").write_text(
         f"hosts={len(_alive_hosts(project))} attempted={attempted} "
-        f"findings={len(findings)}\n", encoding="utf-8")
-    log.info("nikto_scan: %d hosts attempted, %d rows",
-             attempted, len(findings))
+        f"findings={len(findings)} unparsed_output_hosts={unparsed}\n",
+        encoding="utf-8")
+    if unparsed:
+        from app.runtime import mark_outcome
+
+        mark_outcome("partial", f"nikto_scan: {unparsed} host(s) returned output "
+                                f"the parser did not understand — coverage "
+                                f"incomplete, not clean")
+    log.info("nikto_scan: %d hosts attempted, %d rows (%d unparsed)",
+             attempted, len(findings), unparsed)
     return findings

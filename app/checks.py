@@ -4212,7 +4212,13 @@ def check_iis_shortname(finding: dict, inputs: dict,
         results.append((path, code, body))
     codes = "; ".join([f"baseline={base_code}"]
                       + [f"{p} -> {c}" for p, c, _ in results])
-    differ = any(c != base_code or b != base_body for _, c, b in results)
+    # A custom 404 that echoes the requested path makes every probe body
+    # differ from the baseline by construction, so the differential was
+    # permanently `inconclusive` on such servers (IIS-1). Strip each request's
+    # own path from both bodies first; what remains is a real difference.
+    norm_base = base_body.replace(baseline_path, "")
+    differ = any(c != base_code or body.replace(path, "") != norm_base
+                 for path, c, body in results)
     result = (CheckResult(
         "inconclusive",
         "8.3 shortname resolution possible: a tilde path answered differently "
@@ -7795,6 +7801,20 @@ INPUT_SPECS: dict[str, list[InputField]] = {
         InputField("location", "Token transport: header | query", "text", False, "header",
                    "Use query for the PracticeD/legacy ?token= shape; both are GET-only."),
         InputField("param", "Query parameter when location=query", "text", False, "token", ""),
+        InputField("confirm", "Second confirmation: this token is from MY OWN test "
+                   "session on an authorized target", "checkbox", True, "",
+                   "AUTHN playbooks are classified critical, so they need the "
+                   "second gate on top of Approve."),
+    ],
+    "shellshock-cgi-probe": [
+        InputField("confirm", "Second confirmation: this host is in my authorized "
+                   "scope and I accept a CVE-2014-6271 family probe", "checkbox",
+                   True, "",
+                   "Zero-input check: it uses the finding's own /cgi-bin/ path "
+                   "and sends two GETs. The header carries a harmless echo "
+                   "marker only — never a command, file read or reverse shell "
+                   "— and the verdict can be inconclusive or not_found, never "
+                   "confirmed."),
     ],
     "jwt-weak-secret-probe": [
         InputField("url", "Protected GET endpoint URL", "url", True, "",
@@ -8566,7 +8586,9 @@ def promote_confirmed(project: Project, match_id: int, playbook_id: str,
             project.db_path, int(subject["scan_id"]), int(subject["host_id"]),
             subject["endpoint_id"], category, PROMOTED_KIND,
             str(subject["value"]), json.dumps(payload), subject["service_id"])
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, sqlite3.Error) as exc:
+        # RC-1: the docstring promises "never raises upward"; a locked or
+        # corrupt project.db made that promise false.
         log.error("promotion failed for match %s (%s): %s", match_id, playbook_id, exc)
         return None
 
@@ -8630,7 +8652,22 @@ def run_check(
                    executed=False)
             return result
 
-    db.set_match_approved(project.db_path, match_id, approved_by)
+    try:
+        db.set_match_approved(project.db_path, match_id, approved_by)
+    except (OSError, ValueError, sqlite3.Error) as exc:
+        # Hard Rule 5: never execute an active test whose approval cannot be
+        # recorded. Refusing loudly is correct; raising out of run_check
+        # (contract: never raises) is not.
+        log.error("approval row failed for match %d (%s): %s",
+                  match_id, playbook_id, exc)
+        result = CheckResult(
+            "error",
+            f"approval could not be recorded ({exc}) — the check did not run; "
+            f"inspect the project database, then approve again",
+            "", target, _now())
+        _audit(project, match_id, playbook_id, approved_by, result, secrets,
+               executed=False)
+        return result
     execution_context = {}
     try:
         from app.runtime import run_context
@@ -8671,9 +8708,16 @@ def run_check(
              if service_id is not None else ([] if observed else _pe.host_tech_names(project.db_path,target)))
     snapshot = (services.snapshot(project.db_path,service_id) if service_id is not None
                 else _pe.tech_snapshot_for(project.db_path,target))
-    db.set_match_tech_snapshot(project.db_path,match_id,snapshot,service_id)
-    _pe.record_executed(project.db_path,playbook_id,str(finding.get("kind","")),_tech,
-                        result.verdict,_redact(result.evidence,secrets),service_id=service_id)
+    try:
+        db.set_match_tech_snapshot(project.db_path,match_id,snapshot,service_id)
+        _pe.record_executed(project.db_path,playbook_id,str(finding.get("kind","")),_tech,
+                            result.verdict,_redact(result.evidence,secrets),service_id=service_id)
+    except (OSError, ValueError, sqlite3.Error) as exc:
+        # RC-2: bookkeeping must not eat the operator's verdict. The check
+        # already ran and produced evidence, so a locked/corrupt project.db is
+        # logged rather than raised through run_check's "never raises" path.
+        log.error("skill bookkeeping failed for match %d (%s): %s",
+                  match_id, playbook_id, exc)
     _audit(project, match_id, playbook_id, approved_by, result, secrets)
     promote_confirmed(project, match_id, playbook_id, finding.get("id"),
                       result, approved_by, secrets)
@@ -8698,7 +8742,7 @@ def _audit(project: Project, match_id: int, playbook_id: str,
             db.append_match_note(
                 project.db_path, match_id,
                 f"\n[BLOCKED {redacted.checked_at}] {redacted.summary}")
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, sqlite3.Error) as exc:
         log.error("could not write audit row for match %d: %s", match_id, exc)
 
 

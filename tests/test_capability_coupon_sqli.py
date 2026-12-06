@@ -79,6 +79,29 @@ class CouponSqliTests(unittest.TestCase):
         self.assertEqual([r.verdict for r in results], ["blocked"])
         self.assertEqual(fixture.calls, [])
 
+    def test_unsent_probe_is_blocked_not_negative(self):
+        """P4: only the baseline was guarded, so a probe that never left the
+        box fell through to `negative` — an untested route read as clean.
+
+        max_requests=1 lets the benign baseline through and leaves the quoted
+        probe with the synthetic budget-exhausted response (status 0 + error).
+        """
+        fixture = Fixture({("POST", "/api/coupon"):
+                           Response(400, {"error": "coupon not found"})})
+        ctx = Context(
+            BASE,
+            profile={"routes": {"coupon": "/api/coupon"},
+                     "fields": {"coupon_field": "coupon_code"},
+                     "settings": {"benign_value": "UDJAT-NO-SUCH",
+                                  "quote_value": "UDJAT-NO-SUCH'"}},
+            headers={"Authorization": "Bearer owner"},
+            opener=fixture, max_requests=1,
+        )
+        results = coupon_sqli.run(ctx)
+        self.assertEqual([r.verdict for r in results], ["blocked"])
+        self.assertEqual(results[0].title, "Coupon probe could not be sent")
+        self.assertIn("budget exhausted", results[0].evidence)
+
 
 if __name__ == "__main__":
     unittest.main()

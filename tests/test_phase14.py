@@ -2140,14 +2140,20 @@ class TestDoubleGateLoudChecks(ProjectCase):
     required confirm checkbox in INPUT_SPECS. Either one alone still blocks
     chat auto-execution, but losing one silently would halve the defense;
     this test fails loudly on the first missing gate so no future edit can
-    drop either without noticing. It also proves the chat layer refuses all
-    six end-to-end (operator_input_required, never execution)."""
+    drop either without noticing. It also proves the chat layer refuses every
+    one of them end-to-end (operator_input_required, never execution).
+
+    Beyond the six loud §14.2 tools, the list carries the two playbooks the
+    classification rule (AGENTS.md) also makes critical: an AUTHN-category
+    token forgery and an RCE-family CGI probe. Both used to run on a single
+    Approve click."""
 
     LOUD = ("sqlmap-injection-probe", "dalfox-xss-probe", "ssti-probe",
             "command-injection-probe", "http-smuggling-probe",
-            "password-spray-check")
+            "password-spray-check", "jwt-alg-none-bypass",
+            "shellshock-cgi-probe")
 
-    def test_both_gates_on_all_six(self):
+    def test_both_gates_on_all_loud(self):
         from app import checks
         from app.playbook_engine import load_playbooks
         lib = {pb.id: pb for pb in load_playbooks()}
@@ -2169,7 +2175,7 @@ class TestDoubleGateLoudChecks(ProjectCase):
                                 f"with the YAML file")
         self.assertEqual(failures, [])
 
-    def test_chat_refuses_all_six(self):
+    def test_chat_refuses_all_loud(self):
         from app import ai_control
         refused = []
         with runtime.run_context(self.project):

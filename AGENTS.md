@@ -26,7 +26,7 @@ Prior findings and suggestions are detection knowledge, not one-off results. Eve
    - add/update a generic playbook under `playbooks/` (with `auto_try: false`), and/or
    - add a bounded T2 probe under `app/detection_probes.py`, `app/active_web.py`, or the matching collector, with a regression test.
    Do not hardcode a benchmark target, credentials, or a destructive chain into the core scanner. Lab-specific recipes belong under `labs/`.
-3. **Update the coverage matrix** in `labs/techniques/coverage.json` (or the current lab pack) using explicit statuses: `automated_finding`, `bounded_probe`, `session_assisted`, `suggestion_only`, `manual`, `blocked`. A suggestion alone is never `automated_finding`.
+3. **Update the coverage matrix** in `labs/techniques/coverage.json` (or the current lab pack) using explicit statuses: `automated_finding`, `bounded_probe`, `session_assisted`, `suggestion_only`, `manual`, `blocked`. A suggestion alone is never `automated_finding`. `automated_finding` is reserved for a *confirmed* automated detection: a technique **candidate** (something the runner produced that a human still has to judge) is recorded as `bounded_probe`. That is why the matrix can legitimately show zero `automated_finding` rows while the scanner keeps producing candidates — it is the vocabulary working, not missing detection (see also the note at the top of `scripts/update_coverage.py`).
 4. **Record what changed** in `PROGRESS.md`, the generated docs, and your own `agent work/<agent>/work-log.txt`: files, tests run, live evidence, limitations, and the next expansion. Never rewrite another agent's log.
 5. **“Expand coverage” means moving items to a stronger status**, not adding another duplicate suggestion. Prefer generic primitives (safe GET probes, bounded mutation through the gate, session-assisted read-only checks) over benchmark-specific answers.
 6. Safety still wins: scope and mutation gates, no `auto_try`, no destructive/DoS/RCE execution, and critical checks remain evidence/dossier-only. `labs/` may describe the oracle; it must not bypass those rules.
@@ -589,7 +589,7 @@ tool_hint: string            # a concrete command or tool invocation
 confidence: low|medium|high
 severity: info|low|medium|high|critical
 auto_try: false               # MUST default to false — see Hard Rules
-requires_second_confirmation: false   # true ONLY for credential-related playbooks (Hard Rule 3) — the Suggestions queue must show a separate, explicit "are you sure" step beyond the normal Approve button when this is true
+requires_second_confirmation: false   # true for credential-related playbooks (Hard Rule 3) AND for every playbook the "Check classification and independent review" rule below makes critical (AUTHN category, RCE/command-execution-plausible, or state-changing) — the Suggestions queue must show a separate, explicit "are you sure" step beyond the normal Approve button when this is true
 source: string                # "writeup: <name/link>" or "manual"
 notes: string                  # caveats, false-positive risk, anything to watch for
 body_formats: [string]        # optional: body-format ids this draft detects (see BODY_FORMATS)
@@ -630,6 +630,7 @@ tool_hint: "jwt_tool -X a <token>"
 confidence: medium
 severity: high
 auto_try: false
+requires_second_confirmation: true
 source: "manual"
 notes: "Confirm the server truly skips signature verification rather than just tolerating a malformed header — false positives are common"
 ```
@@ -646,6 +647,7 @@ tool_hint: "curl -A \"() { :;}; echo VULNERABLE-SHELLSHOCK-TEST\" http://<target
 confidence: medium
 severity: critical
 auto_try: false
+requires_second_confirmation: true
 source: "manual"
 notes: "Very old CVE — only worth testing on clearly legacy-looking hosts. Use a harmless marker string, never a real command."
 ```
@@ -758,7 +760,7 @@ tool_hint: "sqlmap -u \"<url>\" --batch --level=1 --risk=1 --technique=BEU"
 confidence: medium
 severity: critical
 auto_try: false
-requires_second_confirmation: false
+requires_second_confirmation: true
 source: "manual"
 notes: "Keep --level/--risk low for the initial detection pass — higher levels generate far more requests and are noisier than needed just to confirm a finding"
 ```
@@ -775,7 +777,7 @@ tool_hint: "dalfox url \"<url>\""
 confidence: medium
 severity: high
 auto_try: false
-requires_second_confirmation: false
+requires_second_confirmation: true
 source: "manual"
 notes: "A confirmed reflection is the finding — no need to chase a full exploit chain (cookie theft, etc.) to prove the weakness exists"
 ```
@@ -792,7 +794,7 @@ tool_hint: "manual probe set in Burp/ZAP, or tplmap for automated detection"
 confidence: medium
 severity: critical
 auto_try: false
-requires_second_confirmation: false
+requires_second_confirmation: true
 source: "manual"
 notes: "Stop at confirming evaluation happened — do not escalate the probe toward RCE payloads"
 ```
@@ -809,7 +811,7 @@ tool_hint: "manual timing-based probe (e.g. ; sleep 10) in Burp/ZAP, or commix f
 confidence: medium
 severity: critical
 auto_try: false
-requires_second_confirmation: false
+requires_second_confirmation: true
 source: "manual"
 notes: "Timing/OOB confirmation only — never chain into an actual reverse shell or persistence to prove this finding"
 ```
@@ -826,7 +828,7 @@ tool_hint: "smuggler.py, or manual Burp HTTP Request Smuggler extension probes"
 confidence: low
 severity: critical
 auto_try: false
-requires_second_confirmation: false
+requires_second_confirmation: true
 source: "manual"
 notes: "High false-positive risk — confirm with more than one probe variant before treating this as a real finding"
 ```

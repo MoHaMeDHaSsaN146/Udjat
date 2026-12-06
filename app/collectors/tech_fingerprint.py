@@ -19,6 +19,7 @@ import json
 import logging
 import os
 import re
+import sqlite3
 import urllib.request
 from urllib.parse import urlsplit
 from app.scope import urlopen as target_urlopen
@@ -147,6 +148,16 @@ _COOKIE_SIGNS = (
 # WAF/CDN cookies (F5 BIG-IP, Imperva, Cloudflare, Akamai, AWS ALB) are
 # deliberately absent: waf_detect/cdn_detect own those observations, and
 # duplicating them as tech products is a precision loss.
+
+
+def _httpx_tech_recorded(project: Project, host: str) -> bool:
+    """True when an earlier collector already stored httpx tech for this host."""
+    try:
+        rows = db.tech_for_host(project.db_path, host)
+    except (OSError, ValueError, sqlite3.Error):
+        return False
+    return any("httpx" in str(row.get("detection_source") or "").lower()
+               for row in rows)
 
 
 def _via_httpx_td(targets: list[str], workdir: Path,
@@ -488,7 +499,16 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     # a versionless catalogue hit) survive into tech_fusion, which merges them.
     # The shell owns the metered gateway for every bounded profile. A second
     # gateway started here would be undeclared and rejected.
-    td = _via_httpx_td(targets, workdir) or {}
+    #
+    # live_hosts already ran `httpx -td` over these same hosts and stored the
+    # names, so asking again only spent a second metered request per host and
+    # re-reported identical technology (P12). Hosts that already carry an
+    # httpx-sourced tech row drop out of THIS tier; whatweb and the
+    # banner/body pass still cover every host, and a project that never ran
+    # live_hosts keeps the full tier (the check fails open to old behavior).
+    td_targets = [t for t, h in zip(targets, hosts)
+                  if not _httpx_tech_recorded(project, h)]
+    td = _via_httpx_td(td_targets, workdir) or {}
     ww = _via_whatweb(targets, workdir) or {}
     for host in hosts:
         for source, table in (("httpx-td", td), ("whatweb", ww)):

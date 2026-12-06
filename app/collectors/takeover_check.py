@@ -68,7 +68,8 @@ def resolve_cname(host: str) -> str | None:
     return None
 
 
-def service_gone(cname: str, markers: list[str]) -> bool:
+def service_gone(cname: str, markers: list[str],
+                 stats: dict | None = None) -> bool:
     """Verify the claim is dangling: NXDOMAIN on the target, or the
     provider's not-found page over HTTP. Conservative: any doubt -> False."""
     try:
@@ -90,6 +91,14 @@ def service_gone(cname: str, markers: list[str]) -> bool:
             from app.scope import urlopen
             with urlopen(req, timeout=TIMEOUT) as resp:
                 body = resp.read(100_000).decode("utf-8", "replace").lower()
+        except PermissionError:
+            # The provider's own domain sits outside the project scope, so the
+            # HTTP half of the verification cannot run. Count it: "not
+            # verified" must never be silently recorded as "claimed" (P11).
+            if stats is not None:
+                stats["http_skipped_scope"] = (
+                    stats.get("http_skipped_scope", 0) + 1)
+            return False
         except (OSError, ValueError, TimeoutError):
             continue
         if any(m.lower() in body for m in markers):
@@ -107,6 +116,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     hosts = db.list_hostnames(project.db_path) or [project.root_target]
     findings: list[Finding] = []
     checked = 0
+    stats: dict[str, int] = {}
     for host in hosts[:MAX_HOSTS]:
         try:
             cname = resolve_cname(host)
@@ -119,7 +129,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
             continue
         checked += 1
         provider, markers = matched
-        if service_gone(cname, markers):
+        if service_gone(cname, markers, stats):
             findings.append(Finding(
                 hostname=host, category="CONFIG", kind="takeover",
                 value=f"possible subdomain takeover: {host} CNAME {cname} "
@@ -128,8 +138,17 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                                      "provider": provider})))
         else:
             log.debug("takeover_check: %s -> %s is claimed, ok", host, cname)
+    http_skipped = stats.get("http_skipped_scope", 0)
     (workdir / "takeover.txt").write_text(
-        f"fingerprinted_cnames={checked} vulnerable={len(findings)}\n",
+        f"fingerprinted_cnames={checked} vulnerable={len(findings)} "
+        f"http_skipped_scope={http_skipped}\n",
         encoding="utf-8")
-    log.info("takeover_check: %d vulnerable of %d fingerprinted", len(findings), checked)
+    if http_skipped:
+        from app.runtime import mark_outcome
+
+        mark_outcome("note", f"takeover_check: HTTP verification skipped for "
+                             f"{http_skipped} provider CNAME(s) — out of scope; "
+                             f"only the NXDOMAIN half ran")
+    log.info("takeover_check: %d vulnerable of %d fingerprinted "
+             "(%d http skipped by scope)", len(findings), checked, http_skipped)
     return findings

@@ -42,6 +42,14 @@ def run(ctx: Context) -> list[Result]:
                        str(base.get("error")), url=ctx.url(route))]
     probe = ctx.send("POST", ctx.url(route), headers=ctx.headers,
                      intent=INTENT, json_body=nest_body(field, quoted))
+    if probe.get("error") or not int(probe.get("status") or 0):
+        # A transport failure or an exhausted request budget is not an answer.
+        # Without this guard the probe fell through to `negative`, so an
+        # untested route was reported as clean (P4).
+        return [Result(NAME, CATEGORY, "blocked",
+                       "Coupon probe could not be sent",
+                       str(probe.get("error") or "no response (status 0)"),
+                       url=ctx.url(route))]
     base_body, probe_body = text(base), text(probe)
     base_error = bool(_ERROR_RE.search(base_body))
     probe_error = bool(_ERROR_RE.search(probe_body))
