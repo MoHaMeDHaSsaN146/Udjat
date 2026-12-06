@@ -98,3 +98,13 @@ fixture that reports its parser state. A validating stack (hyper-h2 validates
 outbound and inbound header values by default) rejects CRLF on both sides, so
 "h2 injection" only exists where the converter does not validate — that is a
 property of the target, not something the module can assume.
+
+## Current verification (2026-12-06)
+
+The P1–P12d round added **no new Python package and no new external binary**.
+`requirements.txt` and `requirements.lock` remain the install contract;
+`tech_fingerprint` still uses the ProjectDiscovery `httpx` binary plus optional
+`whatweb`. P12d changed only the collector dependency tier so the stored
+`live_hosts` tech rows are available before the `tech_fingerprint` decision.
+Run `python -m app.cli --doctor` for the installed-tool picture; it does not
+certify live behavior.

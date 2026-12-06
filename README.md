@@ -2,6 +2,8 @@
 
 Local reconnaissance and pentest workspace: FastAPI dashboard, dependency-based parallel collectors, SQLite projects, playbook suggestions, fuzzing, diffs, reports and a CVE watchlist.
 
+**Operator guide:** [English](docs/USAGE.md) · [العربية](docs/USAGE.ar.md)
+
 ## Start here
 
 - `docs/PROJECT_PROFILE.md`: الصورة الكبيرة للبرنامج، حدوده، وتدفّق العمل.

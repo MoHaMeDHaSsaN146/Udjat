@@ -7,6 +7,8 @@ when you need its evidence.
 
 ## Start here
 
+- `USAGE.md` — end-to-end operator guide.
+- `USAGE.ar.md` — نفس دليل الاستخدام بالعربية.
 - `PROJECT_PROFILE.md` — الصورة الكبيرة: الهوية، الحدود، التدفق، وأين تبدأ التعديلات.
 - `REQUIREMENTS.md` — المتطلبات الوظيفية وغير الوظيفية ومتطلبات الأمان.
 - `EDITING_GUIDE.md` — خطوات التعديل والاختبار والـcommit الآمنة.
