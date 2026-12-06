@@ -51,7 +51,7 @@ is no global `packs.yaml`.
 | `credential-and-access` | `password-spray-check`, `authorization-matrix` | runnable | operator-owned lab |
 | `web-boundary` | CORS, open redirect, OAuth redirect, transport hygiene, HTTP methods, JWT, GraphQL, weak TLS | runnable | loopback-graded + declared external |
 | `session-hygiene` | session fixation, invalidation replay, OTP cap, timing enum | runnable | loopback-graded + declared external |
-| `lab-detection` | canary LFI, stored markup, weak session, throttle, role page, encoding oracle, price reflect | runnable | operator-owned DVWA lab |
+| `lab-detection` | canary LFI, stored markup, weak session, throttle, role page, encoding oracle, price reflect | runnable | operator-owned PracticeA lab |
 | `file-and-path` | traversal reflect, file upload, IIS shortname, Shellshock | runnable | declared external |
 | `reporting` | none (human-scored) | human-scored | no runner by design |
 

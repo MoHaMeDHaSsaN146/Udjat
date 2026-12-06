@@ -1,6 +1,6 @@
 """A value the application refuses is not an injection candidate.
 
-Measured on ginandjuice.shop 2026-10-28: the form/param bridge assigns probes by
+Measured on PracticeC.shop 2026-10-28: the form/param bridge assigns probes by
 input TYPE (`_input_playbook`), so every text/integer parameter became a sqlmap
 suggestion — including two that answer a quote with 400 ("Invalid product ID").
 The negative control here is one read-only GET; a 400/422 is the application

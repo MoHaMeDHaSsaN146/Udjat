@@ -76,6 +76,12 @@ def build_parser() -> argparse.ArgumentParser:
                         "saved in the project settings")
     p.add_argument("--local-db", action="store_true",
                    help="scan a local mirror of the project DB and export it atomically")
+    p.add_argument("--prune-older-than", type=int, default=None, metavar="DAYS",
+                   help="delete projects/*/runs/* older than DAYS (minimum 7); "
+                        "dry-run unless --prune-apply is also passed")
+    p.add_argument("--prune-apply", action="store_true",
+                   help="actually delete the run directories selected by "
+                        "--prune-older-than (default: report only)")
     # Operator-authorized account provisioning. This is deliberately separate
     # from login: it sends ONE signup POST and never scans. The password comes
     # from env/file, and every non-secret field is named explicitly.
@@ -360,6 +366,27 @@ def main(argv: list[str] | None = None) -> int:
     from app.scan import PERF_PROFILES
 
     workers = PERF_PROFILES[args.perf_profile]
+    if args.prune_older_than is not None:
+        from app import prune
+
+        try:
+            result = prune.prune_all(
+                args.prune_older_than, dry_run=not args.prune_apply,
+                project_names=[args.project] if args.project else None)
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        action = "deleted" if args.prune_apply else "would delete"
+        for row in result["projects"]:
+            if not row["candidates"]:
+                continue
+            print(f"{row['project']}: {action} {row['candidates']} run(s), "
+                  f"{row['files']} file(s), {row['bytes']} byte(s)")
+        print(f"[i] {action} {result['removed'] if args.prune_apply else 'all'} "
+              f"selected run(s); findings/scans are untouched")
+        for error in result["errors"][:20]:
+            print(f"[!] {error}", file=sys.stderr)
+        return 0 if not result["errors"] else 1
     if args.approve_drift:
         from app import adapters
         names = [n.strip() for n in args.approve_drift.split(",") if n.strip()]

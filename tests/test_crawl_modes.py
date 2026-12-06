@@ -16,7 +16,7 @@ from unittest.mock import patch
 # Building the app calls reconcile_interrupted_scans(), which marks ANY
 # `running` scan row as failed. With a second process scanning the same
 # projects dir that row is live, not stale. Measured 2026-10-27: a test run
-# marked a concurrent dvwa14-high scan failed while it was still writing.
+# marked a concurrent PracticeA14-high scan failed while it was still writing.
 # Set before any app is created; harmless for every other test in the run.
 os.environ.setdefault("UDJAT_DISABLE_RECONCILE", "1")
 
@@ -72,7 +72,7 @@ class ClassifyTests(unittest.TestCase):
         self.assertEqual(crawl_modes.classify(_obs(200), _obs(200)), "same")
 
     def test_identical_404_is_same_not_anon_only(self):
-        # bWAPP /js/GET: both modes receive the same 404 page. The old
+        # PracticeB /js/GET: both modes receive the same 404 page. The old
         # fallthrough called that anon-only even though anonymous did not see
         # the route either; the label must describe the observation.
         self.assertEqual(crawl_modes.classify(_obs(404), _obs(404)), "same")
@@ -85,7 +85,7 @@ class ClassifyTests(unittest.TestCase):
         self.assertEqual(crawl_modes.classify(anon, _obs(200)), "auth-gated")
 
     def test_redirect_to_login_script_is_a_login_wall(self):
-        # DVWA redirects to `../../login.php`; PHP/ASP/.NET apps redirect to
+        # PracticeA redirects to `../../login.php`; PHP/ASP/.NET apps redirect to
         # login.php/login.aspx/login.do. A trailing `/` requirement missed
         # all of them, so 20 login-walled routes were labelled "auth-diff".
         for location in ("../../login.php", "/login.php", "/login.aspx",
@@ -160,13 +160,13 @@ class CookieFactsTests(unittest.TestCase):
 class JsRouteHintTests(unittest.TestCase):
     """A route named in a JS handler is a route the crawl must reach.
 
-    DVWA's high-level SQL Injection renders no form and no input — only
+    PracticeA's high-level SQL Injection renders no form and no input — only
     `onclick="javascript:popUp('session-input.php')"` — so the parameter that
     is actually injectable sits one hop away. Measured 2026-10-27: sqli and
-    sqli_blind were the only DVWA modules still missing at `high`.
+    sqli_blind were the only PracticeA modules still missing at `high`.
     """
 
-    def test_the_dvwa_popup_shape_is_extracted(self):
+    def test_the_PracticeA_popup_shape_is_extracted(self):
         body = ('<a href="#" onclick="javascript:popUp(\'session-input.php\');'
                 'return false;">here to change your ID</a>')
         self.assertEqual(
@@ -191,14 +191,14 @@ class PostActionTests(unittest.TestCase):
     """A POST form that submits nothing is an action, not markup.
 
     `inputs.parse_forms` keeps only forms with a named field, so this shape
-    was invisible to the whole pipeline. Measured on DVWA's weak_id module
+    was invisible to the whole pipeline. Measured on PracticeA's weak_id module
     (2026-10-27): the generator page parsed to zero forms, which made the one
     route that reissues the session identifier look inert.
     """
 
     URL = "http://app.example.test/vulnerabilities/weak_id/"
 
-    def test_the_dvwa_generator_shape_is_extracted(self):
+    def test_the_PracticeA_generator_shape_is_extracted(self):
         body = (b'<h1>Weak Session IDs</h1><form method="post">'
                 b'<input type="submit" value="Generate" /></form>')
         self.assertEqual(crawl_modes.post_actions(body, self.URL),
@@ -237,7 +237,7 @@ class PostActionTests(unittest.TestCase):
 class ScriptRefTests(unittest.TestCase):
     """An endpoint named only inside a script is still a route.
 
-    DVWA's `get_user_data.php` appears nowhere in any page — only as
+    PracticeA's `get_user_data.php` appears nowhere in any page — only as
     `xhr.open('GET', 'get_user_data.php')` in `authbypass.js`. That endpoint
     is the authorization finding: it returns every user's record to a
     non-admin session. The crawl never reached it before this.
@@ -245,7 +245,7 @@ class ScriptRefTests(unittest.TestCase):
 
     URL = "http://app.example.test/js/app.js"
 
-    def test_the_dvwa_xhr_shape_is_extracted(self):
+    def test_the_PracticeA_xhr_shape_is_extracted(self):
         body = (b"function populate_form() { var xhr = new XMLHttpRequest();"
                 b"xhr.open('GET', 'get_user_data.php', true); }")
         self.assertEqual(crawl_modes.script_refs(body, self.URL),

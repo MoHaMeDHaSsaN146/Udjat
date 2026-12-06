@@ -2,7 +2,7 @@ id: product-tampering
 category: AUTHZ
 trigger:
   indicator: "admin product update endpoint or writable product description"
-  context: "operator-approved Juice Shop authorization lane; administrator session required"
+  context: "operator-approved PracticeC authorization lane; administrator session required"
 keywords: ["product", "description", "href", "PUT", "admin"]
 technique: "Read one product as an administrator, replace the href in its description with a lab canary URL, verify the persisted change with a separate GET, then restore the exact original description."
 tool_hint: "authenticated manual/API check with an administrator session; restore before ending"
@@ -22,5 +22,5 @@ verification:
   true_positive: "An administrator-only product update is accepted, the modified href is readable in a separate GET, and the original value is restored afterward."
   false_positive: "The PUT is rejected, the response echoes the value but a fresh GET still has the old href, the session is not an administrator, or restoration fails."
 references:
-  - "https://pwning.owasp-juice.shop/companion-guide/latest/part2/broken-access-control.html#_change_the_href_of_the_link_within_the_o-saft_product_description"
+  - "https://owasp.org/companion-guide/latest/part2/broken-access-control.html#_change_the_href_of_the_link_within_the_o-saft_product_description"
   - "https://cwe.mitre.org/data/definitions/639.html"

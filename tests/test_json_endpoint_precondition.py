@@ -60,7 +60,7 @@ class PlaybookPreconditionTests(unittest.TestCase):
     def test_json_form_confusion_needs_a_json_response(self):
         pb = self.books["opencode4-json-accepts-form"]
         form = _finding("api json content-type form encoding",
-                        path="/WebGoat/crypto/encoding/xor", formats=[])
+                        path="/PracticeD/crypto/encoding/xor", formats=[])
         self.assertEqual(pe.match_score(pb, form), (0.0, []))
         api = _finding("api json content-type form encoding",
                        path="/api/user", formats=["json-document"],

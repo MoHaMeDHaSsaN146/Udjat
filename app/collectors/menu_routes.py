@@ -1,12 +1,12 @@
 """menu_routes: server-declared routes behind a POST <select> menu.
 
-Many legacy web apps (bWAPP, admin consoles, reporting front-ends) expose their
+Many legacy web apps (PracticeB, admin consoles, reporting front-ends) expose their
 entire surface through one POST form whose `<select>` lists the pages:
 
     <form method="post" action="/portal.php">
       <select name="bug"><option value="0">SQL Injection</option>...</select>
 
-Those routes are never linked, so a crawler cannot see them: on bWAPP the crawl
+Those routes are never linked, so a crawler cannot see them: on PracticeB the crawl
 found 46 endpoints (portal, login, images, css) and *none* of the 127
 vulnerability scripts. Every later stage then measures a surface that does not
 exist.
@@ -20,13 +20,13 @@ gives:
   * the redirect target, when the menu answers 3xx with a Location;
   * otherwise the page the option renders still names its own routes — form
     actions, links and script sources — and those same-origin routes are
-    harvested (measured on bWAPP: `portal.php` answers 200 inline for all 159
+    harvested (measured on PracticeB: `portal.php` answers 200 inline for all 159
     options, and every rendered page names `/sqli_1.php`, `/xss_get.php`, ...).
 
 Bounds, deliberately conservative:
   * POST forms only, on an in-scope host, MAX_FORMS pages fetched;
   * UDJAT_MENU_OPTIONS options per form and in total (default 500) — a full
-    bWAPP sweep needs 159, and the cap is logged;
+    PracticeB sweep needs 159, and the cap is logged;
   * SLEEP between submissions, per-request TIMEOUT, RUN_DEADLINE;
   * every request goes through app.scope.urlopen (scope + shared budget).
 """
@@ -54,7 +54,7 @@ UA = "Mozilla/5.0 (Udjat menu-routes)"
 TIMEOUT = 10
 SLEEP = 0.15
 #: A 159-entry menu costs one page GET plus one POST per option (~0.35s each
-#: measured on bWAPP). 240s cut the sweep at option 234 and left the last
+#: measured on PracticeB). 240s cut the sweep at option 234 and left the last
 #: third of the surface unvisited; the cap below and this deadline are the two
 #: bounds that actually decide coverage, so both are sized for a full sweep.
 RUN_DEADLINE = 480.0
@@ -64,7 +64,7 @@ DEFAULT_OPTIONS = 500
 MIN_OPTIONS = 3
 #: Routes one rendered menu page may contribute (a page with 200 links is a
 #: navigation list, not a menu page). This counts routes that are NEW to the
-#: project, never raw links: on bWAPP the bug's own link sat after 27
+#: project, never raw links: on PracticeB the bug's own link sat after 27
 #: navigation links, so a cap on raw links dropped the very route the option
 #: renders while keeping the chrome.
 MAX_BODY_ROUTES = 25
@@ -210,7 +210,7 @@ def _discover_menus(project: Project, inventory: list[dict], lines: list[str],
                     started: float) -> tuple[list[dict], int]:
     """Fetch eligible form pages and collect their menus before sending a POST.
 
-    bWAPP declares the full 159-route menu on `portal.php`, but the inventory
+    PracticeB declares the full 159-route menu on `portal.php`, but the inventory
     also contains dozens of three-option `security_level` forms.  Submitting in
     inventory order spent the old cap on those tiny forms and never reached the
     large menu.  Discovery is deliberately separate from submission: the

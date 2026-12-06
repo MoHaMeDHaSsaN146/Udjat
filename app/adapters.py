@@ -42,7 +42,7 @@ log = logging.getLogger(__name__)
 # Tokens that mean "local introspection, not target traffic". Shared with
 # app.collectors._shell (budget gate) and the contract-disable gate below.
 INTROSPECTION_TOKENS = ('-h', '--help', '-V', '--version', '-version', '-ver',
-                        '-help', 'version')
+                        '-help', '-Help', 'version')
 
 MAX_PROBE_BYTES = 65536
 _CACHE_TTL = 600.0
@@ -99,11 +99,47 @@ CONTRACTS: dict[str, Contract] = {c.name: c for c in (
              note='-jsonl already has a documented -json fallback: only the rate flag is required'),
     Contract('arjun', ('-h',), r'(?i)\barjun\b', ('--stable',),
              note='param_discovery uses --stable; missing => built-in miner fallback'),
+    Contract('x8', ('--help',), r'(?i)\bx8\b',
+             ('-u', '-w', '-X', '-O', '-x'),
+             note='metered parameter discovery; -x is the gateway transport'),
+    Contract('jsluice', ('-h',), r'(?i)jsluice', budget='local',
+             note='local NDJSON parser over already-downloaded JS; no target traffic'),
+    Contract('graphql-cop', ('--help',), r'(?i)graphql.?cop',
+             ('-t', '-o', '-x'),
+             note='audits endpoints graphql_detect confirmed; -x is the metered transport'),
+    Contract('testssl.sh', ('--help',), r'(?i)testssl',
+             ('--jsonfile-pretty', '--proxy', '--quiet'),
+             note='TLS configuration audit; --proxy host:port is the metered transport'),
+    Contract('sslyze', ('--help',), r'(?i)sslyze',
+             ('--json_out', '--https_tunnel'),
+             note='TLS fallback engine; --https_tunnel is the metered transport'),
+    Contract('paramspider', ('--help',), r'(?i)paramspider', budget='local',
+             note='passive archive query only, no target traffic'),
+    Contract('feroxbuster', ('--help',), r'(?i)feroxbuster',
+             ('-w', '--json', '-p'),
+             note='read-only path discovery; -p is the metered transport'),
+    Contract('dirsearch', ('--help',), r'(?i)dirsearch',
+             ('--format', '-w', '--proxy'),
+             note='path discovery fallback; --proxy is the metered transport'),
+    Contract('nikto', ('-Help',), r'(?i)nikto',
+             ('-maxtime', '-useproxy'),
+             note='read-only web-server scan; -useproxy is the metered transport'),
+    Contract('droopescan', ('--help',), r'(?i)droopescan', ('scan', '-u'),
+             note='CMS enumeration; requests env proxy is the metered transport'),
+    # Critical INPVAL tool: registered so the operator sees it and the
+    # preflight can report it, but deliberately no bounded profile exists, so
+    # no code path can execute it automatically. sqlmap remains the approved
+    # detector; ghauri is a manual alternative.
+    Contract('ghauri', ('--help',), r'(?i)ghauri', ('--batch', '--proxy'),
+             note='critical SQLi detection; manual operator use only'),
     Contract('theHarvester', ('-h',), r'(?i)theharvester', ('-b',),
              note='-b selects the free source set; the free core always runs'),
     Contract('waymore', ('-h',), r'(?i)\bwaymore\b', note='passive archive query'),
     Contract('waybackurls', ('-h',), r'(?i)waybackurls', note='passive archive query'),
     Contract('wafw00f', ('-h',), r'(?i)wafw00f', note='waf_detect has a header-heuristic fallback'),
+    Contract('whatweb', ('--help',), r'(?i)whatweb', ('--log-json', '-q'),
+             note='second technology engine; --log-json is the parser contract '
+                  'and its host:port --proxy is the metered transport'),
     Contract('gowitness', ('--help',), r'(?i)gowitness',
              note='no fallback: screenshot is skipped when absent'),
     Contract('asnmap', ('-h',), r'(?i)\basnmap\b', note='asn lookup for dns_recon'),
@@ -133,6 +169,11 @@ CONTRACTS: dict[str, Contract] = {c.name: c for c in (
              note='local repo scan'),
     Contract('noseyparker', ('--version',), r'(?i)noseyparker', budget='local',
              note='local secret scan'),
+    Contract('trufflehog', ('--version',), r'(?i)trufflehog', budget='local',
+             note='local secret scan; verification is off by default'),
+    Contract('wpscan', ('--version',), r'(?i)wpscan',
+             ('--url', '--format', '--proxy', '--enumerate'),
+             note='read-only WordPress enumeration; --proxy is the metered transport'),
     Contract('alterx', ('-h',), r'(?i)alterx', budget='local',
              note='local permutation generator'),
     Contract('gotator', ('-h',), r'(?i)gotator', budget='local',
@@ -150,11 +191,16 @@ COLLECTOR_ADAPTERS: dict[str, tuple] = {
     'live_hosts': ('httpx',),
     'dns_enum': ('dnsx',),
     'crawler': ('hakrawler', 'katana'),
-    'js_analysis': ('katana',),
+    'js_analysis': ('katana', 'jsluice'),
+    'graphql_scan': ('graphql-cop',),
+    'tls_scan': ('testssl.sh', 'sslyze'),
+    'content_discovery': ('feroxbuster', 'dirsearch'),
+    'nikto_scan': ('nikto',),
+    'cms_scan': ('droopescan',),
     'port_scan': ('naabu', 'nmap'),
-    'param_discovery': ('arjun',),
+    'param_discovery': ('arjun', 'x8', 'paramspider'),
     'waf_detect': ('wafw00f',),
-    'tech_fingerprint': ('httpx',),
+    'tech_fingerprint': ('httpx', 'whatweb'),
     'nuclei_scan': ('nuclei',),
     'wayback_urls': ('waymore', 'waybackurls'),
     'screenshot': ('gowitness',),
@@ -163,7 +209,8 @@ COLLECTOR_ADAPTERS: dict[str, tuple] = {
     'osint_metadata': ('exiftool',),
     'cdn_bypass': ('hakoriginfinder',),
     'github_actions_audit': ('gato',),
-    'github_recon': ('git', 'gitleaks', 'noseyparker'),
+    'github_recon': ('git', 'gitleaks', 'noseyparker', 'trufflehog'),
+    'wpscan': ('wpscan',),
 }
 
 # Tool checks that shell out to an adapter (run_check precondition).

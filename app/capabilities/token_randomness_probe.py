@@ -5,10 +5,10 @@ token the response carries (a JSON token field or a ``Set-Cookie`` value). Two
 identical tokens, a run that only increments a hex/decimal counter, or a run of
 Unix timestamps is a ``candidate``: the next value is predictable. Fewer than
 four samples is ``inconclusive`` — randomness is not judged from one pair. A
-short cookie value is sampled too: DVWA's low level hands out ``1``, ``2``, …,
+short cookie value is sampled too: PracticeA's low level hands out ``1``, ``2``, …,
 and dropping values under eight characters read that counter as "no token".
 A profile may declare ``settings.token_method: POST`` with a body in
-``settings.token_extra`` when the token is issued by a button, as DVWA's
+``settings.token_extra`` when the token is issued by a button, as PracticeA's
 Weak Session IDs page is.  The token values are not stored; only their shape
 is reported.
 
@@ -82,7 +82,7 @@ def _time_based(values: list[str]) -> bool:
 def _derived_counter(values: list[str]) -> tuple[str, list[int]] | None:
     """Every value is a hash of a small, consecutive counter.
 
-    DVWA's High level issues ``md5($counter)``: each token has 32 hex
+    PracticeA's High level issues ``md5($counter)``: each token has 32 hex
     characters and no visible numeric order, so the plain counter shape above
     cannot see it.  Hashing the candidate integers is the missing inverse:
     a table of ``md5(0..n)`` (and the two other common digests) turns the run

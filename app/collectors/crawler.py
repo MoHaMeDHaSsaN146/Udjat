@@ -6,6 +6,7 @@ import html
 import json
 import logging
 import re
+import sqlite3
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -18,11 +19,11 @@ from app.sessions import SessionError
 
 log = logging.getLogger(__name__)
 HREF_RE = re.compile(r'''(?:href|src|action)\s*=\s*["']([^"'#]+)''', re.I)
-# A route named inside a JavaScript handler is still a route. DVWA's
+# A route named inside a JavaScript handler is still a route. PracticeA's
 # high-level SQL Injection renders no <form> and no <input> at all — only
 # `onclick="javascript:popUp('session-input.php')"` — so the injectable
 # parameter lives one hop away, on a page the crawler never opened. Measured
-# 2026-10-27: sqli and sqli_blind were the only two DVWA modules missing at
+# 2026-10-27: sqli and sqli_blind were the only two PracticeA modules missing at
 # `high`, and this is why. The same shape is ordinary in SPAs
 # (`fetch('/api/x')`, `location.href='/next'`).
 JS_ROUTE_RE = re.compile(
@@ -37,7 +38,7 @@ def _page_budget(seed_count: int) -> int:
     """Page cap that never silently drops explicitly named operator seeds.
 
     The old fixed 40-page cap truncated a 59-seed project before the Python
-    pass reached its last seeds (measured on bWAPP: 19 routes missing). The
+    pass reached its last seeds (measured on PracticeB: 19 routes missing). The
     budget keeps the bounded link-following behaviour, but grows with the
     operator's seed list and has its own hard ceiling.
     """
@@ -216,7 +217,7 @@ def _fetch_text(url, auth=True, _hop: int = 0, _info: dict | None = None):
                     session_name, parts.netloc)
     req = urllib.request.Request(url, headers=headers)
     # Observe the first hop, then follow only a SAME-SCOPE Location. Following
-    # blind meant an off-scope redirect target (Juice Shop /redirect?to=...)
+    # blind meant an off-scope redirect target (PracticeC /redirect?to=...)
     # raised PermissionError, the crawl re-raised it, and every pair the
     # Python pass had collected for that host was lost — including the seed
     # that produced the redirect (measured 2026-11-03: 9 seeds, /redirect
@@ -272,19 +273,21 @@ def _python(host, project, auth=True):
     page_budget = _page_budget(len(seeds))
     queue = [(url, 0) for url in seeds]
     seen, found = set(), set()
+    page_edges: list[tuple[str, str]] = []
+    max_page_edges = 2000
     for url, depth in queue:
         if len(seen) >= page_budget and url not in seed_set:
             continue
         if url in seen or _pair(url, project) is None:
             continue
         # Never end the operator's session mid-crawl: the authenticated pass
-        # is worthless once /logout.php has been fetched (DVWA regression).
+        # is worthless once /logout.php has been fetched (PracticeA regression).
         from app.crawl_modes import is_destructive
         if auth and is_destructive(url):
             continue
         seen.add(url)
         # An operator seed is a route the engagement explicitly names. Record
-        # it once the fetch SUCCEEDS: a 3xx route (Juice Shop /redirect?to=)
+        # it once the fetch SUCCEEDS: a 3xx route (PracticeC /redirect?to=)
         # answers its own redirect and was never registered unless a link
         # happened to point at it, so the open-redirect surface stayed
         # invisible (measured 2026-11-03: 9 seeds, /redirect absent from the
@@ -317,7 +320,7 @@ def _python(host, project, auth=True):
             # recorded because _fetch_text returned '' for every HTTPError;
             # /robots.txt then existed in the inventory and the playbook
             # matcher suggested a robots disclosure for a page that was never
-            # served (measured on WebGoat 2026-11-14).
+            # served (measured on PracticeD 2026-11-14).
             if seed_pair is not None:
                 found.discard(seed_pair)
             continue
@@ -348,9 +351,26 @@ def _python(host, project, auth=True):
             pair = _pair(absolute, project)
             if pair is None:
                 continue
+            if len(page_edges) < max_page_edges:
+                clean_target = urllib.parse.urldefrag(absolute)[0]
+                if clean_target != base_for_links:
+                    page_edges.append((base_for_links, clean_target))
             found.add(pair)
             if depth < 2 and len(queue) < page_budget * 4:
                 queue.append((urllib.parse.urldefrag(absolute)[0], depth + 1))
+    # Page-level edges are derived from pages already fetched.  A link whose
+    # target has not been registered yet gets a NULL target id; the Target
+    # Snapshot resolves it by URL later.  Failure here never loses discovery.
+    if page_edges:
+        try:
+            scan_id = db.current_scan_id(project.db_path)
+            for source_url, target_url in page_edges:
+                db.add_endpoint_edge(
+                    project.db_path, source_url=source_url,
+                    target_url=target_url, relation_kind="links_to",
+                    source_mode="auth" if auth else "anon", scan_id=scan_id)
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            log.debug("page edge store failed: %s", exc)
     return sorted(found)
 
 def merge_results(results):
@@ -432,7 +452,7 @@ def run(project: Project, workdir: Path, on_item=None) -> list[Finding]:
                         results.append((engine, pairs))
                 # Dual-mode rule: both views are always attempted, and the two
                 # anonymous views COMPLEMENT each other. Measured 2026-10-30 on
-                # ginandjuice.shop: katana alone returned 89 endpoints while the
+                # PracticeC.shop: katana alone returned 89 endpoints while the
                 # bounded Python crawl returned 159, and on the 195-route matrix
                 # katana alone missed six non-HTML assets. Replacing one view
                 # with the other is therefore a coverage regression, not an

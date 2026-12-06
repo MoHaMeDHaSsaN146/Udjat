@@ -16,6 +16,10 @@ Three tiers:
    carry detection_source=gitleaks|noseyparker so engine overlap is
    visible, never silently deduplicated. Missing binary -> skip this pass
    with a log line; the gitleaks half still runs.
+5. trufflehog third pass (needs `trufflehog` binary) over the SAME clone.
+   Verification is OFF by default (`--no-verification`): it would send
+   candidate secrets to third-party APIs, so it stays an explicit operator
+   choice. Findings carry detection_source=trufflehog.
 Findings: kind=github_hit (INFO); kind=github_secret (CONFIG, redacted).
 """
 
@@ -157,8 +161,9 @@ def _gitleaks_scan(root: str, repos: list[str], workdir: Path) -> list[Finding]:
                                          "rule": hit["rule"],
                                          "preview": hit["match_preview"],
                                          "detection_source": "gitleaks"})))
-            # Second engine, same clone, before the finally deletes it.
+            # Second and third engines, same clone, before finally deletes it.
             findings.extend(_noseyparker_scan(dest, repo))
+            findings.extend(_trufflehog_scan(dest, repo))
         except (OSError, ValueError) as exc:
             log.warning("github_recon: gitleaks repo %s failed (rest continue): %s",
                         repo, exc)
@@ -259,6 +264,95 @@ def _noseyparker_scan(dest: Path, repo: str) -> list[Finding]:
         log.warning("github_recon: noseyparker repo %s failed: %s", repo, exc)
     finally:
         shutil.rmtree(store, ignore_errors=True)
+    return findings
+
+
+def parse_trufflehog_report(data: object) -> list[dict]:
+    """Pure parser for trufflehog NDJSON (str, list of lines, or list of dicts).
+
+    Raw values stay separate for redaction; malformed lines are skipped.
+    """
+    if isinstance(data, str):
+        lines: list[object] = data.splitlines()
+    elif isinstance(data, list):
+        lines = data
+    else:
+        return []
+    out: list[dict] = []
+    for line in lines:
+        if isinstance(line, dict):
+            hit = line
+        else:
+            try:
+                hit = json.loads(line)  # type: ignore[arg-type]
+            except (TypeError, ValueError):
+                continue
+        if not isinstance(hit, dict):
+            continue
+        raw = str(hit.get("Raw") or "")
+        if not raw:
+            continue
+        filename = ""
+        meta = hit.get("SourceMetadata")
+        if isinstance(meta, dict):
+            data_meta = meta.get("Data")
+            if isinstance(data_meta, dict):
+                for source in data_meta.values():
+                    if not isinstance(source, dict):
+                        continue
+                    for key in ("file", "path", "link"):
+                        if source.get(key):
+                            filename = str(source[key])
+                            break
+                    if filename:
+                        break
+        out.append({
+            "rule": str(hit.get("DetectorName")
+                        or hit.get("DetectorType") or "secret"),
+            "file": filename,
+            "secret": raw,
+            "verified": bool(hit.get("Verified")),
+            "match_preview": raw[:4] + "…" + raw[-2:] if len(raw) > 8 else "****",
+        })
+    return out
+
+
+def _trufflehog_scan(dest: Path, repo: str) -> list[Finding]:
+    """Third leak engine over an ALREADY-CLONED repo (never clones).
+
+    Verification is deliberately disabled: it would ship candidate secrets to
+    third-party verification APIs. An operator can flip that in a future
+    explicit opt-in; the default stays local.
+    """
+    from app.collectors import _shell
+
+    if _shell.which("trufflehog") is None:
+        log.debug("github_recon: trufflehog absent — two-engine pass")
+        return []
+    findings: list[Finding] = []
+    try:
+        res = _shell.run(["trufflehog", "filesystem", str(dest), "--json",
+                          "--no-update", "--no-verification",
+                          "--concurrency=2"], timeout=600)
+        if res.returncode not in (0, 1):
+            log.debug("github_recon: trufflehog rc=%d for %s",
+                      res.returncode, repo)
+            return []
+        hits = parse_trufflehog_report(res.stdout or "")
+        for hit in hits[:200]:
+            redacted_value = (
+                f"possible secret ({hit['rule']}) in {repo}:{hit['file']} "
+                f"[{hit['match_preview']}]")
+            findings.append(Finding(
+                hostname=dest.name, category="CONFIG", kind="github_secret",
+                value=_redact(redacted_value, [hit["secret"]])[:300],
+                raw_json=json.dumps({"repo": repo, "file": hit["file"],
+                                     "rule": hit["rule"],
+                                     "preview": hit["match_preview"],
+                                     "verified": hit["verified"],
+                                     "detection_source": "trufflehog"})))
+    except (OSError, ValueError) as exc:
+        log.warning("github_recon: trufflehog repo %s failed: %s", repo, exc)
     return findings
 
 

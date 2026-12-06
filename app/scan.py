@@ -40,6 +40,8 @@ from app.collectors import (
     cdn_bypass,
     cdn_detect,
     cloud_storage_recon,
+    cms_scan,
+    content_discovery,
     crawler,
     dns_enum,
     dns_recon,
@@ -47,9 +49,11 @@ from app.collectors import (
     github_actions_audit,
     github_recon,
     graphql_detect,
+    graphql_scan,
     js_analysis,
     live_hosts,
     mail_hygiene,
+    nikto_scan,
     nuclei_scan,
     osint_dorks,
     osint_emails,
@@ -61,7 +65,9 @@ from app.collectors import (
     subdomain_enum,
     takeover_check,
     tech_fingerprint,
+    tls_scan,
     waf_detect,
+    wpscan,
     wayback_urls,
     browser_discovery,
     interactive_discovery,
@@ -106,9 +112,13 @@ COLLECTORS: dict[str, CollectorFn] = {
     "cdn_detect": cdn_detect.run,
     "port_scan": port_scan.run,
     "graphql_detect": graphql_detect.run,
+    "graphql_scan": graphql_scan.run,
     "param_discovery": param_discovery.run,
     "tech_fingerprint": tech_fingerprint.run,
     "waf_detect": waf_detect.run,
+    "wpscan": wpscan.run,
+    "cms_scan": cms_scan.run,
+    "tls_scan": tls_scan.run,
     "passive_http_checks": passive_http_checks.run,
     "form_probe": form_probe.run,
     # A POST <select> menu declares routes no crawler can reach;
@@ -142,6 +152,8 @@ COLLECTORS: dict[str, CollectorFn] = {
     # Active probes that may POST/create a session — explicit opt-in only.
     "nuclei_scan": nuclei_scan.run,
     "active_web": active_web.run,
+    "content_discovery": content_discovery.run,
+    "nikto_scan": nikto_scan.run,
 }
 
 # app/scan.py — replaces DEFAULT_ORDER as the source of truth
@@ -156,6 +168,9 @@ COLLECTOR_DEPS: dict[str, set[str]] = {
     "crawler": {"subdomain_enum"},
     "crawl_modes": {"crawler"},
     "tech_fingerprint": {"subdomain_enum"},
+    "wpscan": {"tech_fingerprint"},
+    "cms_scan": {"tech_fingerprint"},
+    "graphql_scan": {"graphql_detect"},
     "waf_detect": {"subdomain_enum"},
     "passive_http_checks": {"subdomain_enum"},
     "form_probe": {"crawler"},
@@ -224,6 +239,12 @@ OPT_IN_DEPS: dict[str, set[str]] = {
     # Needs a browser, a saved session, and (for POST) the explicit
     # UDJAT_INTERACTIVE_SUBMIT=allow acknowledgement.
     "interactive_discovery": set(),
+    # testssl.sh opens many handshakes per host (minutes), so it is a deep
+    # opt-in audit, never part of the default plan.
+    "tls_scan": {"live_hosts"},
+    # Path brute force and nikto are noisy; both are read-only but opt-in.
+    "content_discovery": {"live_hosts"},
+    "nikto_scan": {"live_hosts"},
 }
 
 PERF_PROFILES = {"low": 2, "balanced": 4, "max": 8}  # max_workers for ThreadPoolExecutor
@@ -233,11 +254,14 @@ PERF_PROFILES = {"low": 2, "balanced": 4, "max": 8}  # max_workers for ThreadPoo
 SEED_ESTIMATES: dict[str, float] = {
     "subdomain_enum": 20, "live_hosts": 15, "dns_enum": 10, "crawler": 60,
     "crawl_modes": 45,
-    "js_analysis": 30, "authz_matrix": 90, "unauth_access": 90, "capabilities": 60, "bypass_probes": 20, "cdn_detect": 10, "port_scan": 90, "graphql_detect": 15,
-    "param_discovery": 45, "tech_fingerprint": 20, "waf_detect": 15, "passive_http_checks": 15, "form_probe": 45, "post_probe": 40,
+    "js_analysis": 30, "authz_matrix": 90, "unauth_access": 90, "capabilities": 60, "bypass_probes": 20, "cdn_detect": 10, "port_scan": 90,     "graphql_detect": 15,
+    "graphql_scan": 60,
+    "param_discovery": 45,
+    "tls_scan": 300, "tech_fingerprint": 20, "waf_detect": 15, "passive_http_checks": 15, "form_probe": 45, "post_probe": 40,
     "github_recon": 10, "cloud_storage_recon": 20, "takeover_check": 15,
     "nuclei_scan": 300,
     "active_web": 180, "active_web_safe": 120,
+    "content_discovery": 180, "nikto_scan": 120, "cms_scan": 90,
     "browser_discovery": 180,
     "interactive_discovery": 30,
     "pathways": 2,
@@ -256,7 +280,7 @@ COLLECTOR_BINS: dict[str, list[str]] = {
     "dns_enum": ["dnsx (fallback: socket)"],
     "crawler": ["hakrawler (parallel engine)", "katana (parallel engine; fallback: python crawler)"],
     "crawl_modes": ["py:urllib (anon+auth first-hop probe, no external binary)"],
-    "js_analysis": ["katana (JS-endpoint tier)"],
+    "js_analysis": ["katana (JS-endpoint tier)", "jsluice (local NDJSON parser)"],
     "authz_matrix": ["py:urllib (GET-only A/B replay, no external binary)"],
     "unauth_access": ["py:urllib (GET-only anonymous replay, no external binary)"],
     "capabilities": ["py:urllib (env-gated capability modules, no external binary)"],
@@ -264,10 +288,20 @@ COLLECTOR_BINS: dict[str, list[str]] = {
     "cdn_detect": [],
     "port_scan": ["naabu", "nmap (fallback: stdlib connect scan)"],
     "graphql_detect": [],
-    "param_discovery": ["arjun (fallback: built-in miner)"],
-    "tech_fingerprint": ["httpx -td (optional tier)"],
+    "graphql_scan": ["graphql-cop (only confirmed GraphQL endpoints)"],
+    "param_discovery": ["x8 (metered; fallback: built-in miner)",
+                        "arjun (unmetered, so refused)",
+                        "paramspider (passive archive seed)"],
+    "tech_fingerprint": ["httpx -td (optional tier)", "whatweb (optional second engine)"],
+    "wpscan": ["wpscan"],
+    "cms_scan": ["droopescan (Drupal/Joomla/SilverStripe/Moodle only)"],
+    "tls_scan": ["testssl.sh (primary; opt-in; metered)",
+                 "sslyze (fallback; metered)"],
+    "content_discovery": ["feroxbuster (primary; metered)",
+                          "dirsearch (fallback; metered)"],
+    "nikto_scan": ["nikto (opt-in; metered)"],
     "waf_detect": ["wafw00f (fallback: header heuristic)"],
-    "github_recon": ["git", "gitleaks", "noseyparker"],
+    "github_recon": ["git", "gitleaks", "noseyparker", "trufflehog"],
     "cloud_storage_recon": [],
     "takeover_check": ["py:dnspython (python package)"],
     "nuclei_scan": ["nuclei"],
@@ -667,6 +701,29 @@ def project_start_url(project: Project) -> str:
     return base
 
 
+def auto_scope_lines(root_target: str, base_url: str | None,
+                     include_subdomains: bool,
+                     existing_lines: list[str] | tuple[str, ...] = ()) -> list[str]:
+    """Build the automatic scope without dropping explicit deny rules.
+
+    Auto is allowed to choose the root allow rule.  It is not allowed to
+    silently remove an operator's ``!host`` exclusions: losing a deny rule can
+    turn a deliberately narrow authorization into a wider scan.  Other custom
+    lines are still replaced by Auto; choose Custom scope to preserve the whole
+    file.
+    """
+    if base_url:
+        lines = [str(base_url)]
+    else:
+        root = str(root_target).strip()
+        lines = [root] if include_subdomains else ["=" + root]
+    for raw in existing_lines:
+        value = str(raw or "").strip()
+        if value.startswith("!") and value not in lines:
+            lines.append(value)
+    return lines
+
+
 def ensure_project(target: str, name: str | None = None) -> Project:
     parsed = parse_target_input(target)
     clean_target = parsed['value']
@@ -750,6 +807,28 @@ def _persist(project: Project, scan_id: int, findings: list[Finding]) -> None:
                 project.db_path, host_id, f.endpoint_path, scan_id,
                 source=f.endpoint_source or f.kind, method=f.endpoint_method, service_id=service_id,
             )
+        # Parameter discoveries are inventory, not only a finding.  Persist
+        # them on the endpoint so the export and the graph do not have to
+        # reconstruct them from free-text finding values.
+        if endpoint_id is not None:
+            try:
+                raw = json.loads(f.raw_json or "{}")
+            except (TypeError, ValueError):
+                raw = {}
+            if isinstance(raw, dict):
+                source = (str(raw.get("source") or f.endpoint_source
+                                 or f.kind or "legacy"))
+                named = []
+                if f.kind in ("discovered_param", "declared_param"):
+                    named.append((str(raw.get("param") or ""), source))
+                for field_name in raw.get("body_fields") or ([]):
+                    named.append((str(field_name or ""), "js_analysis"))
+                for param_name, param_source in named:
+                    if param_name:
+                        db.add_endpoint_param(
+                            project.db_path, endpoint_id, param_name,
+                            discovery_source=param_source,
+                            source_mode="unknown", scan_id=scan_id)
         if f.kind == "tech":
             val = f.value
             # values like "server-header: nginx/1.24" or plain "WordPress"
@@ -788,7 +867,7 @@ INJECTION_PARAM_FAMILIES = frozenset({
 def _bridge_injection_params(project, scan_id: int, playbook_engine) -> int:
     """A-24: a discovered value-shaped parameter reaches sqlmap-injection-probe.
 
-    Measured 2026-11-03 on Juice Shop: `/rest/products/search?q` was
+    Measured 2026-11-03 on PracticeC: `/rest/products/search?q` was
     registered as a discovered parameter and was injectable, but no suggestion
     was ever created — the SQLi playbook was only reachable through a fuzzer
     hit, and the fuzzer never probes a seeded parameter. The bridge closes that
@@ -1013,7 +1092,7 @@ def _bridge_upload_paths(project, scan_id: int, playbook_engine) -> int:
         # Query names are inputs, not path segments. `/download?file=notes.txt`
         # is a download surface; reading the query made the word `file` queue
         # file-upload-probe on every download link (error-evidence lab, 2026-10-27).
-        # A static asset file (`/image/.../1.jpg`, measured on ginandjuice
+        # A static asset file (`/image/.../1.jpg`, measured on PracticeC
         # 2026-10-26) is a read surface too — checks.upload_surface_path holds
         # the one rule both this bridge and the matcher gate use.
         if not checks_module.upload_surface_path(path):
@@ -1049,7 +1128,7 @@ _SEARCH_ROUTE_RE = re.compile(r"(?i)(?:^|/)(?:search|find|query)(?:$|[/_.-])")
 _INPUT_STATIC_RE = re.compile(
     r"\.(?:avif|atom|bmp|css|eot|gif|gz|ico|jpeg|jpg|js|map|mjs|mp3|mp4|pdf|"
     r"png|rss|svg|ttf|webm|webp|woff2?|xml)(?:$|\?)", re.I)
-# `doc` was removed deliberately (2026-10-27 review): DVWA's
+# `doc` was removed deliberately (2026-10-27 review): PracticeA's
 # /instructions.php?doc= is a whitelist ARRAY KEY (`$docs[$_GET['doc']]`, with
 # unknown keys falling back to 'readme'), not a filesystem path, so traversal
 # is structurally impossible there. A whitelist-key name must not sit in the
@@ -1062,7 +1141,7 @@ _CMD_INPUTS = frozenset({"cmd", "command", "exec", "ping", "host", "ip",
                           "address", "target", "domain"})
 # An id-shaped parameter (`postId`, `orderID`, `user_id`, `id`) is a
 # database-row selector, so its probe class is sqlmap — reflection is not the
-# question it answers. Measured 2026-10-26 on ginandjuice: `productId` went to
+# question it answers. Measured 2026-10-26 on PracticeC: `productId` went to
 # sqlmap only because it was listed by name in _SQLI_INPUTS, while `postId`
 # (same shape) fell through to dalfox. The suffix must follow a lowercase
 # stem, so plain English words that merely end in "id" (`valid`, `grid`) and
@@ -1081,7 +1160,7 @@ REFLECTIVE_INPUT_TYPES = frozenset({"text", "search", "url", "email", "tel",
 # and its input is the only thing the exercise can act on. Deliberately narrow
 # -- it keys on the page DECLARING its class, not on the field being
 # interesting by itself, so an ordinary /search or /contact form is untouched.
-# Measured 2026-10-27: matches 11 of DVWA's 16 module routes and none of
+# Measured 2026-10-27: matches 11 of PracticeA's 16 module routes and none of
 # `/`, `/login.php`, `/search`, `/contact`, `/account/profile`,
 # `/post/42/comment`, `/api/v1/users`, `/newsletter`, `/index.php`, `/about`,
 # `/assets/app.js`.
@@ -1108,7 +1187,7 @@ def _redirect_param_name(name: str) -> bool:
 # --- Evidence-driven promotion of discovered parameters ---------------------
 # The name lists (INJECTION_PARAM_FAMILIES, _redirect_param_name) are hints, not
 # a definition: an allowlist can only name the spellings someone already thought
-# of. bWAPP's `/sqli_1.php?title=` is a real SQL injection whose parameter is
+# of. PracticeB's `/sqli_1.php?title=` is a real SQL injection whose parameter is
 # called `title`, and no word list would have contained it. These helpers promote
 # a parameter from OBSERVED evidence instead:
 #   * the route's own name declares the exercise class (`/sqli_*`, `/redir*`),
@@ -1243,7 +1322,7 @@ _MAX_INPUTS_PER_ENDPOINT = 6
 _MAX_INPUT_SUGGESTIONS = 120
 # A form field carrying an anti-CSRF secret. Its presence means the form
 # already has the defence a CSRF playbook describes, and its NAME must never
-# be read as an identity field: DVWA's protected login form carries
+# be read as an identity field: PracticeA's protected login form carries
 # `user_token`, which matches "user" and would otherwise make every protected
 # form look like a login surface.
 _TOKEN_FIELD_RE = re.compile(
@@ -1266,7 +1345,7 @@ _STATE_NAME_RE = re.compile(
 # matrix-all-renamed `/alt/191/account-recovery-reset` and
 # matrix-all195-exact `/docs/account/reset`, both `username` + `new_password`.
 # With it, exactly those 4 fires (2 labs x exact/renamed) disappear and all 87
-# other fires — every real login page — stay. DVWA is unaffected: its login
+# other fires — every real login page — stay. PracticeA is unaffected: its login
 # and brute forms carry one password field named `password`.
 _CHANGE_PASSWORD_RE = re.compile(
     r"new|conf|confirm|repeat|again|reset|retype", re.I)
@@ -1315,7 +1394,7 @@ def _input_candidates(row: dict) -> list[dict]:
         # The record selector is the exception. `_input_playbook` routes
         # `id`/`*Id` to sqlmap, but this gate used to run first and drop the
         # name whenever the page had a second input. That made the sqlmap
-        # branch unreachable on DVWA's `/vulnerabilities/sqli/` form (only
+        # branch unreachable on PracticeA's `/vulnerabilities/sqli/` form (only
         # field `id`) and again on testaspnet's `?id=...&NewsAd=...` pages
         # (2026-10-30). A selector does not become a label because a second
         # field exists: each input answers its own question, and the ordinary
@@ -1357,7 +1436,7 @@ def _input_candidates(row: dict) -> list[dict]:
             if field_type in ("hidden", "submit", "button", "reset",
                               "image", "password"):
                 continue
-            # A <select> is a fixed choice list, not a text sink; DVWA's
+            # A <select> is a fixed choice list, not a text sink; PracticeA's
             # security-level and language selectors are not XSS parameters.
             # On a page that declares its class it IS the sink, though: DOM
             # XSS exposes exactly one `<select name="default">` and nothing
@@ -1373,7 +1452,7 @@ def _input_candidates(row: dict) -> list[dict]:
             # definition the rest of the tool uses. Passing the input's own
             # `type` through instead made `_input_playbook` read a GET form's
             # text field as a reflection question, so the query-parameter rule
-            # (`id` -> sqlmap) could never apply to it. Measured on DVWA
+            # (`id` -> sqlmap) could never apply to it. Measured on PracticeA
             # 2026-10-26: /vulnerabilities/sqli/ is `<form method="GET">` with
             # one text field named `id`, and it produced no suggestion at any
             # security level while `?id=` links elsewhere did.
@@ -1412,7 +1491,7 @@ def _input_playbooks(name: str, field_type: str,
             and field_type in REFLECTIVE_INPUT_TYPES):
         out.append("dalfox-xss-probe")
     # Route-declared evidence is the general fallback for a route whose own
-    # name says it is that exercise class.  It is not a bWAPP name list: the
+    # name says it is that exercise class.  It is not a PracticeB name list: the
     # rule applies to any `/sqli_*`, `/injection/*`, `/xss_*`, `/redir_*`
     # route and still requires the normal scope/evidence check at execution.
     if path:
@@ -1474,7 +1553,7 @@ def _reflection_slots(scan_findings: list[dict]) -> set[tuple[int, str]]:
     Dalfox is a reflection probe.  A field's input type says only that a
     browser can submit it; it does not say the server echoes the value into
     HTML.  The form/param bridge used to queue dalfox for every text field on
-    every form, which made 64/64 suggestions false on the clean WebGoat crawl
+    every form, which made 64/64 suggestions false on the clean PracticeD crawl
     (2026-11-15).  Keep the type-based bridge for SQLi/login/upload classes,
     but make the XSS class wait for the collector's own
     ``reflected_input_raw`` evidence for the same endpoint and parameter.
@@ -1507,7 +1586,7 @@ def _reflection_slots(scan_findings: list[dict]) -> set[tuple[int, str]]:
 def _login_forms(row: dict) -> list[dict]:
     """Forms that are LOGIN surfaces: an identity field plus a password field.
 
-    Deliberately not "any form with a password". DVWA's CSRF module is
+    Deliberately not "any form with a password". PracticeA's CSRF module is
     `password_new` + `password_conf` — a password CHANGE — and queueing a
     throttle probe there would be a wrong playbook. Requiring an identity
     field is what separates the two, and the token filter has to run first or
@@ -1517,7 +1596,7 @@ def _login_forms(row: dict) -> list[dict]:
     name. One login form is served at every route that redirects to it —
     /login, /login/ and both /profile routes all render action='/login' — so
     deduping by route produced four identical suggestions on one host (measured
-    on the non-DVWA PilotLab, 2026-10-27). Deduping by form identity collapses
+    on the non-PracticeA PilotLab, 2026-10-27). Deduping by form identity collapses
     them to one without losing a second, genuinely different login form.
     """
     out: list[dict] = []
@@ -1527,7 +1606,7 @@ def _login_forms(row: dict) -> list[dict]:
         if "password" not in types:
             continue
         # A profile/upload form often carries a password field beside
-        # `fullName`, `email` and a file input (WebGoat's PathTraversal
+        # `fullName`, `email` and a file input (PracticeD's PathTraversal
         # profile-upload lessons are the measured case).  It is not a login
         # surface: there is nothing to throttle, and `fullName` must not be
         # mistaken for a credential identity slot.  A file input is a
@@ -1601,14 +1680,14 @@ def _json_api_param(path: str, fields: list[str]) -> str:
 # is: the application parsed the value and refused it before it could reach a
 # query. Queueing an injection probe there is a suggestion the tool cannot
 # support — the check would spend its approval on a body it already knows is
-# rejected. Measured on ginandjuice.shop 2026-10-28: `/catalog/product?productId`
+# rejected. Measured on PracticeC.shop 2026-10-28: `/catalog/product?productId`
 # and `/blog/post?postId` answer `1'` with 400 (a 20-byte "Invalid ... ID"
-# page) and the type-driven bridge queued sqlmap on both anyway; DVWA's `id`
+# page) and the type-driven bridge queued sqlmap on both anyway; PracticeA's `id`
 # answers 200 with a SQL error at every level, so the gate cannot hide a real
 # injection there.
 _QUOTE_REJECT_STATUSES = frozenset({400, 422})
 # A quote that makes the query blow up is the cheapest genuine injection signal
-# a scanner can get without mutating anything. Measured on ginandjuice.shop
+# a scanner can get without mutating anything. Measured on PracticeC.shop
 # 2026-10-28: `/catalog?category=Accessories'` answers 500 while the same
 # parameter with a valid category answers 200 — the declared SQL injection on
 # that route, which the type-driven bridge never queued because `category` is a
@@ -1635,7 +1714,7 @@ def _quote_field_candidates(row: dict) -> list[tuple[str, str, str]]:
     ``_input_candidates`` deliberately treats hidden and select fields as weak
     *suggestion* evidence, because a hidden field is usually a token.  A quote
     probe is a different question: it asks only whether the value reaches the
-    database unsafely, and it is read-only.  ginandjuice.shop's declared SQL
+    database unsafely, and it is read-only.  PracticeC.shop's declared SQL
     injection sits in ``<input type=hidden name=category>``, so restricting the
     probe to text fields made the injection invisible at every level.
     """
@@ -1686,7 +1765,7 @@ def _quote_probe(project, row: dict, param: str,
     # A quote probe against an authenticated page must carry the scan's
     # host-bound session; otherwise the anonymous redirect/page (HTTP 200)
     # hides the SQL error and the bridge silently loses the injection. The
-    # WebGoat `/SqlInjectionMitigations/servers` endpoint is the measured
+    # PracticeD `/SqlInjectionMitigations/servers` endpoint is the measured
     # case (2026-11-15): authenticated `column=1'` is a 500 SQL error, while
     # the anonymous probe is a 200 page. Never fall back to another host's
     # cookie: `headers_for` is host- and scheme-bound and returns nothing
@@ -1704,14 +1783,14 @@ def _quote_probe(project, row: dict, param: str,
             # checks._http returns the status for error responses too; the old
             # crawler call returned (None, body) on success, so the ONLY thing
             # that could ever confirm a quote signal was the body text. On
-            # DVWA that queued sqlmap for `doc` on /instructions.php — a page
+            # PracticeA that queued sqlmap for `doc` on /instructions.php — a page
             # that merely talks about SQL — with "HTTP None" as its evidence
             # (measured 2026-10-29). Status must be real.
             status, headers, body = checks_module._http(
                 "GET", probe, headers=auth_headers, follow_redirects=False)
             # A redirect to another host is the host's answer; a redirect to
             # THIS host is transport. The endpoint inventory records /catalog
-            # under `http://ginandjuice.shop:80` while the page lives on https,
+            # under `http://PracticeC.shop:80` while the page lives on https,
             # so the first measurement of `category=1'` was "HTTP 302, no SQL
             # error" — a transport hop read as a clean answer, which suppressed
             # the very injection the parameter has (measured 2026-10-29). Follow
@@ -1723,8 +1802,8 @@ def _quote_probe(project, row: dict, param: str,
                 nxt = urllib.parse.urljoin(probe, headers["location"])
                 target = urllib.parse.urlsplit(nxt)
                 # Compare HOSTNAMES, not netlocs: the inventory records
-                # `ginandjuice.shop:80` and the canonical site answers on
-                # `ginandjuice.shop` (implicit 443). Same host, different port,
+                # `PracticeC.shop:80` and the canonical site answers on
+                # `PracticeC.shop` (implicit 443). Same host, different port,
                 # is the exact hop this loop exists for; a different hostname
                 # still stops it.
                 if (target.hostname != parts.hostname
@@ -2438,8 +2517,8 @@ def _session_cookie_header(project, host: str) -> str:
 def _rotated_cookie_name(project, url: str, cookie_header: str) -> str:
     """Name of the cookie this action reissues, or "".
 
-    The probe cannot assume which cookie rotates: DVWA's generator sets
-    `dvwaSession` while the login page sets `PHPSESSID`, and a fixed guess
+    The probe cannot assume which cookie rotates: PracticeA's generator sets
+    `PracticeASession` while the login page sets `PHPSESSID`, and a fixed guess
     would sample the wrong identifier and report "inconclusive" for a target
     that is in fact weak. One POST, compare names sent vs names returned.
     """
@@ -2512,7 +2591,7 @@ AUTHZ_MAX_CANDIDATES = 8
 PRIVILEGED_ROLE_RE = re.compile(
     # `privileged` is the role the session UI itself writes for an admin
     # login. Leaving it out made every real privileged session invisible to
-    # the authz bridge (measured on Juice Shop: admin/adminlogin/jim).
+    # the authz bridge (measured on PracticeC: admin/adminlogin/jim).
     r"admin|root|superuser|supervisor|owner|manager|operator|privileged", re.I)
 # A field name that identifies a person/account rather than describing a
 # product. Deliberately broad on the family, narrow on the shape.
@@ -2524,7 +2603,7 @@ IDENTITY_KEY_RE = re.compile(
 ENDPOINT_EXT_RE = re.compile(r"\.[a-z0-9]{2,5}$", re.I)
 # A static asset can never be an identity collection. Without this, the
 # candidate list filled up with README.md / *.css / *.png and the cap was spent
-# before any endpoint a script actually calls (measured on dvwa14-p6-low:
+# before any endpoint a script actually calls (measured on PracticeA14-p6-low:
 # 24 of 24 candidates were assets, the 2 real ones never got tried).
 STATIC_EXT = frozenset({
     ".css", ".js", ".mjs", ".map", ".png", ".jpg", ".jpeg", ".gif", ".svg",
@@ -2540,12 +2619,12 @@ def _identity_records(payload) -> int:
     "A list of users" means: two or more objects, a shared key set, and at
     least one identity field in that shared set. A single object, a scalar, a
     list of strings and an error envelope (`{"result": "fail"}`) all return 0
-    — the last one matters most, because that is exactly how DVWA answers a
+    — the last one matters most, because that is exactly how PracticeA answers a
     denied request at `high`.
     """
     # Most JSON APIs wrap the collection (`{"status":"success","data":[...]}`,
     # `{"items":[...]}`, `{"users":[...]}`). Requiring a top-level list made
-    # Juice Shop's /api/Users invisible to the authz bridge even when the
+    # PracticeC's /api/Users invisible to the authz bridge even when the
     # privileged session received the full user table.
     if isinstance(payload, dict):
         for key in ("data", "items", "results", "users", "records", "rows", "value"):
@@ -2583,7 +2662,7 @@ def _role_sessions(project, host: str) -> tuple[dict, dict] | tuple[None, None]:
         # privileged. Treating it as the ordinary role made the bridge send
         # the admin login in place of a real low-privilege session and then
         # silently skip when that session could not read the collection
-        # (measured on Juice Shop: admin/adminlogin/jim -> adminlogin chosen).
+        # (measured on PracticeC: admin/adminlogin/jim -> adminlogin chosen).
         role = str(session.get("role") or "").strip()
         if not role or role.lower() in ("authenticated", "session"):
             return False
@@ -2631,7 +2710,7 @@ def _bridge_authz(project, scan_id: int, playbook_engine) -> int:
 
       1. the endpoint is not a page (a document with a `<title>` is);
       2. anonymous access does NOT yield the collection — so the data is not
-         public, whatever status code the app chooses to answer with (DVWA
+         public, whatever status code the app chooses to answer with (PracticeA
          answers 200 with `{"result":"fail"}`, so status alone proves nothing);
       3. the privileged session receives >= 2 identity records;
       4. a session with a different, non-privileged declared role receives the
@@ -2659,7 +2738,7 @@ def _bridge_authz(project, scan_id: int, playbook_engine) -> int:
     # A seed route observed by crawl_modes has its anon/auth response block in
     # the endpoint finding, but not necessarily in endpoint_captures (the
     # registration worker queues crawler-discovered rows, not every operator
-    # seed). That made /api/Users invisible to the bridge on Juice Shop even
+    # seed). That made /api/Users invisible to the bridge on PracticeC even
     # though the finding itself proved anon=401 / privileged=200. Read the
     # same response block as a fallback; stored captures still win.
     try:
@@ -2695,14 +2774,14 @@ def _bridge_authz(project, scan_id: int, playbook_engine) -> int:
     # Candidates: data endpoints the crawl captured, plus endpoints a script
     # calls that the crawl never reached. `script_refs` lives on the script's
     # own capture, so this does not depend on the advertised-route pass having
-    # run after the script was fetched — measured on DVWA, that pass caps at
+    # run after the script was fetched — measured on PracticeA, that pass caps at
     # 40 URLs per host and never saw `authbypass.js`, which is the only place
     # `get_user_data.php` is named anywhere on the site.
     by_id = {int(r["id"]): r for r in rows if r.get("id")}
     # Two independent sources, strongest first. An endpoint a shipped script
     # calls is first-hand evidence of a data API; a captured route that merely
     # looks file-shaped is a guess. Ordering matters because the candidate cap
-    # is a network budget: measured on dvwa14-p6-low, the guess pile alone was
+    # is a network budget: measured on PracticeA14-p6-low, the guess pile alone was
     # 24 deep, so every script-referenced endpoint would have been cut off.
     script_candidates: list[dict] = []
     captured_candidates: list[dict] = []
@@ -2719,7 +2798,7 @@ def _bridge_authz(project, scan_id: int, playbook_engine) -> int:
         origin = f"{parts.scheme}://{parts.netloc}"
         # `script_refs` is a field of the captured response side, not a column
         # of `endpoint_captures` — reading it off the row returns None and the
-        # whole loop silently does nothing (measured on dvwa14-p6-low: the
+        # whole loop silently does nothing (measured on PracticeA14-p6-low: the
         # bridge never fired end-to-end while the live probe did).
         for path in (_side_field(capture.get("auth_json"), "script_refs") or ()):
             if not isinstance(path, str) or not path.startswith("/"):
@@ -2986,7 +3065,7 @@ def _bridge_session_and_csrf(project, scan_id: int, playbook_engine) -> int:
                           endpoint_id, exc)
 
         # The generator shape: a POST form that submits nothing. The route
-        # performs a server action taking no input, and on DVWA that action
+        # performs a server action taking no input, and on PracticeA that action
         # reissues the session identifier. `post_actions` is the only evidence
         # of it, because `parse_forms` drops fieldless forms. Opt-in, bounded
         # to one route per host and WEAK_ID_MAX_CANDIDATES overall.
@@ -3134,7 +3213,7 @@ def csp_relaxations(policy: str) -> list[str]:
       `'unsafe-inline'` (CSP Level 2, backwards compatibility for browsers
       that predate nonces). `script-src 'self' 'unsafe-inline' 'nonce-X'` is
       therefore as strict as `script-src 'self' 'nonce-X'`. Counting it was a
-      false positive: DVWA at `medium` sends exactly that policy and was being
+      false positive: PracticeA at `medium` sends exactly that policy and was being
       reported as permissive.
     * With `'strict-dynamic'` plus a nonce/hash, host-source and scheme-source
       expressions are ignored too, so `https:`/`http:`/`*` stop granting
@@ -3331,7 +3410,7 @@ def _start_heartbeat(db_path: Path, scan_id: int) -> threading.Event:
             except (OSError, ValueError, sqlite3.Error) as exc:
                 # A missed beat is the only sign that this process stopped
                 # writing the row the reconcile pass reads. Logged at debug it
-                # vanished: on demo.testfire.net (2026-11-01) a scan ran with a
+                # vanished: on demo.example.test (2026-11-01) a scan ran with a
                 # dead beat and run.log said nothing about it.
                 HEARTBEAT_ERRORS[scan_id] = f"{type(exc).__name__}: {exc}"
                 missing += 1
@@ -3411,7 +3490,7 @@ def _run_scan(
 
         # The daemon thread above is the only writer of the beat, so one
         # silently failing write path there makes a healthy scan look dead:
-        # measured 2026-11-02 on demo.testfire.net, scan 11 crawled for 300s
+        # measured 2026-11-02 on demo.example.test, scan 11 crawled for 300s
         # while heartbeat_at stayed at its creation value, reconcile closed the
         # row mid-run and every status read reported `failed`. The scan thread
         # now also beats whenever it reports progress, throttled so a chatty
@@ -3714,7 +3793,7 @@ def _error_site(exc: BaseException) -> str:
     required positional arguments" costs a whole diagnosis cycle: the message
     is true and useless. The run log has the traceback, but the scan event —
     the thing the operator actually reads — did not. Measured 2026-11-03 on
-    Juice Shop: crawl_modes failed every scan and the location was invisible.
+    PracticeC: crawl_modes failed every scan and the location was invisible.
     """
     tb = exc.__traceback__
     site = ""
@@ -3729,7 +3808,7 @@ def _readable_error(exc: BaseException) -> str:
     """An exception message an operator can read.
 
     A raw TLS alert lands in ``str(exc)`` as control bytes — measured
-    2026-11-01 on demo.testfire.net: crawl_modes reported
+    2026-11-01 on demo.example.test: crawl_modes reported
     "\x15\x03\x03\x00\x02\x02P" as its failure, which says nothing and
     corrupts any log that carries it. Non-printable characters become spaces,
     and an empty result falls back to the exception's own name.
@@ -3762,7 +3841,7 @@ def run_scan(project, *args, **kwargs):
         # the mirror only costs correctness: the scan snapshots the DB, and
         # the export at the end replaces it wholesale — every row another
         # request wrote during the run is erased. Measured 2026-11-02 on
-        # demo.testfire.net: a scan row created after a long scan started was
+        # demo.example.test: a scan row created after a long scan started was
         # 404 on its own status URL, and heartbeats written into the mirror
         # made a live scan look dead to the reconcile pass.
         return _run_scan_with_tls(project, *args, **kwargs)

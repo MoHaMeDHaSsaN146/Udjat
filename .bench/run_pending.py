@@ -21,7 +21,7 @@ sys.path.insert(0, "/mnt/hgfs/Udjat")
 from app import auto_checks, checks, db, runtime  # noqa: E402
 from app.scheduler import resolve_project  # noqa: E402
 
-PROJECT = "bwapp-r4"
+PROJECT = "PracticeB-r4"
 BATCH = 20
 DISK_FLOOR_GB = 3.0
 OUT = "/mnt/hgfs/Udjat/.bench/pending_run.jsonl"

@@ -63,21 +63,51 @@ def run(ctx: Context) -> list[Result]:
     headers = {**ctx.headers, "Cache-Control": "no-cache, no-store",
                "Pragma": "no-cache"}
     first = ctx.get(url, headers=headers)
+    first_status = int(first.get("status") or 0)
+    if first_status == 0:
+        return [Result(
+            NAME, CATEGORY, "blocked",
+            "The page could not be fetched",
+            f"GET {route}: status={first_status}; "
+            f"{first.get('error') or 'no response'}",
+            url=url)]
+    if not 200 <= first_status < 300:
+        return [Result(
+            NAME, CATEGORY, "blocked",
+            "The page answered without a document to compare",
+            f"GET {route}: status={first_status}", url=url,
+            status=first_status)]
+
+    # A ``nonce`` attribute without a policy is inert: the browser does not
+    # enforce it.  Comparing two inert attributes would report a "CSP nonce"
+    # that no CSP exists to reuse, so the policy is the precondition, not the
+    # attribute.
+    policy = _headers(first).get("content-security-policy", "")
+    if not _NONCE_POLICY.search(policy):
+        return [Result(
+            NAME, CATEGORY, "negative",
+            "The response carries no CSP nonce to compare",
+            f"GET {route}: status={first_status}; "
+            f"policy={'present' if policy else 'absent'}; "
+            "a nonce attribute without a policy is inert",
+            url=url, status=first_status)]
+
     second = ctx.get(url, headers=headers)
-    statuses = (int(first.get("status") or 0), int(second.get("status") or 0))
-    if 0 in statuses:
+    second_status = int(second.get("status") or 0)
+    statuses = (first_status, second_status)
+    if second_status == 0:
         return [Result(
             NAME, CATEGORY, "blocked",
             "The page could not be fetched twice",
             f"GET {route}: statuses={statuses}; "
-            f"{first.get('error') or second.get('error') or 'no response'}",
+            f"{second.get('error') or 'no response'}",
             url=url)]
-    if not all(200 <= status < 300 for status in statuses):
+    if not 200 <= second_status < 300:
         return [Result(
             NAME, CATEGORY, "blocked",
             "The page answered without a document to compare",
             f"GET {route}: statuses={statuses}", url=url,
-            status=statuses[0])]
+            status=first_status)]
 
     first_nonce, first_source = _nonce(first)
     second_nonce, second_source = _nonce(second)

@@ -9,7 +9,7 @@ reach the internet, and it never proves a *file* was read), and
 declared entity — a parser that expands internal entities may still resolve
 external ones to nothing.
 
-Measured on ginandjuice.shop 2026-10-29 (round 13): the stock endpoint expands
+Measured on PracticeC.shop 2026-10-29 (round 13): the stock endpoint expands
 internal entities, resolves ``SYSTEM "file:///etc/hostname"`` to nothing, and
 rejects every namespace declaration with a bare "XML parsing error". There is no
 in-band echo of the value and the numeric answer is random, so neither an echo

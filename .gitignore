@@ -47,8 +47,8 @@ labs/**/raw/
 
 # Lab application source, target code, raw evidence and lab-only tooling
 /.bench/
-bwapp.zip
-**/bwapp.zip
+PracticeB.zip
+**/PracticeB.zip
 /labs/**/evidence/
 /labs/**/snapshots/
 /labs/**/runs/
@@ -58,10 +58,10 @@ bwapp.zip
 /labs/**/*.har
 /labs/**/*.jsonl
 /labs/**/ATTEMPT-*.md
-/labs/bwapp/forms-*.json
-/labs/bwapp/pending-probes*.json
-/labs/bwapp/sqlmap-rerun-prior-results-*.json
-/labs/bwapp/tools/
+/labs/PracticeB/forms-*.json
+/labs/PracticeB/pending-probes*.json
+/labs/PracticeB/sqlmap-rerun-prior-results-*.json
+/labs/PracticeB/tools/
 
 # Session cookies, tokens and raw header captures (never commit)
 tool_logs/
@@ -104,3 +104,9 @@ man.tmp.json
 # Runtime/test artifacts (2026-11-11)
 /logs/
 /tests/logs/
+
+# Root review/delivery artifacts (local only; never commit)
+/PracticeA-*
+/PROBLEMS-FOUND.md
+/udjat-catalog-*.docx
+/app/pathways.zip

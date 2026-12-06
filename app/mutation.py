@@ -34,7 +34,7 @@ never written: a subscription test carries an address and a login test carries
 a password.
 
 One exemption, and only one: a **loopback** host (``127.0.0.1``, ``::1``,
-``localhost``).  A fixture or a DVWA container on this machine is not a live
+``localhost``).  A fixture or a PracticeA container on this machine is not a live
 target, and refusing it would break the tool's own verified checks and its
 integration tests — a network ban that wide is not a safety feature, it is an
 outage.  Every live target still needs an explicit policy, and an explicit

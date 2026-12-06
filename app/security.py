@@ -21,6 +21,15 @@ AUTH_FAIL_COOLDOWN = 300.0
 # carries it automatically. Header-class only - no query-string tokens.
 WS_COOKIE_NAME = 'udjat_ws'
 
+#: Response headers that keep a powerful local dashboard out of foreign frames.
+#: They apply to successful HTTP responses; auth/origin refusals are text-only.
+SECURITY_HEADERS = (
+    (b'x-frame-options', b'DENY'),
+    (b'x-content-type-options', b'nosniff'),
+    (b'referrer-policy', b'no-referrer'),
+    (b'content-security-policy', b"frame-ancestors 'none'"),
+)
+
 
 def _ws_cookie_value(token: str) -> str:
     return hmac.new(token.encode('utf-8'), b'udjat-websocket-v1', hashlib.sha256).hexdigest()
@@ -135,12 +144,17 @@ class AccessGuard:
             return
 
         async def guarded_send(message):
-            if set_ws_cookie and message.get('type') == 'http.response.start':
+            if message.get('type') == 'http.response.start':
                 headers_out = list(message.get('headers', []))
-                headers_out.append((
-                    b'set-cookie',
-                    (f'{WS_COOKIE_NAME}={_ws_cookie_value(token)}; Path=/; '
-                     'HttpOnly; SameSite=Strict' + ('; Secure' if scope.get('scheme') == 'https' else '')).encode()))
+                present = {name.lower() for name, _ in headers_out}
+                for name, value in SECURITY_HEADERS:
+                    if name not in present:
+                        headers_out.append((name, value))
+                if set_ws_cookie:
+                    headers_out.append((
+                        b'set-cookie',
+                        (f'{WS_COOKIE_NAME}={_ws_cookie_value(token)}; Path=/; '
+                         'HttpOnly; SameSite=Strict' + ('; Secure' if scope.get('scheme') == 'https' else '')).encode()))
                 message = {**message, 'headers': headers_out}
             await send(message)
 

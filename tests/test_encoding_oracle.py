@@ -2,7 +2,7 @@
 
 Measured 2026-10-28: its evidence inventory held eight prose tokens and zero
 Tier B tokens, so `_tier_gate` (>=1 Tier B hit) rejected every pair before the
-score mattered. That is a library defect, not a property of DVWA: the draft
+score mattered. That is a library defect, not a property of PracticeA: the draft
 described "confirm the exact Base64 output" and the engine had no token that
 could ever represent "the response carried an encoding of a message".
 

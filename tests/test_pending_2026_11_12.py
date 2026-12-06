@@ -82,18 +82,18 @@ class HeaderCaseTest(unittest.TestCase):
                 patch.object(mutation, "permit", return_value=True):
             code, _hdrs, _body = checks._http(
                 "GET", "http://example.test/x",
-                headers={"bWAPP": "marker", "Cookie": "a=b"})
+                headers={"PracticeB": "marker", "Cookie": "a=b"})
 
         self.assertEqual(code, 200)
-        self.assertEqual(captured.get("bWAPP"), "marker")
+        self.assertEqual(captured.get("PracticeB"), "marker")
         self.assertEqual(captured.get("Cookie"), "a=b")
-        self.assertNotIn("Bwapp", captured)
+        self.assertNotIn("Practiceb", captured)
 
 
 class WireHeaderCaseTest(unittest.TestCase):
     def test_the_wire_keeps_the_operator_header_spelling(self):
-        # urllib's HTTPHandler.do_open title-cases every header (bWAPP ->
-        # Bwapp).  The budget transport now uses a case-preserving open; this
+        # urllib's HTTPHandler.do_open title-cases every header (PracticeB ->
+        # Practiceb).  The budget transport now uses a case-preserving open; this
         # pins the actual mapping handed to http.client, not just req.headers.
         from app import budget_http
 
@@ -116,12 +116,12 @@ class WireHeaderCaseTest(unittest.TestCase):
                 pass
 
         req = urllib.request.Request("http://example.test/x")
-        req.headers = {"bWAPP": "marker", "Cookie": "a=b"}
+        req.headers = {"PracticeB": "marker", "Cookie": "a=b"}
         req.add_unredirected_header("Host", "example.test")
         budget_http._open_preserving_case(FakeConnection, req)
 
-        self.assertEqual(captured.get("bWAPP"), "marker")
-        self.assertNotIn("Bwapp", captured)
+        self.assertEqual(captured.get("PracticeB"), "marker")
+        self.assertNotIn("Practiceb", captured)
 
 
 class SubmitButtonTest(unittest.TestCase):
@@ -250,7 +250,7 @@ class ScriptReflectionTest(unittest.TestCase):
         def handler(method, url, kw):
             headers = kw.get("headers") or {}
             seen.update(headers)
-            value = headers.get("bWAPP", "")
+            value = headers.get("PracticeB", "")
             if "udjat-baseline" in value:
                 return _result("baseline", "<html></html>")
             return _result("probe", "<html>" + value + "</html>")
@@ -259,10 +259,10 @@ class ScriptReflectionTest(unittest.TestCase):
             result = checks.check_reflected_script_xss(
                 {"hostname": "example.test"},
                 {"url": "https://example.test/xss", "param": "x",
-                 "source": "header", "field": "bWAPP"},
+                 "source": "header", "field": "PracticeB"},
                 SimpleNamespace(project_dir=Path(".")))
         self.assertEqual(result.verdict, "confirmed")
-        self.assertIn("bWAPP", seen)
+        self.assertIn("PracticeB", seen)
 
 
 class BooleanAccessTest(unittest.TestCase):

@@ -368,12 +368,12 @@ named” before importing project code; all real checks are on Kali.
 
 ---
 
-## 2026-11-30 11:32 UTC — [agent-5] DVWA LOW TRIAL — LIVE, TREE EXECUTION BLOCKED
+## 2026-11-30 11:32 UTC — [agent-5] PracticeA LOW TRIAL — LIVE, TREE EXECUTION BLOCKED
 
-**Operator report:** DVWA already runs at `http://192.168.1.35:8080/setup.php`. Verified
+**Operator report:** PracticeA already runs at `http://192.168.1.35:8080/setup.php`. Verified
 on Kali: setup says the database is already set up; a manual admin login reaches
 `security=low`. No install or setup write was performed. The session was supplied only
-through `DVWA_COOKIE` for this trial; nothing was saved in `app/sessions.py`.
+through `PracticeA_COOKIE` for this trial; nothing was saved in `app/sessions.py`.
 
 **Tree discovery:** 90 trees (89 read-only, 1 `auth_attempt`), 31 chains, **0
 executable**, 31 withheld. Every `execute()` result is `blocked: no-role-bound-site`;
@@ -389,7 +389,7 @@ external nodes or non-read-only segments.
 - SQLi page `/vulnerabilities/sqli/`: `verbose_error_probe` **negative**; it is not a
   SQLi oracle, so this does not clear the known issue.
 - CSRF `/vulnerabilities/csrf/`: form-surface probe **negative**, but it only inspects
-  POST forms and DVWA's password form is GET — not a no-CSRF verdict; dossier only.
+  POST forms and PracticeA's password form is GET — not a no-CSRF verdict; dossier only.
 - Stored XSS (write) and command injection (critical) were not run.
 
 **Incident:** the promoted `lfi_wrapper_probe` derived `index.php` for the FI route; that
@@ -397,14 +397,14 @@ page includes itself and hung the single-threaded PHP server. The 8080 server wa
 restarted on the same port (new PID 377485) and the harness now reads
 `include.php` explicitly. The capability gap is recorded, not patched in core.
 
-**Artifacts:** `DVWA-TRIAL.md`, `labs/dvwa-trial/DVWA-TRIAL.json`,
-`labs/dvwa-trial/pathways-shadow.json`, `labs/dvwa-trial/run_trial.py`.
+**Artifacts:** `PracticeA-TRIAL.md`, `labs/PracticeA-trial/PracticeA-TRIAL.json`,
+`labs/PracticeA-trial/pathways-shadow.json`, `labs/PracticeA-trial/run_trial.py`.
 `labs/` is locally excluded by `.git/info/exclude`, so the harness is present on the
-share but not staged; only `DVWA-TRIAL.md` is untracked at the root. No commit, no push.
+share but not staged; only `PracticeA-TRIAL.md` is untracked at the root. No commit, no push.
 
-**Operational dependency:** DVWA on 8080 reads MariaDB on `127.0.0.1:3307`.  The
+**Operational dependency:** PracticeA on 8080 reads MariaDB on `127.0.0.1:3307`.  The
 root-owned `/var/lib/mysql` cannot be started as `kali` without elevation, so 3307 is a
-local copy at `/home/kali/dvwa-db-copy`, owned by `kali`; stopping it makes 8080 return
+local copy at `/home/kali/PracticeA-db-copy`, owned by `kali`; stopping it makes 8080 return
 500.  After the cleanup mistake it was recreated and 8080/login both returned 200 again.
 Leave 3307 running while 8080 is in use.
 
@@ -413,10 +413,10 @@ and no stored-XSS write tree exist; the site binder remains the blocking gap.
 
 ---
 
-## 2026-11-30 12:20 UTC — [agent-5] FULL FOUR-LEVEL DVWA MATRIX — COMPLETE
+## 2026-11-30 12:20 UTC — [agent-5] FULL FOUR-LEVEL PracticeA MATRIX — COMPLETE
 
 **What changed:** the Low-only trial was extended to Low, Medium, High and Impossible
-over all 19 DVWA vulnerability pages. Security was switched through `security.php` with
+over all 19 PracticeA vulnerability pages. Security was switched through `security.php` with
 the current `user_token`, every level was read back, and the session was restored to
 `low`. No password/file/account change, login attempt or valid command; the command
 check uses only a harmless `echo` marker.
@@ -425,9 +425,9 @@ check uses only a harmless `echo` marker.
 session IDs and open redirect now separate the vulnerable levels from Impossible.
 Stored XSS/upload/CAPTCHA/brute/auth-bypass/BAC/cryptography are dossiers; DOM XSS,
 API and JavaScript are not-run because there is no promoted read-only oracle. The
-matrix is in `DVWA-FULL-REPORT.md`; every before/after fix is in `PROBLEMS-FOUND.md`.
+matrix is in `PracticeA-FULL-REPORT.md`; every before/after fix is in `PROBLEMS-FOUND.md`.
 
-**Old baseline:** the four `dvwa9-*` project databases contain 0 active findings
+**Old baseline:** the four `PracticeA9-*` project databases contain 0 active findings
 (`INPVAL/AUTHN/AUTHZ/SESS/CLIENT/BUSLOGIC/CRYPST`); their 99–102 rows are recon. The
 old log also warned Low SQLi showed no error marker. The old premise was false; the new
 probe layer is already stronger, but still not complete.
@@ -446,8 +446,8 @@ No site binder was added; executable count remains zero after the fixes.
 `update_docs.py` updated and `--check` current. Full suite: **Ran 4379 tests in
 1608.436s, OK (skipped=2), RC=0**.
 
-**Artifacts:** `DVWA-FULL-REPORT.md`, `PROBLEMS-FOUND.md`,
-`labs/dvwa-trial/full_matrix.py`, `labs/dvwa-trial/DVWA-FULL-REPORT.json`. No commit,
+**Artifacts:** `PracticeA-FULL-REPORT.md`, `PROBLEMS-FOUND.md`,
+`labs/PracticeA-trial/full_matrix.py`, `labs/PracticeA-trial/PracticeA-FULL-REPORT.json`. No commit,
 no push; `labs/` is locally excluded.
 
 ---
@@ -486,19 +486,19 @@ same 10k run measures 22.5–25.8s against the 30s gate, so its 4–8s margin is
 load-sensitive on this VM. No matcher or playbook code changed in this batch.
 No commit, no push.
 
-## 2026-11-30 18:58:36 UTC — [agent-5] DVWA round 2 — blocked cells diagnosed and rerun
+## 2026-11-30 18:58:36 UTC — [agent-5] PracticeA round 2 — blocked cells diagnosed and rerun
 
-**Scope.** Local DVWA only. The five blocked cells from the first matrix (SQLi Low/Medium/High, API 4/4, Auth Bypass High) were diagnosed on Kali; the read-only matrix and the operator-authorized dossier harness were rerun. No DVWA challenge source was changed.
+**Scope.** Local PracticeA only. The five blocked cells from the first matrix (SQLi Low/Medium/High, API 4/4, Auth Bypass High) were diagnosed on Kali; the read-only matrix and the operator-authorized dossier harness were rerun. No PracticeA challenge source was changed.
 
-**Root causes and fixes.** (1) PHP 8.4 raised `mysqli_sql_exception` on the intentional SQLi/AuthBypass SQL, so DVWA's own error HTML never ran: Kali-only `/home/kali/dvwa/mysqli_compat.php` with `mysqli_report(MYSQLI_REPORT_OFF)` via `auto_prepend_file`. (2) `php -S` ignores `.htaccess` and the API had no `vendor/`: `/home/kali/dvwa/router.php` maps `/vulnerabilities/api/vN/` to `public/index.php` with `chdir(public)`, plus `composer install`. (3) The Auth Bypass marker was 19 chars against `first_name varchar(15)`: now `UDJAT_{token[:8]}` (14) with body evidence. (4) SQLi High hides the SQL text behind `Something went wrong.`: added that marker to the lab oracle. (5) Weak IDs: `token_randomness_probe` now predicts the next value before one extra issuance; an exact match is `confirmed`, a miss stays `candidate`.
+**Root causes and fixes.** (1) PHP 8.4 raised `mysqli_sql_exception` on the intentional SQLi/AuthBypass SQL, so PracticeA's own error HTML never ran: Kali-only `/home/kali/PracticeA/mysqli_compat.php` with `mysqli_report(MYSQLI_REPORT_OFF)` via `auto_prepend_file`. (2) `php -S` ignores `.htaccess` and the API had no `vendor/`: `/home/kali/PracticeA/router.php` maps `/vulnerabilities/api/vN/` to `public/index.php` with `chdir(public)`, plus `composer install`. (3) The Auth Bypass marker was 19 chars against `first_name varchar(15)`: now `UDJAT_{token[:8]}` (14) with body evidence. (4) SQLi High hides the SQL text behind `Something went wrong.`: added that marker to the lab oracle. (5) Weak IDs: `token_randomness_probe` now predicts the next value before one extra issuance; an exact match is `confirmed`, a miss stays `candidate`.
 
-**Files.** `app/capabilities/token_randomness_probe.py`, `tests/test_token_randomness_probe.py`, `labs/dvwa-trial/full_matrix.py`, `labs/dvwa-trial/dossiers.py` (labs ignored by Git), `PROBLEMS-FOUND.md`, `PROGRESS.md`.
+**Files.** `app/capabilities/token_randomness_probe.py`, `tests/test_token_randomness_probe.py`, `labs/PracticeA-trial/full_matrix.py`, `labs/PracticeA-trial/dossiers.py` (labs ignored by Git), `PROBLEMS-FOUND.md`, `PROGRESS.md`.
 
 **Results.** Dossiers: **20 confirmed, 8 negative, 0 blocked**. Matrix: **39 confirmed, 8 candidate, 21 negative, 0 blocked, 8 dossier** = **47/76 positive** (was 42), **47/68 in-scope**. API 4/4 confirmed (hardcoded users; no per-level gate — dossier measurement), Auth Bypass Low/Medium/High confirmed by a persisted write (Impossible negative), SQLi and Weak IDs Low/Medium/High confirmed (Impossible negative). 99 recorded requests; `security=low` restored. Candidates: Reflected XSS (3), CSRF (2), CSP (3); brute force and cryptography remain operator-excluded.
 
 **Checks.** Kali focused token tests: `Ran 9 tests in 2.396s`, **OK**; matrix `RC=0`; `update_docs.py` and `--check` run. Full suite started on Kali after the probe change; its result is recorded in `agent work/agent5/work-log.txt` when it finishes.
 
-**Limitations.** The environment fixes are Kali deployment files, not repository changes; a fresh DVWA deployment needs the same router/prepend/composer steps. Candidates still need an execution/state step; tree execution remains `blocked: no-role-bound-site` (90 trees / 31 chains / 0 executable). No commit or push.
+**Limitations.** The environment fixes are Kali deployment files, not repository changes; a fresh PracticeA deployment needs the same router/prepend/composer steps. Candidates still need an execution/state step; tree execution remains `blocked: no-role-bound-site` (90 trees / 31 chains / 0 executable). No commit or push.
 
 
 ### 2026-11-30 19:33:24 UTC — round-2 gate result
@@ -513,10 +513,10 @@ fp=0 fn=0). No matcher changed, no commit.
 
 ## 2026-12-01 09:07 UTC — [agent-5] old-baseline provenance + perf gate calibration
 
-**Old-system baseline.** The 101/102/99/99 totals were real but unsourced in the delivered report: the four `projects/dvwa9-*/project.db` files live in the edit tree, while the matrix ran from `~/udjat-work`, which has no `projects/` directory, so its first pass recorded `available: false`. Re-queried read-only on Kali through the shared tree (`DVWA_PROJECTS_ROOT=/home/kali/hgfs/Udjat/projects`): **101/102/99/99 rows, 0 active**; every row is `INFO` (99/100/97/97) or `CONFIG` (2/2/2/2). `full_matrix.old_baseline()` now honors the root override and opens each database with `mode=ro`; the JSON records each path plus a provenance note; the MD and PROBLEMS text no longer claim the run read a path it could not see.
+**Old-system baseline.** The 101/102/99/99 totals were real but unsourced in the delivered report: the four `projects/PracticeA9-*/project.db` files live in the edit tree, while the matrix ran from `~/udjat-work`, which has no `projects/` directory, so its first pass recorded `available: false`. Re-queried read-only on Kali through the shared tree (`PracticeA_PROJECTS_ROOT=/home/kali/hgfs/Udjat/projects`): **101/102/99/99 rows, 0 active**; every row is `INFO` (99/100/97/97) or `CONFIG` (2/2/2/2). `full_matrix.old_baseline()` now honors the root override and opens each database with `mode=ro`; the JSON records each path plus a provenance note; the MD and PROBLEMS text no longer claim the run read a path it could not see.
 
 **Perf gate.** `PERF_GATE_SECONDS` and `tests/test_phase16.py` `MATCH_CEILING` raised 30s → 45s with the evidence in comments: 7.94s isolated, 31.02s under the full suite on the same 2-vCPU VM; 45s keeps ~5.7x headroom over the isolated measurement. The ground-truth description now says 45s; `thresholds_sha256` was recomputed because that text sits inside `fixtures[]` (`expect`/`request_cap` unchanged).
 
 **Checks.** Focused: training module **17/17 OK** in 44.9s (`TRAINING_MATCH_CEILING 17.10s`); Phase 16 perf **1/1 OK** (`MATCH_CEILING 3.74s`). Three consecutive full suites after the change, all `RC=0`: **4388 tests / 990.158s / OK (skipped=4)**, **4388 / 910.993s / OK**, **4388 / 942.895s / OK**; `TRAINING_MATCH_CEILING` 14.69/18.24/17.74s, `MATCH_CEILING` 3.80/3.14/3.76s. `update_docs.py` + `--check` current.
 
-**Files.** `labs/dvwa-trial/full_matrix.py`, `DVWA-FULL-REPORT.md`, `labs/dvwa-trial/DVWA-FULL-REPORT.json`, `tests/lab_app/training_measure.py`, `tests/lab_app/training_ground_truth.json`, `tests/lab_app/training_baseline.json`, `tests/test_phase16.py`, `tests/test_lab_training_ground_truth.py`, `docs/TRAINING_LAB.md`, `PROBLEMS-FOUND.md`, `PROGRESS.md`, `docs/CODE_MAP.md`, `docs/FUNCTION_INDEX.md`. No commit, no push.
+**Files.** `labs/PracticeA-trial/full_matrix.py`, `PracticeA-FULL-REPORT.md`, `labs/PracticeA-trial/PracticeA-FULL-REPORT.json`, `tests/lab_app/training_measure.py`, `tests/lab_app/training_ground_truth.json`, `tests/lab_app/training_baseline.json`, `tests/test_phase16.py`, `tests/test_lab_training_ground_truth.py`, `docs/TRAINING_LAB.md`, `PROBLEMS-FOUND.md`, `PROGRESS.md`, `docs/CODE_MAP.md`, `docs/FUNCTION_INDEX.md`. No commit, no push.

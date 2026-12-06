@@ -1,6 +1,6 @@
 """G-9: a vendor banner names a product, not every product that vendor ships.
 
-Measured on demo.testfire.net (2026-10-30): the tech finding
+Measured on demo.example.test (2026-10-30): the tech finding
 ``Apache-Coyote/1.1`` produced five suggestions, four of them for products it
 is not — Superset, httpd 2.4.49, Struts 2 and the httpd-only server-status
 page. The banner names Tomcat (Coyote is Tomcat's connector); the matcher was
@@ -27,7 +27,7 @@ WRONG_ON_COYOTE = {
 def _tech(value: str, fid: int = 1) -> dict:
     return {
         "id": fid,
-        "hostname": "demo.testfire.net",
+        "hostname": "demo.example.test",
         "kind": "tech",
         "value": value,
         "endpoint_path": None,
@@ -91,7 +91,7 @@ class TechProductScope(unittest.TestCase):
 
     def _ids(self, value: str) -> set[str]:
         finding = _tech(value)
-        tech_map = {"demo.testfire.net": [value]}
+        tech_map = {"demo.example.test": [value]}
         return {s.playbook_id
                 for s in pe.match_all(self.playbooks, [finding], tech_map)}
 
@@ -154,9 +154,9 @@ class TechProductScope(unittest.TestCase):
         superset = next(
             p for p in self.playbooks
             if p.id == "cve-2023-27524-apache-superset-default-secret-key-session-si")
-        endpoint = {"id": 2, "hostname": "demo.testfire.net",
+        endpoint = {"id": 2, "hostname": "demo.example.test",
                     "kind": "endpoint",
-                    "value": "demo.testfire.net/CVE-2023-27524",
+                    "value": "demo.example.test/CVE-2023-27524",
                     "endpoint_path": "/CVE-2023-27524",
                     "category": "INFO", "raw_json": None}
         self.assertFalse(pe._tech_product_conflict(superset, "endpoint",

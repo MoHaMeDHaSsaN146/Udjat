@@ -259,7 +259,7 @@ def _primary_submit(fields):
     """The submit control a legacy login handler expects to be pressed.
 
     PHP and ASP forms commonly gate their POST handler on the submit button's
-    name (bWAPP 2.2 requires ``form=submit``). Hidden state alone is not
+    name (PracticeB 2.2 requires ``form=submit``). Hidden state alone is not
     enough, so choose one real submit control, preferring a login-shaped one.
     Image and generic button controls are not pressed: they can carry UI-only
     or coordinate semantics.

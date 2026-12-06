@@ -104,14 +104,14 @@ class ProjectScopeTests(unittest.TestCase):
         self.assertEqual(scan.project_base_url(project), "")
 
     def test_a_context_path_becomes_a_crawl_seed_not_a_scope_narrowing(self):
-        project = scan.ensure_project("http://demo.example.test:8080/WebGoat/")
-        self.assertEqual(scan.project_seed_paths(project), ["/WebGoat"])
+        project = scan.ensure_project("http://demo.example.test:8080/PracticeD/")
+        self.assertEqual(scan.project_seed_paths(project), ["/PracticeD"])
         self.assertEqual(scan.project_start_url(project),
-                         "http://demo.example.test:8080/WebGoat")
+                         "http://demo.example.test:8080/PracticeD")
         # The origin rule keeps the whole host in scope; the path is a start
-        # point, so a link to /WebGoat/login is allowed.
+        # point, so a link to /PracticeD/login is allowed.
         self.assertTrue(scope.is_in_scope(
-            "http://demo.example.test:8080/WebGoat/login",
+            "http://demo.example.test:8080/PracticeD/login",
             scope.load_scope_lines(project.project_dir)))
 
 

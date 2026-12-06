@@ -22,7 +22,7 @@ for every request cannot confirm.  A profile may replace the list with
 at most six requests; the decoded blob is measured, never stored.
 
 The resource defaults to the route's own script.  A front controller that
-includes itself would recurse (DVWA's ``fi/`` page is one), so a profile may
+includes itself would recurse (PracticeA's ``fi/`` page is one), so a profile may
 name a different real file with ``settings.file_resource``.  The baseline and
 all three payloads use that one name, which keeps the comparison honest: a
 baseline blob from the same resource is still rejected below.

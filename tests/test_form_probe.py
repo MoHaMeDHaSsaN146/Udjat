@@ -30,7 +30,7 @@ class FormProbeTest(unittest.TestCase):
     def test_both_methods_are_inventoried_and_only_get_carries_params(self):
         # 2026-11-02: POST actions are recorded too, because keeping GET only
         # hid every POST route from the endpoint table (/bank/showTransactions
-        # never appeared for demo.testfire.net). The GET form is the one that
+        # never appeared for demo.example.test). The GET form is the one that
         # carries probe-able parameters.
         forms = m._forms(PAGE, "https://t.test/")
         self.assertEqual(len(forms), 2)

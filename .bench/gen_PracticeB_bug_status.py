@@ -1,4 +1,4 @@
-"""Emit labs/bwapp/bug-status.md: one bWAPP vulnerability per row.
+"""Emit labs/PracticeB/bug-status.md: one PracticeB vulnerability per row.
 
 The ground truth is the target's own `bugs.txt` (label,script per line). The
 status of each row comes only from rows this project recorded: a confirmed
@@ -8,7 +8,7 @@ vulnerability, and `not_reached` is the honest answer for a script the scan
 never saw.
 
 Run on Kali (the only execution host):
-    python3 .bench/gen_bwapp_bug_status.py
+    python3 .bench/gen_PracticeB_bug_status.py
 """
 from __future__ import annotations
 
@@ -23,8 +23,8 @@ sys.path.insert(0, "/mnt/hgfs/Udjat")
 
 from app.scheduler import resolve_project  # noqa: E402
 
-PROJECT = "bwapp-r4"
-BASE = Path("/mnt/hgfs/Udjat/labs/bwapp")
+PROJECT = "PracticeB-r4"
+BASE = Path("/mnt/hgfs/Udjat/labs/PracticeB")
 BUGS = BASE / "bugs.txt"
 COVER = BASE / "coverage.json"
 OUT = BASE / "bug-status.md"
@@ -264,7 +264,7 @@ def main() -> int:
         by_category.setdefault(row["category"], Counter())[row["status"]] += 1
 
     lines = [
-        "# bWAPP 2.2 — حالة كل ثغرة في Udjat",
+        "# PracticeB 2.2 — حالة كل ثغرة في Udjat",
         "",
         f"المرجع: `bugs.txt` الخاص بالهدف نفسه ({total} ثغرة بعد استبعاد عناوين الأقسام و`portal.php`).",
         "الحالة مأخوذة من صفوف المشروع `" + PROJECT + "` فقط: حكم مؤكّد، أو فحص نُفِّذ ولم يؤكّد،",

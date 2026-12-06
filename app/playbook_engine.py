@@ -169,7 +169,7 @@ TIER_A_CLASSES = frozenset({"prose", "seg"})
 # nothing about a route). `hdr:location` is the second, for the same reason:
 # every session-gated app answers 302 + Location, so "this route redirects" is
 # not evidence that a *feature* (2FA, OAuth, SSO) exists. Measured on
-# ginandjuice.shop 2026-10-28: `/login` + one redirect header admitted
+# PracticeC.shop 2026-10-28: `/login` + one redirect header admitted
 # opencode2-2fa-simple-bypass at 0.4985 (+0.1485 over threshold) on a shop with
 # no second factor anywhere. `hdr:set-cookie` was already refused at the
 # tokenizer for the same reason.
@@ -218,7 +218,7 @@ _KIND_WORDS = frozenset({"live_host", "fuzz_hit", "endpoint"})
 # --- draft identity gate (2026-11-07) ---------------------------------------
 # A draft is untested, so its trigger must name something the finding actually
 # shows. These words appear in the prose of almost every finding and therefore
-# cannot identify a product or a technique. Measured on Juice Shop: 40 of 48
+# cannot identify a product or a technique. Measured on PracticeC: 40 of 48
 # suggestions came from drafts matching words like "access", "check" and "api"
 # inside the human-readable value — a Joomla CVE was suggested on the finding
 # "Access log is downloadable" because its trigger contained "access" and
@@ -888,7 +888,7 @@ BODY_FORMATS: dict[str, dict] = {
         # A COMPLETE phpinfo table, not a page that mentions the words: the
         # real page always prints the PHP version next to the Zend Engine
         # block (and the credits section). The old `php version` +
-        # `configuration` pair also matched DVWA's instructions.php and
+        # `configuration` pair also matched PracticeA's instructions.php and
         # setup.php, which merely discuss PHP configuration — with the
         # strong-format floor that produced 18 false phpinfo suggestions.
         "phrases": ("phpinfo", "php version", "php information"),
@@ -1919,7 +1919,7 @@ def _live_host_value(value: str) -> str:
 # it as the Tier B signal the gate requires.
 # Filenames every web app ships. A draft that mentions one in passing (or a
 # target that happens to expose /login.php) must not become a structural
-# partner: the DVWA run matched CVE-2024-0012 (PAN-OS) on /login.php purely
+# partner: the PracticeA run matched CVE-2024-0012 (PAN-OS) on /login.php purely
 # because the draft's text says "/php/login.php". These are NOT evidence on
 # either side of the comparison.
 _GENERIC_FILE_TOKENS = frozenset({
@@ -1987,7 +1987,7 @@ _GENERIC_JSON_KEYS = frozenset({
 # Form/query names too generic to name a mechanism. A login's `username`, a
 # search box's `q`, or a selector's `default` is an ordinary slot: promoting it
 # to `param:`/`form-param:` made unrelated playbooks fire (a `name` field on
-# DVWA's reflected-XSS page matched ssti-probe and a package.json draft). The
+# PracticeA's reflected-XSS page matched ssti-probe and a package.json draft). The
 # exception is a sink-shaped name in STRONG_FORM_PARAMS (file, page, url, cmd
 # ...): those stay evidence even when they are also common JSON keys.
 # The set itself lives in app.inputs, next to STRONG_FORM_PARAMS, because the
@@ -2189,7 +2189,7 @@ def _response_tokens(finding: dict) -> dict[str, tuple[float, str]]:
                 # relative. The absolute-only rule looked reasonable but made
                 # the SAME route yield different evidence depending on which
                 # redirect hop the capture happened to bind: measured on
-                # ginandjuice.shop 2026-10-28, one run stored
+                # PracticeC.shop 2026-10-28, one run stored
                 # `location: https://host/my-account` and another
                 # `location: /login` for the same /my-account endpoint, and a
                 # suggestion appeared/disappeared with it. The token itself is
@@ -2763,7 +2763,7 @@ def _force_allowed(playbook: Playbook, finding: dict) -> bool:
     A force-list is operator intent, not evidence. Drafts are untested and
     must still match their own trigger. Upload probes must name an upload
     surface; otherwise one approved upload playbook is force-listed onto every
-    static asset and every API route (the 161-item Juice Shop noise).
+    static asset and every API route (the 161-item PracticeC noise).
     """
     if playbook.tier == "draft":
         return False
@@ -3068,7 +3068,7 @@ def observed_http_facts(finding: dict) -> dict:
     ``Allow`` header is itself a closed list of HTTP methods, and the drafts
     about method exposure make their discriminator the METHOD, not the header
     name. Without it, ``broad-trace-method-enabled`` fired on ``Allow: POST``
-    with no TRACE anywhere (measured on ginandjuice, 2026-10-30).
+    with no TRACE anywhere (measured on PracticeC, 2026-10-30).
     """
     value = str(finding.get('value') or '')
     path = str(finding.get('endpoint_path') or '')
@@ -3150,7 +3150,7 @@ def _contradicted_by_capture(playbook: Playbook, observed: dict) -> bool:
             return True
     # A 4xx/5xx answer is not a successful observation for a draft whose own
     # rule needs a 2xx, or which calls that refusal inconclusive. Measured on
-    # ginandjuice: three drafts fired on the same `405 Allow: POST`, and every
+    # PracticeC: three drafts fired on the same `405 Allow: POST`, and every
     # one of them says in its own steps that the 4xx is not_found/inconclusive.
     status = observed.get('status')
     if isinstance(status, int) and 400 <= status <= 599:
@@ -3168,7 +3168,7 @@ def _contradicted_by_capture(playbook: Playbook, observed: dict) -> bool:
     rule_text = f'{text} {steps_text}'.lower()
     # A confirmation that needs a reflected value cannot be satisfied by a
     # response that was never asked to reflect anything. Measured on
-    # ginandjuice: `response-file-download-json` fired on `/blog`'s search form
+    # PracticeC: `response-file-download-json` fired on `/blog`'s search form
     # field and its own step says "confirm only when the body reflects the
     # canary" — there is no query string, so nothing was reflected. The phrase
     # is deliberately exact: only this draft's confirmation uses it.
@@ -3192,7 +3192,7 @@ def _contradicted_by_capture(playbook: Playbook, observed: dict) -> bool:
 
 # ---- "a token is missing" is contradicted by seeing the token --------------
 #
-# Measured 2026-10-28 on DVWA at `high` and `impossible`: the csrf draft fired
+# Measured 2026-10-28 on PracticeA at `high` and `impossible`: the csrf draft fired
 # on a form that carries `<input type="hidden" name="user_token">`. The draft
 # describes an endpoint with NO anti-CSRF token, and the capture showed one —
 # so the suggestion was a false positive at both levels. The draft's own
@@ -3277,7 +3277,7 @@ def _has_input_evidence(evidence: dict) -> bool:
     """The capture shows the endpoint actually accepts input.
 
     A draft about a "state-changing endpoint" needs a request that carries
-    something. Measured on DVWA at `impossible`: `/vulnerabilities/csrf/
+    something. Measured on PracticeA at `impossible`: `/vulnerabilities/csrf/
     test_credentials.php` was suggested at 0.377 with NO form and NO POST
     action captured — the only thing carrying it was the word "csrf" in its
     own path. There is no request to replay, so the draft's premise is
@@ -3914,7 +3914,7 @@ def match_all(
             if _tech_product_conflict(pb, kind, f):
                 continue
             # An untested draft may not be suggested on generic prose. This is
-            # the noise gate measured on Juice Shop: without it, 40 of 48
+            # the noise gate measured on PracticeC: without it, 40 of 48
             # suggestions were product CVEs matched on words like "access".
             if _draft_without_identity(pb, f, draft_hay, draft_formats):
                 continue
@@ -4070,7 +4070,7 @@ def _suggestion_endpoint_key(finding: dict) -> tuple[str, str, str, str]:
     path = str(raw.get("path") or finding.get("endpoint_path") or "")
     path = path.split("?", 1)[0].lower()
     # `/blog` and `/blog/` are one endpoint on every server that redirects
-    # between them, and the crawl discovers both (measured on ginandjuice.shop
+    # between them, and the crawl discovers both (measured on PracticeC.shop
     # 2026-10-28: attempt 4 queued the same sqlmap probe twice, once per
     # variant). Fold the trailing slash here so the dedup below sees one slot;
     # the displayed path still comes from the finding itself.
@@ -4111,7 +4111,7 @@ def fold_suggestions(rows) -> tuple[dict, dict[int, int]]:
     The newest pending match per slot is the one the operator acts on; the
     rest are returned as `{duplicate_id: kept_id}`. A slot that already has an
     executed/approved row is not a pending slot at all, even when older
-    `suggested` rows still carry its key — measured on bwapp-r4 2026-11-10:
+    `suggested` rows still carry its key — measured on PracticeB-r4 2026-11-10:
     folding only pending rows reported 140 live slots when most of them had
     already been decided by the deduped batch.
     """

@@ -30,7 +30,7 @@ def store_path():
     whole machine, which is right for normal use (one operator, one scan) but
     wrong for a lab harness that runs several scans back to back: the store is
     written on every request, so a harness that restarts or aborts runs keeps
-    colliding with itself on one file. Measured 2026-10-26: four DVWA runs in a
+    colliding with itself on one file. Measured 2026-10-26: four PracticeA runs in a
     row corrupted the shared store three times, and every run after the first
     failed to crawl at all. Per-run isolation removes the collision without
     changing what any single scan does.
@@ -41,7 +41,7 @@ def store_path():
         return Path(override)
     default = PROJECTS_DIR / '.request-budget.sqlite3'
     # Runtime state on a shared folder is not safe for SQLite: measured
-    # 2026-11-02 on demo.testfire.net, the store on /mnt/hgfs/Udjat reported
+    # 2026-11-02 on demo.example.test, the store on /mnt/hgfs/Udjat reported
     # `database disk image is malformed` / `file is not a database` and every
     # request was refused before it was sent, so a full scan finished with no
     # new data. Same rule the project DB already follows (db.db_path_for):
@@ -98,7 +98,7 @@ class Budget:
         self.clock, self.sleep = clock, sleep
         self.path.parent.mkdir(parents=True, exist_ok=True)
         # A scan killed mid-transaction can leave the store unusable for every
-        # later run (measured 2026-10-26: three DVWA scans produced 0 endpoints
+        # later run (measured 2026-10-26: three PracticeA scans produced 0 endpoints
         # because a leftover journal blocked every connection). WAL would
         # avoid the hot journal, but on this filesystem it raises
         # "attempt to write a readonly database" under two-process contention
@@ -242,7 +242,7 @@ class Budget:
         # then refuses EVERY later connection with "unable to open database
         # file" — so one interrupted run poisoned every subsequent scan on the
         # machine until the store was repaired by hand. Measured 2026-10-26:
-        # three DVWA runs produced 0 endpoints for exactly this reason, while
+        # three PracticeA runs produced 0 endpoints for exactly this reason, while
         # the same collector ran fine standalone. Clearing the bit lets SQLite
         # perform its own rollback, which is the only safe recovery; deleting
         # the journal would discard a transaction SQLite still has to undo.
@@ -361,7 +361,7 @@ class Budget:
                 # gateway retries; the plain HTTP path used to raise straight
                 # through, so a collector died with 'database is locked' and
                 # the scan reported it as a collector error (measured
-                # 2026-11-01 on demo.testfire.net: tech_fingerprint failed
+                # 2026-11-01 on demo.example.test: tech_fingerprint failed
                 # after 89s). Retry here so every caller behaves the same, and
                 # keep the bound inside the caller's own wait budget.
                 if self.clock() - start >= min(max_wait, 20):
@@ -375,14 +375,14 @@ class Budget:
                 # Malformed/not-a-database cannot be retried away, and it used
                 # to escape from budget_http.do_open as a bare sqlite error with
                 # no hint about which file caused it. Measured on
-                # ginandjuice.shop 2026-10-28: every request died at the permit
+                # PracticeC.shop 2026-10-28: every request died at the permit
                 # INSERT and the crawl reported zero endpoints as though the
                 # site had no links. Name the store and the way out.
                 raise sqlite3.DatabaseError(
                     f"request budget store {self.path} is unusable ({exc}); "
                     "every request is blocked before it is sent. Move that "
                     "file aside, or set UDJAT_BUDGET_DB to a per-run path "
-                    "(labs/dvwa-levels/run_all_levels.sh does this per level)."
+                    "(labs/PracticeA-levels/run_all_levels.sh does this per level)."
                 ) from exc
             if token:
                 return token
@@ -609,7 +609,7 @@ def detect_signal(status, body=b'', previous_status=None):
 #: The doctor used a bare ``sqlite3.connect(path)`` with no timeout and no bound
 #: on ``PRAGMA quick_check``: on a locked or half-copied store it blocked
 #: forever — the one tool an operator reaches for *because* the store is stuck
-#: (bWAPP left exactly that store behind). Two bounds, because they fail
+#: (PracticeB left exactly that store behind). Two bounds, because they fail
 #: differently: the lock wait is SQLite's busy timeout, and the check itself is
 #: a progress handler that aborts a pathological scan.
 STORE_CHECK_TIMEOUT = 10.0

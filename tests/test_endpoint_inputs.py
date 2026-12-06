@@ -192,7 +192,7 @@ class MatcherFormEvidenceTests(unittest.TestCase):
         self.assertLess(score, pe.SUGGEST_THRESHOLD)
 
     def test_generic_name_field_is_not_mechanism_evidence(self):
-        # DVWA's /vulnerabilities/xss_r/ form field is literally `name`. It
+        # PracticeA's /vulnerabilities/xss_r/ form field is literally `name`. It
         # made an SSTI draft and a package.json draft fire; an ordinary slot
         # must not become a Tier B mechanism token just because it is inside
         # a <form>.
@@ -256,7 +256,7 @@ class InputCandidateTests(unittest.TestCase):
 
     def test_generic_names_stay_closed_while_the_record_selector_survives(self):
         # The matcher's set (app.inputs.GENERIC_FORM_NAMES) is the one source
-        # of truth for ordinary labels: DVWA's /vulnerabilities/xss_r/ field is
+        # of truth for ordinary labels: PracticeA's /vulnerabilities/xss_r/ field is
         # literally `name` and must stay closed. `id` is a record selector, so
         # it is the one generic-looking name that still queues a probe.
         row = self._row(
@@ -268,7 +268,7 @@ class InputCandidateTests(unittest.TestCase):
                          ["id"])
 
     def test_lone_id_field_is_a_record_selector(self):
-        # DVWA /vulnerabilities/sqli/ is a GET form whose only field is `id`.
+        # PracticeA /vulnerabilities/sqli/ is a GET form whose only field is `id`.
         # A one-input route is a lookup: the field name is the record selector,
         # so `id` here is mechanism evidence and maps to the sqlmap question.
         form = {"action": "http://h/sqli/", "action_path": "/sqli/",
@@ -318,7 +318,7 @@ class InputCandidateTests(unittest.TestCase):
         self.assertEqual(candidate["post_fields"], ["ip", "Submit"])
 
     def test_whitelist_key_name_is_not_an_lfi_parameter(self):
-        # DVWA /instructions.php?doc= indexes a whitelist array; it is not a
+        # PracticeA /instructions.php?doc= indexes a whitelist array; it is not a
         # file path and must not queue lfi-traversal-probe (the XSS probe class
         # is a different, non-exposure claim).
         self.assertNotEqual(scan._input_playbook("doc", "query"),
@@ -328,7 +328,7 @@ class InputCandidateTests(unittest.TestCase):
 
     def test_id_shaped_query_parameter_is_a_sqlmap_question(self):
         # `postId` was queued for dalfox while `productId` (the same shape, but
-        # listed by name) went to sqlmap — measured on ginandjuice 2026-10-26.
+        # listed by name) went to sqlmap — measured on PracticeC 2026-10-26.
         for name in ("postId", "productId", "orderID", "user_id", "id",
                      "ID"):
             self.assertEqual(scan._input_playbook(name, "query"),
@@ -412,7 +412,7 @@ class LoginBridgeTests(ProjectCase):
 
     def test_one_suggestion_per_form_however_many_routes_serve_it(self):
         # /login, /login/ and both /profile routes all render action='/login'
-        # (measured on the non-DVWA PilotLab, 2026-10-27): four routes, one
+        # (measured on the non-PracticeA PilotLab, 2026-10-27): four routes, one
         # form, so one suggestion.
         for path in ("/login", "/login/", "/profile", "/profile/email"):
             self.add(path, self.LOGIN)
@@ -426,7 +426,7 @@ class LoginBridgeTests(ProjectCase):
         self.assertEqual(len(self.bridge()), 2, self.suggestions())
 
     def test_password_change_form_is_not_a_login_surface(self):
-        # DVWA's CSRF module is `password_new` + `password_conf`: a password
+        # PracticeA's CSRF module is `password_new` + `password_conf`: a password
         # change, not a login. A throttle probe there is a wrong playbook.
         self.add("/vulnerabilities/csrf/",
                  "<form method='post' action='/vulnerabilities/csrf/'>"
@@ -699,7 +699,7 @@ class CookieBridgeTests(ProjectCase):
 
     def test_a_second_cookie_name_is_a_second_question(self):
         self.add("/a", cookies=[self.SESSION])
-        self.add("/b", cookies=[{"name": "dvwaSession", "samesite": "",
+        self.add("/b", cookies=[{"name": "PracticeASession", "samesite": "",
                                  "secure": False, "httponly": False}])
         self.bridge()
         self.assertEqual(len(self.findings()), 2, self.findings())
@@ -721,7 +721,7 @@ class CookieBridgeTests(ProjectCase):
                 patch.object(scan, "_session_cookie_header",
                              return_value="PHPSESSID=abc"), \
                 patch.object(scan, "_rotated_cookie_name",
-                             return_value="dvwaSession"), \
+                             return_value="PracticeASession"), \
                 patch.object(scan, "_confirm_weak_session",
                              return_value=(True, "arithmetic sequence")):
             self.assertEqual(self.bridge(),
@@ -736,7 +736,7 @@ class CookieBridgeTests(ProjectCase):
                 patch.object(scan, "_session_cookie_header",
                              return_value="PHPSESSID=abc"), \
                 patch.object(scan, "_rotated_cookie_name",
-                             return_value="dvwaSession"), \
+                             return_value="PracticeASession"), \
                 patch.object(scan, "_confirm_weak_session",
                              return_value=(False, "no arithmetic sequence")):
             self.assertEqual(self.bridge(), [])
@@ -862,7 +862,7 @@ class AuthzBridgeTests(ProjectCase):
         self.assertEqual(self.run_bridge(self.USERS, self.USERS, self.USERS), [])
 
     def test_a_denied_lower_role_is_not_a_finding(self):
-        # This is the defended case (DVWA at `high`): the app answers the
+        # This is the defended case (PracticeA at `high`): the app answers the
         # lower role with an error envelope and no records.
         self.assertEqual(self.run_bridge(self.DENIED, self.USERS, self.DENIED), [])
 
@@ -881,7 +881,7 @@ class AuthzBridgeTests(ProjectCase):
         self.assertEqual(scan._identity_records([{"a": 1}]), 0)
         self.assertEqual(scan._identity_records(["a", "b"]), 0)
         self.assertEqual(scan._identity_records([{"name": "x"}, {"name": "y"}]), 2)
-        # API envelopes are the common shape (Juice Shop answers
+        # API envelopes are the common shape (PracticeC answers
         # {"status":"success","data":[...]}), not a bare top-level list.
         self.assertEqual(scan._identity_records(
             {"status": "success", "data": [{"id": 1}, {"id": 2}]}), 2)
@@ -894,7 +894,7 @@ class AuthzBridgeTests(ProjectCase):
 class AuthzCandidateTests(ProjectCase):
     """Which endpoints the authz bridge is willing to probe at all.
 
-    Both bugs this pins were found end-to-end on dvwa14-p6-low, after the
+    Both bugs this pins were found end-to-end on PracticeA14-p6-low, after the
     fetch conditions were already correct: the bridge produced zero
     suggestions while the same four checks passed by hand.
     """
@@ -960,7 +960,7 @@ class AuthzCandidateTests(ProjectCase):
         # A stylesheet or an image cannot be an identity collection. Before
         # the fix the extension test accepted every suffix, so 24 assets
         # filled the candidate cap and the real endpoint was never tried.
-        for asset in ("/README.md", "/dvwa/css/main.css", "/dvwa/images/logo.png",
+        for asset in ("/README.md", "/PracticeA/css/main.css", "/PracticeA/images/logo.png",
                       "/compose.yml", "/favicon.ico"):
             self._capture(asset)
         self.assertEqual(self._run(), [])
@@ -1140,7 +1140,7 @@ class CspRelaxationTests(unittest.TestCase):
 
     def test_a_nonce_neutralises_unsafe_inline(self):
         # CSP Level 2: a nonce or hash in script-src makes browsers IGNORE
-        # 'unsafe-inline'. DVWA at `medium` sends exactly this policy and was
+        # 'unsafe-inline'. PracticeA at `medium` sends exactly this policy and was
         # being reported as permissive — a false positive measured on the
         # target, then on the playbook that consumed it.
         self.assertEqual(scan.csp_relaxations(
@@ -1187,7 +1187,7 @@ class CspRelaxationTests(unittest.TestCase):
                          ["no script-src or default-src directive"])
 
     def test_a_specific_host_allowlist_is_not_flagged(self):
-        # Measured on DVWA `low`: the policy names concrete third-party hosts
+        # Measured on PracticeA `low`: the policy names concrete third-party hosts
         # (pastebin, hastebin, a CDN). Calling every third-party origin a
         # weakness would flag every site that uses a CDN, so the parser stays
         # out of that judgement; it is recorded as a known gap instead.

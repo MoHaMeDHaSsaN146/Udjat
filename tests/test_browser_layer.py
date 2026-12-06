@@ -315,7 +315,7 @@ class PrecisionTests(unittest.TestCase):
         self.assertIn("a%26b%23c%25d%2Be%20f", structural)
 
     def test_fragment_route_injects_inside_hash(self):
-        """Juice Shop's DOM page is ``/#/search?q=``, not the JSON API."""
+        """PracticeC's DOM page is ``/#/search?q=``, not the JSON API."""
         candidate = Candidate(url="https://shop.test/#/search?q=", params=("q",))
         self.assertEqual(candidate.with_param("q", "abc"),
                          "https://shop.test/#/search?q=abc")

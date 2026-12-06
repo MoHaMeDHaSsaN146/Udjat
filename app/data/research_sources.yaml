@@ -498,7 +498,7 @@ sources:
       - name: api-security-top-10
         status: implemented
         mapping: app/authz_matrix.py
-      - name: juice-shop-lab
+      - name: PracticeC-lab
         status: implemented
         mapping: tests/lab_app
       - name: http-methods-surface

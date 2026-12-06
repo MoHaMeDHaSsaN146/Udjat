@@ -1,9 +1,9 @@
-# Udjat — تقرير الجولة 11 مقابل تحديات OWASP Juice Shop 20.3.0
+# Udjat — تقرير الجولة 11 مقابل تحديات PracticeC 20.3.0
 
 **التاريخ:** 2026-11-06
 **الهدف:** http://192.168.1.4:3000
-**المصدر الرسمي:** juice-shop/data/static/challenges.yml — 116 تحديًا
-**Udjat:** http://192.168.1.5:8000 — Kali فقط. لم يُستخدم bun؛ Juice Shop على Node 22.
+**المصدر الرسمي:** PracticeC/data/static/challenges.yml — 116 تحديًا
+**Udjat:** http://192.168.1.5:8000 — Kali فقط. لم يُستخدم bun؛ PracticeC على Node 22.
 
 ## الملخص
 
@@ -169,7 +169,7 @@
 ## القيود
 
 - Browser/DOM: لا headless browser؛ DOM XSS وSPA routes تحتاج قرارًا معماريًا.
-- Auth/State: لا حسابات Juice Shop؛ IDOR/Basket/Feedback/Coupon تحتاج جلسات وmutation.
+- Auth/State: لا حسابات PracticeC؛ IDOR/Basket/Feedback/Coupon تحتاج جلسات وmutation.
 - OAST: XXE/SSRF/Deserialization تحتاج callback خارجي.
 - Web3: NFT/Wallet/Blockchain تحتاج محفظة وبيئة خاصة.
 

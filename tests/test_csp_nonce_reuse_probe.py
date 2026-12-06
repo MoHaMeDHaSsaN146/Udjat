@@ -14,10 +14,13 @@ _STATIC = "staticnonce1234567890"
 
 
 class _Handler(BaseHTTPRequestHandler):
+    calls = 0
+
     def log_message(self, *args):
         pass
 
     def do_GET(self):
+        type(self).calls += 1
         body = b"<html><script nonce='" + b"x" * 8 + b"'>x</script></html>"
         if self.path == "/none":
             body = b"<html><p>no policy here</p></html>"
@@ -79,6 +82,13 @@ class CspNonceReuseTests(unittest.TestCase):
     def test_a_policy_without_a_nonce_is_negative(self):
         results = module.run(self.context("/none"))
         self.assertEqual(results[0].verdict, "negative", results[0].evidence)
+
+    def test_a_nonce_attribute_without_a_policy_is_negative_and_one_request(self):
+        _Handler.calls = 0
+        results = module.run(self.context("/"))
+        self.assertEqual(results[0].verdict, "negative", results[0].evidence)
+        self.assertIn("policy=present", results[0].evidence)
+        self.assertEqual(_Handler.calls, 1, "the second GET was unnecessary")
 
     def test_an_unreachable_host_is_blocked(self):
         ctx = Context("http://127.0.0.1:1",

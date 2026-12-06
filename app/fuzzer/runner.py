@@ -70,6 +70,9 @@ DEFAULT_JOB_OPTIONS = {
     "calibrate": True,     # ffuf -ac / fallback canary-baseline filter
     "filter_sizes": [],    # ffuf -fs response-size filters
     "filter_words": [],    # ffuf -fw word-count filters
+    "word_sort": False,    # sort the merged wordlist
+    "word_include": "",    # keep lines matching this regex
+    "word_exclude": "",    # drop lines matching this regex
 }
 MAX_HEADERS = 10
 
@@ -160,6 +163,9 @@ def _job_options(job: dict) -> dict:
     for key in ("filter_sizes", "filter_words"):
         vals = raw.get(key) or []
         opts[key] = [int(v) for v in vals if isinstance(v, int) and v >= 0][:20]
+    opts["word_sort"] = bool(raw.get("word_sort", False))
+    opts["word_include"] = str(raw.get("word_include", ""))[:200]
+    opts["word_exclude"] = str(raw.get("word_exclude", ""))[:200]
     return opts
 
 
@@ -867,6 +873,15 @@ def _record_hits(project, job: dict, hits: list[dict], engine: str) -> int:
 # ---------------------------------------------------------------- auto fuzz
 
 AUTO_MAX_HOSTS = 10
+#: Full mode is directory discovery.  SecLists' common+raft pair is used
+#: when installed; the small seed list remains the fallback.  Kept as a
+#: function because the host can gain/lose SecLists between scans.
+def full_preset_lists() -> list[str]:
+    from app.fuzzer import words
+
+    return words.default_dir_lists()
+
+
 FULL_PRESET_LISTS = ["dirs/dirs.txt"]
 
 
@@ -948,9 +963,10 @@ def run_auto_fuzz(project, approved_by: str, mode: str = "full",
     summary: dict = {"jobs": [], "hits": 0}
     jobs_spec: list[dict] = []
     if mode == "full":
+        full_lists = full_preset_lists()
         for base in _auto_bases(project):
             jobs_spec.append({"target": base + "/FUZZ", "mode": "single",
-                              "lists_1": list(FULL_PRESET_LISTS), "lists_2": None,
+                              "lists_1": list(full_lists), "lists_2": None,
                               "rate": max(MIN_RATE, int(rate or DEFAULT_RATE))})
     elif mode == "custom":
         for pid in preset_ids or []:
@@ -1010,7 +1026,10 @@ def run_auto_fuzz(project, approved_by: str, mode: str = "full",
                                proxy=spec_opts["proxy"],
                                calibrate=spec_opts["calibrate"],
                                filter_sizes=spec_opts["filter_sizes"],
-                               filter_words=spec_opts["filter_words"])
+                               filter_words=spec_opts["filter_words"],
+                               word_sort=bool(spec_opts.get("word_sort")),
+                               word_include=spec_opts.get("word_include") or None,
+                               word_exclude=spec_opts.get("word_exclude") or None)
         except (PermissionError, ValueError, OSError) as exc:
             log.warning("auto fuzz job skipped for %s: %s", spec["target"], exc)
             continue

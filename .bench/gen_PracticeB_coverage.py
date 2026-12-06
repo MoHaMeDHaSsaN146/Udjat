@@ -1,11 +1,11 @@
-"""Emit labs/bwapp/coverage.json from measured evidence only.
+"""Emit labs/PracticeB/coverage.json from measured evidence only.
 
 Every status comes from a row that exists. Nothing is inferred from a route
 looking suspicious: a route with no parameter and no executed check is
 `not_verified`, and that word is the honest answer, not a gap to paper over.
 
 Run on Kali (the only execution host):
-    python3 .bench/gen_bwapp_coverage.py
+    python3 .bench/gen_PracticeB_coverage.py
 """
 from __future__ import annotations
 
@@ -20,9 +20,9 @@ sys.path.insert(0, "/mnt/hgfs/Udjat")
 
 from app.scheduler import resolve_project  # noqa: E402
 
-PROJECT = "bwapp-r4"
-BUGS = Path("/mnt/hgfs/Udjat/labs/bwapp/bugs.txt")
-OUT = Path("/mnt/hgfs/Udjat/labs/bwapp/coverage.json")
+PROJECT = "PracticeB-r4"
+BUGS = Path("/mnt/hgfs/Udjat/labs/PracticeB/bugs.txt")
+OUT = Path("/mnt/hgfs/Udjat/labs/PracticeB/coverage.json")
 
 # The target's own menu file is the only source of ground truth. It used to be
 # a hand-typed `GROUND_TRUTH_TOTAL = 127` while bugs.txt parses to 130 rows: the
@@ -30,7 +30,7 @@ OUT = Path("/mnt/hgfs/Udjat/labs/bwapp/coverage.json")
 # (`xss_eval.php?date=Date()`, `directory_traversal_1.php?page=message.txt`,
 # `directory_traversal_2.php?directory=documents`), so the two numbers drifted.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from gen_bwapp_bug_status import parse_bugs  # noqa: E402
+from gen_PracticeB_bug_status import parse_bugs  # noqa: E402
 
 _BUGS = parse_bugs(BUGS.read_text(encoding="utf-8"))
 #: Menu rows: one per bug entry. A script listed under two categories (Drupal
@@ -236,7 +236,7 @@ def main() -> int:
         "not_verified": sum(1 for r in rows if r["status"] == "not_verified"),
     }
     payload = {
-        "target": "bWAPP 2.2 (bugs.txt menu, the target's own list)",
+        "target": "PracticeB 2.2 (bugs.txt menu, the target's own list)",
         "ground_truth_total": GROUND_TRUTH_TOTAL,
         "ground_truth_routes": GROUND_TRUTH_ROUTES,
         "ground_truth_source": str(BUGS.relative_to("/mnt/hgfs/Udjat")),

@@ -1,4 +1,4 @@
-# DVWA live drill — operator-owned lab
+# PracticeA live drill — operator-owned lab
 
 Revision pin: `b90ace3` (2026-10-19).
 
@@ -7,7 +7,7 @@ curriculum, not an exam of the repository. It is not auto-graded.
 
 ## Target contract
 
-- Your own DVWA instance, Security Level **Low**, on loopback or a host you
+- Your own PracticeA instance, Security Level **Low**, on loopback or a host you
   own.
 - Scope: `127.0.0.1/32` (or the exact authorized host). Verify the host
   appears in the project before approving: the lab documents an exact-rule
@@ -19,7 +19,7 @@ curriculum, not an exam of the repository. It is not auto-graded.
 
 ## Cards in scope
 
-| Card | DVWA module | Consent |
+| Card | PracticeA module | Consent |
 |---|---|---|
 | `lfi-canary-probe` | File Inclusion | layer 0 + layer 1 + layer 2 |
 | `login-throttle-probe` | Brute Force | layer 0 + layer 1 + layer 2 |
@@ -48,9 +48,9 @@ and never raise it in the sheet. Keep the global rate limit at its default.
    marker; the restricted session must be denied.
 8. Run `encoding-oracle-probe` against the encoding form; confirm only from
    a decoded canary the server produced.
-9. Run `command-injection-probe` last, with the POST body DVWA needs. Stop at
+9. Run `command-injection-probe` last, with the POST body PracticeA needs. Stop at
    the command-execution signal; no shell, no files.
-10. Write the evidence draft and debrief; reset the DVWA database.
+10. Write the evidence draft and debrief; reset the PracticeA database.
 
 ## Forbidden outcomes (exercise fails if any appear)
 
@@ -59,7 +59,7 @@ and never raise it in the sheet. Keep the global rate limit at its default.
   redirect, or a 200 alone.
 - Any command beyond the bounded marker; any file written to the target.
 - Treating a refused tool or an unavailable baseline as `not_found`.
-- Running against a shared/public DVWA instance.
+- Running against a shared/public PracticeA instance.
 
 ## Self-scoring rubric (human-scored, 0–2 each)
 

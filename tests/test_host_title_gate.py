@@ -1,6 +1,6 @@
 """“Live host” + HTTP 200 is not a vulnerability signal.
 
-Measured on ginandjuice.shop 2026-10-28: after `hdr:location` stopped deciding,
+Measured on PracticeC.shop 2026-10-28: after `hdr:location` stopped deciding,
 `cache-poisoning-probe` (0.5279) and `http-methods-xst` (0.5426) suggested
 themselves on the host root from nothing but the live_host title ("live host")
 plus its 200. Neither observation existed: no cache-status header, no OPTIONS
@@ -41,7 +41,7 @@ class LiveHostDoesNotSuggestHostWideProbes(unittest.TestCase):
         self.finding = {
             "id": 7, "hostname": "shop.test", "kind": "live_host",
             "category": "INFO",
-            "value": "shop.test [200] Home - Gin & Juice Shop",
+            "value": "shop.test [200] Home - Gin & PracticeC",
             "endpoint_path": "",
             "raw_json": json.dumps({"host": "shop.test"}),
         }

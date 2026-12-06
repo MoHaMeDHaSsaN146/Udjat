@@ -51,12 +51,21 @@ def modules() -> tuple[str, ...]:
 
 
 def capability_for(pack_id: str,
-                   names: Iterable[str] | None = None) -> str | None:
-    """The first capability module whose tokens all appear in ``pack_id``."""
+                   names: Iterable[str] | None = None,
+                   declared: str | None = None) -> str | None:
+    """The capability module covering ``pack_id``.
+
+    A card may name its module explicitly (``capability:`` in the YAML).  That
+    wins over name-token guessing and, when the named module is missing, the
+    card is reported uncovered instead of silently matching some other module
+    that happens to share a word.
+    """
+    candidates = tuple(names) if names is not None else modules()
+    if declared:
+        return declared if declared in candidates else None
     card = tokens(pack_id)
     if not card:
         return None
-    candidates = tuple(names) if names is not None else modules()
     for name in sorted(candidates):
         module = tokens(name)
         if module and module <= card:
@@ -69,7 +78,8 @@ def coverage(packs: Iterable, names: Iterable[str] | None = None
     """``pack_id -> module`` for every card a capability module covers."""
     out: dict[str, str] = {}
     for pack in packs:
-        module = capability_for(pack.id, names)
+        module = capability_for(pack.id, names,
+                                getattr(pack, "capability", None))
         if module:
             out[pack.id] = module
     return out

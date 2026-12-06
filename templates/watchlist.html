@@ -15,6 +15,12 @@ actively-exploited (KEV) unack <b>{{ counts.kev_unack }}</b>
 webhook: {% if webhook %}configured{% else %}not set (NOTIFY_WEBHOOK_URL){% endif %}</span>
 </div>
 <p><a href="/watchlist?show=unack">unacknowledged</a> · <a href="/watchlist?show=all">all</a></p>
+<form id="ackbulk" method="post" action="/watchlist/alerts/ack-bulk"
+      onsubmit="return confirm('Acknowledge every ticked alert?');">
+<input type="hidden" name="confirm" value="bulk">
+<button type="submit">Acknowledge ticked</button>
+<span class="muted">marks them read; nothing is deleted</span>
+</form>
 {% for project, alerts in grouped.items() %}
 <div class="card">
 <h3><a href="/projects/{{ project }}">{{ project }}</a></h3>
@@ -22,7 +28,7 @@ webhook: {% if webhook %}configured{% else %}not set (NOTIFY_WEBHOOK_URL){% endi
 <tr><th></th><th>software</th><th>host</th><th>source</th><th>id</th><th>severity</th><th>epss</th><th>title</th><th>found</th><th></th></tr>
 {% for a in alerts %}
 <tr>
-<td>{% if a.is_kev %}<span class="badge confirmed">KEV</span>{% endif %}{% if a.acknowledged %}<span class="badge executed">ack</span>{% endif %}</td>
+<td>{% if not a.acknowledged %}<input type="checkbox" name="ids" form="ackbulk" value="{{ a.id }}">{% endif %}{% if a.is_kev %}<span class="badge confirmed">KEV</span>{% endif %}{% if a.acknowledged %}<span class="badge executed">ack</span>{% endif %}</td>
 <td><code>{{ a.software_name }}{% if a.version %} {{ a.version }}{% endif %}</code></td>
 <td><code>{{ a.host }}</code></td>
 <td>{{ a.source }}</td>

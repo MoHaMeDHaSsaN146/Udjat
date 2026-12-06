@@ -56,6 +56,12 @@ every one of the module's tokens (after dropping `probe`, `oracle`,
 `cookie_prefix_probe` covers `cookie-prefix-rules`, while
 `command_injection_probe` does not cover `cassandra-cql-injection`.
 
+A card may also name its module explicitly with an optional top-level
+`capability: <module_name>`.  That declaration wins over token matching, and
+when the named module is absent the card is reported uncovered instead of
+silently matching a different module that happens to share a word.  Leave the
+field out to keep the deterministic name rule.
+
 A match is an identity claim, not reach: the capability collector
 (`app/collectors/capabilities.py`) runs only when the operator sets
 `UDJAT_CAPABILITIES` and supplies a profile (`labs/<lab>/capabilities.json`).

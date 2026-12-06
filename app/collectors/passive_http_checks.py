@@ -1,6 +1,6 @@
 """passive_http_checks: header/cookie/banner/spec checks — no auth, no mutations.
 
-Measured 2026-11-01 on demo.testfire.net: CSP, X-Frame-Options, HSTS,
+Measured 2026-11-01 on demo.example.test: CSP, X-Frame-Options, HSTS,
 X-Content-Type-Options and Referrer-Policy were all absent, the server banner
 leaked `Apache-Coyote/1.1`, `/swagger/properties.json` served the whole API
 spec, and the login response set an account-data cookie without HttpOnly or

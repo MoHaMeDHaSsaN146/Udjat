@@ -39,7 +39,8 @@ def _ensure_run() -> dict:
     if _RUN:
         return _RUN
     _WORKSPACE.mkdir(exist_ok=True)
-    _WORK = tempfile.TemporaryDirectory(dir=_WORKSPACE)
+    _WORK = tempfile.TemporaryDirectory(
+        dir=_WORKSPACE, ignore_cleanup_errors=True)
     work = Path(_WORK.name)
     truth = tm.load_truth()
     budget_patch = patch("app.budget.store_path",

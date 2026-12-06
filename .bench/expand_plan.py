@@ -25,9 +25,9 @@ from app import db  # noqa: E402
 from app.scheduler import resolve_project  # noqa: E402
 
 ROOT = Path("/mnt/hgfs/Udjat")
-PROJECT = "bwapp-r4"
+PROJECT = "PracticeB-r4"
 
-#: Parameter families, derived from the confirmed verdicts, not from bWAPP.
+#: Parameter families, derived from the confirmed verdicts, not from PracticeB.
 FAMILIES = {
     "open-redirect-probe": re.compile(
         r"(url|uri|link|redirect|return|returl|next|dest|target|goto|continue|"
@@ -43,7 +43,7 @@ FAMILIES = {
 
 def _load_status():
     spec = importlib.util.spec_from_file_location(
-        "bugs", ROOT / ".bench/gen_bwapp_bug_status.py")
+        "bugs", ROOT / ".bench/gen_PracticeB_bug_status.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -72,7 +72,7 @@ def main() -> int:
     print("unique_keys", len(grouped))
     print("unique_by_playbook", dict(Counter(v["playbook"] for v in grouped.values()).most_common()))
 
-    bug_rows = bugs.parse_bugs((ROOT / "labs/bwapp/bugs.txt").read_text(encoding="utf-8"))
+    bug_rows = bugs.parse_bugs((ROOT / "labs/PracticeB/bugs.txt").read_text(encoding="utf-8"))
     category = {}
     for cat, label, script in bug_rows:
         category.setdefault("/" + script, (cat, label))

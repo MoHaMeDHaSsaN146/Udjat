@@ -424,7 +424,7 @@ def urlopen(url, *args, **kwargs):
                 method=url.get_method())
         # Otherwise keep the Request intact.  Replacing it with the URL string
         # silently downgraded POST to GET and dropped body/headers (measured
-        # 2026-11-07: every active_web login reached Juice Shop as GET and
+        # 2026-11-07: every active_web login reached PracticeC as GET and
         # returned 500, while a direct POST returned 200).
     else:
         url = target

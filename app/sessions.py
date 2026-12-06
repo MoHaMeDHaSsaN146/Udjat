@@ -248,7 +248,7 @@ def jar_for(project, name: str, host: str, scheme: str = "") -> str | None:
 def headers_for(project, name: str, host: str, scheme: str = "") -> dict[str, str]:
     """Transport headers for this session, host-bound exactly like ``jar_for``.
 
-    Juice Shop and most JSON APIs authenticate with ``Authorization: Bearer``;
+    PracticeC and most JSON APIs authenticate with ``Authorization: Bearer``;
     cookie-only sessions cannot reach their protected routes at all. Returning a
     header map (instead of one cookie string) is what lets both kinds of session
     share every transport path without a second, weaker code path.

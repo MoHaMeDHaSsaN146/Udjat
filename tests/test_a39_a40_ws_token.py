@@ -168,3 +168,22 @@ class WSTokenCookieTests(unittest.TestCase):
                     headers={'Origin':'http://box.local'}) as ws:
                 self.assertEqual(ws.receive_json(),{'done':True,'fixture':True})
             self.assertGreaterEqual(resolve.call_count,1)
+
+
+class SecurityHeaderTests(unittest.TestCase):
+    def test_successful_http_response_has_anti_framing_headers(self):
+        guard = AccessGuard(_App())
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop('UDJAT_ACCESS_TOKEN', None)
+            sent = _call(guard, {'host': 'localhost'}, peer='127.0.0.1')
+        self.assertEqual(_status(sent), 200)
+        headers = {}
+        for message in sent:
+            if message.get('type') == 'http.response.start':
+                headers = {name.decode().lower(): value.decode()
+                           for name, value in message.get('headers') or []}
+        self.assertEqual(headers.get('x-frame-options'), 'DENY')
+        self.assertEqual(headers.get('x-content-type-options'), 'nosniff')
+        self.assertEqual(headers.get('referrer-policy'), 'no-referrer')
+        self.assertIn("frame-ancestors 'none'",
+                      headers.get('content-security-policy', ''))

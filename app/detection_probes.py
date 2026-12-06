@@ -40,7 +40,7 @@ class FormPage(HTMLParser):
         if tag in ('input', 'textarea', 'select', 'button') and self.current is not None:
             if tag == 'button':
                 # A button without an explicit type is a submit control in
-                # HTML. Legacy PHP handlers gate on its name (bWAPP uses
+                # HTML. Legacy PHP handlers gate on its name (PracticeB uses
                 # `name="form" value="submit"`); dropping it meant the POST
                 # body never reached the vulnerable branch.
                 attrs.setdefault('type', 'submit')
@@ -276,7 +276,7 @@ def check_weak_session(finding, inputs, project):
 #   hash       every sample equals hash_fn(n+i) for six consecutive integers,
 #              verified by recomputing the digest, not by pattern-matching.
 #
-# Anything else stays inconclusive. A random 40-hex identifier (DVWA at
+# Anything else stays inconclusive. A random 40-hex identifier (PracticeA at
 # `impossible`) must never confirm, so `hash` scans for a real preimage and
 # `clock` requires proximity to the actual request time — neither can be
 # satisfied by chance at these lengths.

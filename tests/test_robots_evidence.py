@@ -458,7 +458,7 @@ class CaptureTtlTests(ProjectCase):
 class CaptureProtocolErrorTests(ProjectCase):
     """A malformed HTTP response is a capture failure, not a collector crash.
 
-    Measured 2026-11-01 on demo.testfire.net: crawl_modes died with
+    Measured 2026-11-01 on demo.example.test: crawl_modes died with
     BadStatusLine and took the whole collector with it, because
     http.client.HTTPException is not an OSError and slipped past capture()'s
     except clause.
@@ -480,7 +480,7 @@ class CaptureProtocolErrorTests(ProjectCase):
 class ParamMinerFailureTests(ProjectCase):
     """A probe that got no response is not evidence that a param is absent.
 
-    Measured 2026-11-01: demo.testfire.net returned 0 discovered params on
+    Measured 2026-11-01: demo.example.test returned 0 discovered params on
     three scans and the scan said nothing about why. PermissionError (a budget
     refusal) is an OSError, so it looked exactly like a dead connection, and
     both looked exactly like "not reflected".

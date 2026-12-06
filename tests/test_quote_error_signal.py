@@ -1,6 +1,6 @@
 """A quote that breaks the query IS injection evidence.
 
-Measured on ginandjuice.shop 2026-10-28: `/catalog?category=Accessories'`
+Measured on PracticeC.shop 2026-10-28: `/catalog?category=Accessories'`
 answers 500 while a valid category answers 200. The declared SQL injection on
 that route was never queued because `category` is a <select>, and the bridge
 maps inputs by TYPE. The negative half (400 = not a candidate) already exists;
@@ -104,7 +104,7 @@ class QuoteProbeTests(unittest.TestCase):
         self.assertEqual(fetch.call_count, 1)
 
     def test_hidden_get_field_is_a_quote_target(self):
-        """`category` is `<input type=hidden>` on ginandjuice.shop and is the
+        """`category` is `<input type=hidden>` on PracticeC.shop and is the
         declared SQL sink.  The matcher may call a hidden field weak evidence;
         the read-only quote probe must still try it."""
         row = {

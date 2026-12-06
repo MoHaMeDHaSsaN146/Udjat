@@ -1,6 +1,6 @@
 """Escaped in JSON is not the same as safe.
 
-`reflected-script-xss` treated any escaped payload as `not_found`. On WebGoat
+`reflected-script-xss` treated any escaped payload as `not_found`. On PracticeD
 that produced a false negative claim: the JSON body carries the payload with
 `\\"` escapes, the SPA parses it and renders the markup, and the check said
 "cannot execute".
@@ -82,7 +82,7 @@ def _run(responder, inputs):
 
 
 def _escapes_quotes_only(method, url, kw):
-    """Escape payloads that carry a quote or a slash, like WebGoat does."""
+    """Escape payloads that carry a quote or a slash, like PracticeD does."""
     value = _value(url)
     if '"' in value or "/" in value:
         return 200, JSON, json.dumps({"out": html.escape(value)})

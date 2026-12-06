@@ -1,6 +1,6 @@
 """Suggestion-noise gate and collector-coverage regressions (2026-11-07).
 
-Measured on Juice Shop: one default scan produced 48 suggestions from 38
+Measured on PracticeC: one default scan produced 48 suggestions from 38
 playbooks, 40 of them drafts that matched words like "access", "check" and
 "api" inside the human-readable finding value. A Joomla CVE was suggested on
 "Access log is downloadable"; an Ivanti CVE on "Administrative application

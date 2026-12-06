@@ -47,7 +47,7 @@ if that stops being true.
 | 8 | [Pentester Land](https://pentester.land/writeups) | readable | writeup index, IDOR/access-control, XSS/SSRF | reference-only |
 | 9 | [Intigriti Blog](https://www.intigriti.com/blog) | readable | web/API hacking, AI/LLM security, recon | reference-only + dossier |
 | 10 | [HackTricks](https://book.hacktricks.wiki/) | readable | web methodology, JWT, cloud/container, Swagger/OpenAPI | reference-only + implemented |
-| 11 | [OWASP](https://owasp.org/) | readable | WSTG, ASVS, API Top 10, Juice Shop | implemented + reference |
+| 11 | [OWASP](https://owasp.org/) | readable | WSTG, ASVS, API Top 10, PracticeC | implemented + reference |
 | 12 | [PayloadsAllTheThings](https://github.com/swisskyrepo/PayloadsAllTheThings) | readable | CSPT, prototype pollution, cache deception, IDOR/mass assignment, prompt injection | implemented + dossier |
 | 13 | [Exploit Database](https://www.exploit-db.com/) | readable | CVE/PoC mapping, jQuery extend gadget, searchsploit sync | implemented |
 | 14 | [NVD](https://nvd.nist.gov/) | readable | CVE/CVSS/CPE feed, incremental lastMod, KEV cross-reference | implemented |

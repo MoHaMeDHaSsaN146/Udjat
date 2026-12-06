@@ -38,7 +38,7 @@ def _same_origin(url: str, project: Project) -> bool:
     """True when an archived URL belongs to the project's declared origin.
 
     Wayback indexes a host, not a service. On 2026-11-06 it returned the old
-    IIS history for 192.168.1.4:80 while the project was Juice Shop on :3000;
+    IIS history for 192.168.1.4:80 while the project was PracticeC on :3000;
     those paths were then probed against the SPA, which answers 200 for every
     unknown route. Port 80 history is not evidence about the :3000 origin.
     """

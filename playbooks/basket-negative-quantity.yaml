@@ -2,7 +2,7 @@ id: basket-negative-quantity
 category: BUSLOGIC
 trigger:
   indicator: "basket item quantity endpoint or an authenticated cart API"
-  context: "operator-approved Juice Shop business-logic lane; authenticated session required; never auto-run"
+  context: "operator-approved PracticeC business-logic lane; authenticated session required; never auto-run"
 keywords: ["basket", "quantity", "cart", "price", "total"]
 technique: "Add one known product to the operator's own basket, change only that BasketItem.quantity to a negative value, then read the basket and checkout total. The card treats a negative quantity as a candidate only; checkout is a separate, explicitly confirmed action."
 tool_hint: "authenticated manual/API check from the matching report page; use an operator-owned session"
@@ -23,5 +23,5 @@ verification:
   true_positive: "The server accepts a negative quantity and the authoritative basket/checkout total becomes negative for the operator's own item; a completed order with a negative total is required before claiming Payback Time."
   false_positive: "The client displays a negative number while the server total stays non-negative, the request is rejected, the line is a different user's basket, or the only evidence is a reflected request body."
 references:
-  - "https://pwning.owasp-juice.shop/companion-guide/latest/part2/improper-input-validation.html#_place_an_order_that_makes_you_rich"
+  - "https://owasp.org/companion-guide/latest/part2/improper-input-validation.html#_place_an_order_that_makes_you_rich"
   - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/10-Business_Logic_Testing/01-Test_Business_Logic_Data_Validation"

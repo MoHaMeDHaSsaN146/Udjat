@@ -120,7 +120,7 @@ class CsrfReachabilityTest(unittest.TestCase):
                                {"name": "password_conf", "type": "password"}]}])))
 
     def test_a_route_with_no_form_is_not_a_state_change(self):
-        # Measured on DVWA at `impossible`: `test_credentials.php` was suggested
+        # Measured on PracticeA at `impossible`: `test_credentials.php` was suggested
         # at 0.377 on nothing but the word "csrf" in its own path.
         self.assertNotIn(CSRF, _suggested(_finding(
             "/vulnerabilities/csrf/test_credentials.php",
@@ -128,7 +128,7 @@ class CsrfReachabilityTest(unittest.TestCase):
               "httponly": True}])))
 
     def test_a_visible_token_field_suppresses_the_draft(self):
-        # Measured on DVWA at `high`: the form carries `user_token`.
+        # Measured on PracticeA at `high`: the form carries `user_token`.
         self.assertNotIn(CSRF, _suggested(_finding(
             "/vulnerabilities/csrf/",
             [{"name": "PHPSESSID", "samesite": "", "secure": False,

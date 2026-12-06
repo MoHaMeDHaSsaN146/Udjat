@@ -93,14 +93,14 @@ class LoginTests(ProjectCase):
         self.assertEqual(result["password_field"], "tbPassword")
 
     def test_a_submit_gated_login_is_accepted(self):
-        # bWAPP 2.2 only runs its login handler when form=submit is present;
+        # PracticeB 2.2 only runs its login handler when form=submit is present;
         # the same pattern appears in many legacy PHP/ASP forms.
         result, seen = self._login(require_submit=True)
         self.assertEqual(result["verdict"], "success")
         self.assertIn("btnLogin=Login", seen["body"])
 
     def test_a_button_submit_control_is_parsed(self):
-        # bWAPP 2.2 uses <button type="submit" name="form" value="submit">.
+        # PracticeB 2.2 uses <button type="submit" name="form" value="submit">.
         # The parser used to ignore buttons entirely, so the login POST never
         # carried the field the server required.
         forms = authlogin.parse_forms(

@@ -8,8 +8,8 @@ real account/profile field, and the effect outlives the request.
 
 Category: `INPVAL`
 Draft/YAML: `playbooks/second-order-injection-candidate.yaml`
-Scope line: the WebGoat 2025.3 lab on `http://127.0.0.1:8080/WebGoat/` only,
-using project `webgoat-clean-20261115` and a disposable lab account. Do not run
+Scope line: the PracticeD 2025.3 lab on `http://127.0.0.1:8080/PracticeD/` only,
+using project `PracticeD-clean-20261115` and a disposable lab account. Do not run
 this against a shared or production account.
 
 Context: an early clean crawl produced 11 second-order candidates, but they
@@ -72,7 +72,7 @@ there is no default and no `auto_checks` path.
 - A 2xx is not acceptance by itself. If the body is an explicit JSON failure
   envelope (`success:false`, `lessonCompleted:false`, or an exception/failure
   feedback string), write mode stops before reading sinks and reports the
-  application rejection. This was measured on WebGoat's CSRF feedback
+  application rejection. This was measured on PracticeD's CSRF feedback
   challenge: the form fields are parsed into a map and discarded; only a
   random session UUID is stored.
 - At least one sink returns 2xx whose body contains the exact `CANARY` string
@@ -102,7 +102,7 @@ there is no default and no `auto_checks` path.
 
 - Side effects: one field in the disposable lab account is changed to an inert
   canary; the value may persist until the account is reset.
-- Use only the isolated WebGoat lab and a throwaway account. Never a real
+- Use only the isolated PracticeD lab and a throwaway account. Never a real
   account, shared target, or production profile.
 - The tool refuses password, secret, token, CSRF and API-key field names,
   security questions/answers/OTP, lesson flags/scores/result numbers, and
@@ -115,20 +115,20 @@ there is no default and no `auto_checks` path.
   disposable lab account. Do not delete the account as part of this test.
 - No exploit payload, no deletion, no credential change, no RCE.
 
-## 4a. Live result (2026-11-15, project `webgoat-rescan-20261115-v5`)
+## 4a. Live result (2026-11-15, project `PracticeD-rescan-20261115-v5`)
 
 Two content fields remained after the gates and were exercised once each with
 the bound `rescan` session:
 
-- `POST /WebGoat/csrf/review`, field `reviewText`: 200; 19 sinks checked, one
-  raw hit on `/WebGoat/csrf/review`; canary `udjat-so-41826ad2c30f`; verdict
+- `POST /PracticeD/csrf/review`, field `reviewText`: 200; 19 sinks checked, one
+  raw hit on `/PracticeD/csrf/review`; canary `udjat-so-41826ad2c30f`; verdict
   **confirmed storage** (`raw=1`, `escaped=0`). This is not script execution.
-- `POST /WebGoat/csrf/feedback/message`, field `message`: 200; 18 sinks
+- `POST /PracticeD/csrf/feedback/message`, field `message`: 200; 18 sinks
   checked, no raw/escaped hit; verdict **inconclusive**. Do not call it a
   negative; the value may persist outside the selected sinks.
 
 The review row remains in the disposable account; there is no delete endpoint.
-See `labs/webgoat/evidence/second-order-canary-2026-11-15-v5.txt`.
+See `labs/PracticeD/evidence/second-order-canary-2026-11-15-v5.txt`.
 
 ## 5. Raw evidence to keep
 

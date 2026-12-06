@@ -118,7 +118,7 @@ def mark_recovered(reason: str) -> None:
     When the collector then does the same work through its own Python path, that
     entry is no longer true — the coverage was re-routed, not lost. Leaving it
     made every scan partial on hosts where dnsx is refused but dnspython
-    answers (measured 2026-11-07 on Juice Shop: dns_recon reported partial with
+    answers (measured 2026-11-07 on PracticeC: dns_recon reported partial with
     0 findings while its dnspython path was working).
     """
     state = outcome.get()

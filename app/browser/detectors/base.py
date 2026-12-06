@@ -46,7 +46,7 @@ class Candidate:
 
     def with_param(self, param: str, value: str) -> str:
         parts = urlsplit(self.url)
-        # SPA routes keep their query in the fragment (Juice Shop's
+        # SPA routes keep their query in the fragment (PracticeC's
         # ``/#/search?q=`` is the canonical example).  Injecting into the
         # server query there tests a JSON/API endpoint, not the DOM page the
         # browser actually renders.  Prefer the fragment when it is a route or

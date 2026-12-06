@@ -95,6 +95,50 @@ class TransportProfileTests(ProjectCase):
         self.assertNotIn("-http-proxy", seen["cmd"])
 
 
+class WhatwebTransportTests(ProjectCase):
+    """whatweb takes host:port, so the gate strips the gateway's scheme.
+
+    Measured 2026-12-05: `whatweb --proxy http://127.0.0.1:8787` exits 0 and
+    writes an empty JSON file (no request reached the proxy), while the same
+    proxy as `127.0.0.1:8787` installs and is used. The URL form must
+    therefore stay refused, not be quietly accepted.
+    """
+
+    WHATWEB = ["whatweb", "--log-json=/tmp/ww.json", "--no-errors", "-q",
+               "http://example.test/"]
+
+    def test_whatweb_is_admitted_by_a_hostport_gateway(self):
+        self.assertTrue(_shell.budget_blocked(self.WHATWEB))
+        self.assertFalse(_shell.budget_blocked(
+            self.WHATWEB + ["--proxy", "127.0.0.1:8899"]))
+        self.assertTrue(_shell.budget_blocked(
+            self.WHATWEB + ["--proxy", "http://127.0.0.1:8899"]))
+        self.assertTrue(_shell.budget_blocked(
+            self.WHATWEB + ["--proxy", "10.1.2.3:8080"]))
+
+    def test_the_spine_injects_the_gateway_without_its_scheme(self):
+        from types import SimpleNamespace
+        from app import runtime
+
+        seen = {}
+
+        def fake_run(argv, **kwargs):
+            seen["argv"] = list(argv)
+            return SimpleNamespace(returncode=0, stdout="[]", stderr="")
+
+        token = runtime.current.set({"gateway_proxy": GW})
+        try:
+            with patch.object(_shell, "which", return_value="/usr/bin/whatweb"), \
+                    patch.object(_shell.subprocess, "run", side_effect=fake_run):
+                result = _shell.run(list(self.WHATWEB))
+        finally:
+            runtime.current.reset(token)
+        self.assertIsNone(result.missing_binary)
+        argv = seen["argv"]
+        self.assertIn("--proxy", argv)
+        self.assertEqual(argv[argv.index("--proxy") + 1], "127.0.0.1:8899")
+
+
 class MeteredDetectionTransportTests(ProjectCase):
     """A verdict tool with a proxy transport owes traffic, not a note."""
 

@@ -1,6 +1,6 @@
 """Port-qualified projects must not be probed on the default ports.
 
-Measured on demo.testfire.net:8080: tech_fingerprint and js_analysis both
+Measured on demo.example.test:8080: tech_fingerprint and js_analysis both
 guessed https://host and http://host, got ConnectionRefused, and recorded
 zero — while the target was serving fine on 8080. These tests pin the three
 halves of the fix: the collectors use the project's recorded origin, the
@@ -43,16 +43,16 @@ class PortAwareTechTest(unittest.TestCase):
             captured["file"] = Path(cmd[cmd.index("-l") + 1]).read_text(encoding="utf-8")
             return ShellResult(
                 0,
-                '{"input": "http://demo.testfire.net:8080/", "tech": ["Apache Tomcat"]}',
+                '{"input": "http://demo.example.test:8080/", "tech": ["Apache Tomcat"]}',
                 "", False)
 
         with patch.object(tech_fingerprint._shell, "run", side_effect=fake_run):
             out = tech_fingerprint._via_httpx_td(
-                ["http://demo.testfire.net:8080/"], self.root,
+                ["http://demo.example.test:8080/"], self.root,
                 "http://127.0.0.1:9000")
-        self.assertIn("demo.testfire.net:8080", captured["file"])
+        self.assertIn("demo.example.test:8080", captured["file"])
         self.assertIn("-http-proxy", captured["cmd"])
-        self.assertEqual(out, {"demo.testfire.net": ["Apache Tomcat"]})
+        self.assertEqual(out, {"demo.example.test": ["Apache Tomcat"]})
         # The exact command the collector builds must satisfy the bounded
         # httpx profile once the operator acceptance exists.
         with patch.object(_shell.adapters, "live_verified", return_value=True):
@@ -78,9 +78,9 @@ class PortAwareTechTest(unittest.TestCase):
             return Response()
 
         with patch.object(tech_fingerprint, "target_urlopen", side_effect=fake_open):
-            headers, body = tech_fingerprint._probe(
-                "demo.testfire.net", "http://demo.testfire.net:8080")
-        self.assertEqual(calls, ["http://demo.testfire.net:8080/"])
+            headers, body, cookies = tech_fingerprint._probe(
+                "demo.example.test", "http://demo.example.test:8080")
+        self.assertEqual(calls, ["http://demo.example.test:8080/"])
         self.assertEqual(headers["server"], "Apache-Coyote/1.1")
         self.assertEqual(body, "<html>ok</html>")
 
@@ -131,8 +131,8 @@ class PortAwareJsTest(unittest.TestCase):
         with patch.object(js_analysis, "_fetch",
                           side_effect=AssertionError("must not probe")):
             base = js_analysis._base_for(
-                "demo.testfire.net", {}, "http://demo.testfire.net:8080")
-        self.assertEqual(base, "http://demo.testfire.net:8080")
+                "demo.example.test", {}, "http://demo.example.test:8080")
+        self.assertEqual(base, "http://demo.example.test:8080")
 
     def test_katana_command_carries_proxy_and_disable_redirects(self):
         help_out = ShellResult(0, "flags: -jc -kf -fx -silent -d -rl -cs", "", False)
@@ -146,8 +146,8 @@ class PortAwareJsTest(unittest.TestCase):
         project = types.SimpleNamespace(project_dir=self.root)
         with patch.object(js_analysis._shell, "run", side_effect=fake_run):
             js_analysis._via_katana(
-                project, "demo.testfire.net",
-                [("demo.testfire.net", "http://demo.testfire.net:8080")],
+                project, "demo.example.test",
+                [("demo.example.test", "http://demo.example.test:8080")],
                 "http://127.0.0.1:9000")
         crawl_cmd = commands[1]
         self.assertIn("-proxy", crawl_cmd)
@@ -223,16 +223,16 @@ class RunUsesProjectOriginTest(unittest.TestCase):
                 encoding="utf-8")
             return ShellResult(
                 0,
-                '{"input": "http://demo.testfire.net:8080/", '
-                '"host": "demo.testfire.net", "status_code": 200, '
+                '{"input": "http://demo.example.test:8080/", '
+                '"host": "demo.example.test", "status_code": 200, '
                 '"title": "ok"}',
                 "", False)
 
         with patch.object(live_hosts._shell, "run", side_effect=fake_run):
             findings = live_hosts._via_httpx(
-                ["demo.testfire.net"], self.root,
-                base_url="http://demo.testfire.net:8080")
-        self.assertIn("http://demo.testfire.net:8080/", captured["file"])
+                ["demo.example.test"], self.root,
+                base_url="http://demo.example.test:8080")
+        self.assertIn("http://demo.example.test:8080/", captured["file"])
         self.assertTrue(any(f.kind == "live_host" for f in findings))
 
     def test_scope_accepts_bare_host_for_declared_origin(self):
@@ -279,8 +279,8 @@ class RunUsesProjectOriginTest(unittest.TestCase):
         with patch.object(live_hosts._shell, "run",
                           return_value=ShellResult(0, "", "", False)):
             out = live_hosts._via_httpx(
-                ["demo.testfire.net"], self.root,
-                base_url="http://demo.testfire.net:8080")
+                ["demo.example.test"], self.root,
+                base_url="http://demo.example.test:8080")
         self.assertIsNone(out)
 
     def test_python_fallback_uses_the_project_port(self):

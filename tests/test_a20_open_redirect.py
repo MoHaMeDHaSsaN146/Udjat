@@ -196,7 +196,7 @@ class RedirectParamBridgeTests(ProjectCase):
 class InjectionParamBridgeTests(ProjectCase):
     """A discovered value-shaped parameter must reach the SQLi playbook.
 
-    Measured 2026-11-03 on Juice Shop: `q` on /rest/products/search was a
+    Measured 2026-11-03 on PracticeC: `q` on /rest/products/search was a
     discovered parameter and was injectable, but no sqlmap suggestion was ever
     created — the playbook was only reachable through a fuzzer hit.
     """
@@ -247,7 +247,7 @@ class InjectionParamBridgeTests(ProjectCase):
 class GenericPromotionTests(ProjectCase):
     """A parameter the name lists never heard of can still be promoted.
 
-    The allowlists can only name spellings someone thought of. bWAPP's
+    The allowlists can only name spellings someone thought of. PracticeB's
     ``/sqli_1.php?title=`` is a real injection whose parameter is called
     ``title``, so promotion must also follow observed evidence: the route's own
     declared class, a collector's injection/database-error finding on that

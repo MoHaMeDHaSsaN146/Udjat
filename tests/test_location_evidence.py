@@ -1,6 +1,6 @@
 """`hdr:location` is stable evidence, not an admission signal (2026-10-28).
 
-Measured on ginandjuice.shop: `/login` + one redirect header admitted
+Measured on PracticeC.shop: `/login` + one redirect header admitted
 `opencode2-2fa-simple-bypass` at 0.4985 (margin +0.1485) on a shop with no
 second factor anywhere, and the same suggestion vanished between two runs
 because one capture stored an absolute Location and the next stored a relative

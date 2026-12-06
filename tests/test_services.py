@@ -175,7 +175,7 @@ class LegacyMigrationTests(unittest.TestCase):
 class DeclaredUrlTests(ProjectCase):
     """A non-default port must survive the rewrite to the declared origin.
 
-    Measured 2026-11-03 on Juice Shop (:3000): _declared_url built a
+    Measured 2026-11-03 on PracticeC (:3000): _declared_url built a
     SplitResult with one argument instead of five and raised
     "_SplitResultBase.__new__() missing 4 required positional arguments", which
     killed crawl_modes on every scan of that target.

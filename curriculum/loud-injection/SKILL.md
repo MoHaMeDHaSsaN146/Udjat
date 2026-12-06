@@ -96,7 +96,7 @@ an output and a verdict carry over directly. Read
 ## DRILLS
 
 No pack-local auto-graded drill at this pin. These tools are
-declared-external; use the operator-owned DVWA sheet that the rollout adds
+declared-external; use the operator-owned PracticeA sheet that the rollout adds
 with the lab-detection pack. Never invent a loopback drill for a tool you
 cannot run safely.
 

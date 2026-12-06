@@ -244,6 +244,90 @@ def export_csv(rep: dict) -> str:
     return buf.getvalue()
 
 
+def _sarif_level(finding: dict) -> str:
+    """SARIF level from the assessed CVSS score; unassessed stays a warning."""
+    try:
+        score = float(str(finding.get("cvss_score") or "").strip())
+    except ValueError:
+        return "warning"
+    if score >= 7.0:
+        return "error"
+    if score >= 4.0:
+        return "warning"
+    return "note"
+
+
+def to_sarif(rep: dict) -> dict:
+    """SARIF 2.1.0 export for CI / GitHub code scanning.
+
+    The findings are local observations from a scope-checked scan; nothing is
+    re-tested here.  Rules are one per finding kind, and a result carries the
+    WSTG category, lifecycle state and assessment score as properties.
+    """
+    rules: dict[str, dict] = {}
+    results: list[dict] = []
+    for f in _flat_rows(rep):
+        kind = str(f.get("kind") or "finding")[:100]
+        if kind not in rules:
+            rules[kind] = {
+                "id": kind,
+                "name": kind.replace("-", " ").title()[:80],
+                "shortDescription": {
+                    "text": f"Udjat {kind} observation"},
+                "helpUri": ("https://owasp.org/www-project-web-security-"
+                            "testing-guide/"),
+                "properties": {"tags": [str(f.get("category") or "")]},
+            }
+        host = str(f.get("hostname") or "unknown")
+        results.append({
+            "ruleId": kind,
+            "level": _sarif_level(f),
+            "message": {"text": _redact_cell(
+                f"[{f.get('category') or '?'}] {kind}: "
+                f"{f.get('value') or ''}")[:1500]},
+            "locations": [{
+                "physicalLocation": {
+                    "artifactLocation": {"uri": f"https://{host}"},
+                    "region": {"startLine": 1},
+                }
+            }],
+            "properties": {
+                "finding_id": f.get("id"),
+                "scan_id": f.get("scan_id"),
+                "state": f.get("state"),
+                "category": f.get("category"),
+                "cvss_score": f.get("cvss_score") or "",
+                "cvss_vector": f.get("cvss_vector") or "",
+                "wstg_id": f.get("wstg_id") or "",
+            },
+        })
+    return {
+        "$schema": ("https://raw.githubusercontent.com/oasis-tcs/sarif-spec/"
+                    "master/Schemata/sarif-schema-2.1.0.json"),
+        "version": "2.1.0",
+        "runs": [{
+            "tool": {"driver": {
+                "name": "Udjat",
+                "informationUri": "https://owasp.org/www-project-web-security-"
+                                   "testing-guide/",
+                "rules": list(rules.values()),
+            }},
+            "automationDetails": {"id": str(rep.get("project") or "")},
+            "invocations": [{
+                "executionSuccessful": True,
+                "endTimeUtc": rep.get("generated_at"),
+            }],
+            "properties": {
+                "project": rep.get("project"),
+                "target": rep.get("target"),
+                "scans": rep.get("scans"),
+                "truncated": bool(rep.get("truncated")),
+            },
+            "results": results,
+        }],
+    }
+
+
 JIRA_COLUMNS = ["Summary", "Description", "Issue Type", "Priority", "Labels"]
 
 

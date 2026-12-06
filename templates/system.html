@@ -3,7 +3,13 @@
 {% block body %}
 <h1>System</h1>
 <p><a href="/system/logs">Open terminal logs →</a> <span class="muted">(bounded, redacted process output)</span></p>
+{% set tm = technique_metrics|default({}, true) %}
 <div class="card">
+  <h3>Technique run metrics</h3>
+  <p><b>{{ tm.runs or 0 }}</b> recorded runs ·
+  {% for name, n in (tm.verdicts or {}).items() %}<span class="badge">{{ name }} {{ n }}</span> {% endfor %}
+  · <a href="/metrics/techniques">per-card detail</a></p>
+
   <h3>Shared request budgets</h3>
   <p>Limits apply across scans and processes. Unsupported external active tools are blocked;
   Python HTTP fallbacks remain available. A paused host retains its cooldown across restarts.</p>

@@ -41,7 +41,7 @@ The long-form evidence is in `PROGRESS.md` and `docs/ASSUMPTION_AUDIT_2026-11-08
 - Kali is `192.168.8.141` (moved 2026-12-02; was `192.168.1.35`, `192.168.8.137`, `10.187.144.1`, `192.168.1.9`,
   `192.168.8.117`, `192.168.8.115`, `192.168.1.13`, `192.168.8.81`), reachable over SSH as
   `kali`/`kali`; the Windows edit host is `192.168.1.4`; the dashboard listens on `:8000`; the
-  Juice Shop target was `192.168.1.4:3000`. Windows only edits.
+  PracticeC target was `192.168.1.4:3000`. Windows only edits.
 - The server does **not** run from the share: `python3 -m app.localrun --print /mnt/hgfs/Udjat`
   syncs `RUNTIME_DIRS` into `/home/kali/udjat-run` and the process runs there. `tests/`,
   `labs/`, `docs/`, `curriculum/` are deliberately not copied.
@@ -56,7 +56,7 @@ The long-form evidence is in `PROGRESS.md` and `docs/ASSUMPTION_AUDIT_2026-11-08
 | Commit | What it does |
 |---|---|
 | `17b0815` | `active_web` (15 checks, 12 safe + 3 gated), `target_map`, terminal logs page, per-project request budget; fixes `scope.urlopen` downgrading POST to GET |
-| `5bfbdf1` | Juice Shop coverage pack + round 11/12 reports |
+| `5bfbdf1` | PracticeC coverage pack + round 11/12 reports |
 | `7b00a50` | Draft identity gate (suggestions 48 → 7), tech artifact signatures (0 → 1), refusals no longer fake lost coverage |
 | `bbf35c4` | Round report for the above |
 | `36a0dfd` | Hanging-test fix + `_shell` timeout clamp + `tests/test_subprocess_hygiene.py` |
@@ -94,7 +94,7 @@ The long-form evidence is in `PROGRESS.md` and `docs/ASSUMPTION_AUDIT_2026-11-08
    `Authorization: Bearer`; `crawl_modes` uses `jar_for`, so a bearer-only target is
    `uncompared` even with a valid token.
 5. **Two normalisation rules bite deliberately**: `scope.normalized_path` refuses encoded
-   `%00`/`%2f` (four Juice Shop backups stay unrecorded by design), and `_clamp_timeout`
+   `%00`/`%2f` (four PracticeC backups stay unrecorded by design), and `_clamp_timeout`
    caps any shell-out at 3600s.
 
 ### Open items handed over
@@ -157,7 +157,7 @@ Full suite: **2923 tests, 1198.8s, OK (skipped=2)**.
 Still unread across the repo: `app/db.py` (full), `app/scan.py` and `app/web.py`
 (orchestration, read in parts), `app/services.py`, `app/normalize.py` (partly).
 
-**Seventh round (2026-11-11, bWAPP):** `check_second_order_sink` now infers its
+**Seventh round (2026-11-11, PracticeB):** `check_second_order_sink` now infers its
 cookie from the bound run session (`sessions.jar_for`), because demanding a pasted
 cookie made a readable page answer as a login gate and produced a false
 `inconclusive` — four regression tests in `tests/test_csrf_phpinfo_second_order.py`.
@@ -166,7 +166,7 @@ of them to confirmed: the page is now read and the marker really is absent, so t
 old message was hiding the answer, not blocking it. Two operational traps: a scan
 started without a TTY stalls at the mutation gate when the policy is `ask` (set
 `UDJAT_MUTATION_POLICY=allow` + `UDJAT_MUTATION_SCOPE=127.0.0.1` for an isolated
-lab), and `labs/bwapp/tools/second_order_write.py` must build its Project from the
+lab), and `labs/PracticeB/tools/second_order_write.py` must build its Project from the
 re-homed database with a bare-host `root_target`. Full suite: **3072 tests,
 1227.2s, OK (skipped=1)**. Official ratio unchanged: 21 rows / 22 pages of 133,
 33 pairs on 31 routes.
@@ -214,7 +214,7 @@ This round proved that "the file was quiet for N minutes" is **not** a handoff. 
 
 ## Deep Training/ (operator live-lab material — never committed)
 
-`Deep Training/` holds the operator's live-lab training material and evidence reports (currently `DVWA/low-report.txt`: the DVWA security-level reports from the Kali live lab, companion to `agent work/Opencode/work-log.txt`). Source: the operator's own DVWA runs — training data and write-ups, not scratch files. It is listed in `.gitignore` and must never be committed. No application code reads this folder at runtime; it is evidence/documentation only and explains the live-lab tool fixes recorded in PROGRESS.
+`Deep Training/` holds the operator's live-lab training material and evidence reports (currently `PracticeA/low-report.txt`: the PracticeA security-level reports from the Kali live lab, companion to `agent work/Opencode/work-log.txt`). Source: the operator's own PracticeA runs — training data and write-ups, not scratch files. It is listed in `.gitignore` and must never be committed. No application code reads this folder at runtime; it is evidence/documentation only and explains the live-lab tool fixes recorded in PROGRESS.
 
 ## Project overview
 
@@ -2441,7 +2441,7 @@ written and re-read: `/htmli_stored.php ?entry` returned the markup unescaped in
 GET (confirmed second-order stored HTML injection), eight stayed inconclusive with their
 baselines restored, and three credential/secret fields were skipped before any request
 because their original value cannot be read back. The blog is append-only, so those
-canary entries remain in bWAPP's database; see `labs/bwapp/SECOND_ORDER_2026-11-11.md`.
+canary entries remain in PracticeB's database; see `labs/PracticeB/SECOND_ORDER_2026-11-11.md`.
 
 ## أمر تشغيلي ثابت (2026-11-24) — لا توقف
 

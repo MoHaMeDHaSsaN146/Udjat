@@ -6,7 +6,7 @@ timeout is 5s, so a *locked* store was already bounded — what was not bounded
 was the scan: a half-copied or pathological file can keep `quick_check` busy
 indefinitely, and an OS-level stall on a hung mount is not covered by any SQLite
 timeout at all. That is the file the operator runs `--check` on precisely
-because it is already stuck (bWAPP left one behind).
+because it is already stuck (PracticeB left one behind).
 
 `check_store` now makes both bounds explicit and testable: the lock wait
 (SQLite busy timeout) and the check itself (progress-handler deadline).

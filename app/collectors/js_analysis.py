@@ -19,6 +19,7 @@ import json
 import logging
 import posixpath
 import re
+import sqlite3
 import urllib.parse
 import urllib.request
 from app.scope import urlopen as target_urlopen, check_or_raise
@@ -35,7 +36,7 @@ log = logging.getLogger(__name__)
 
 MAX_PAGES = 40
 MAX_JS = 15
-# Bundled SPA entrypoints routinely exceed 300KB (Juice Shop's main.js is
+# Bundled SPA entrypoints routinely exceed 300KB (PracticeC's main.js is
 # 1.2MB), and a cap that cuts before the API table hides real routes such as
 # /rest/products/search. Keep the read bounded, but large enough for the
 # application's own bundle; JS bodies are never executed.
@@ -45,11 +46,98 @@ REQ_TIMEOUT = 15
 KATANA_TIMEOUT = 300
 KATANA_MAX_HOSTS = 10
 MAX_SINKS_PER_HOST = 200
+#: jsluice is a local NDJSON parser over bodies this collector already fetched
+#: (stdin only, no target traffic). Two process spawns per file, so it runs on
+#: the first files of the queue, not every one of them.
+MAX_JSLUICE_FILES = 40
+MAX_JSLUICE_REFS = 200
+MAX_JSLUICE_SECRETS = 50
+
+
+def parse_jsluice_urls(text: str) -> list[str]:
+    """Pure parser: `jsluice urls -j` NDJSON -> unique raw URLs.
+
+    The tool emits one line per syntactic occurrence (fetch call, string
+    literal, ...), so the same URL repeats; order is first-seen.
+    """
+    urls: list[str] = []
+    for line in (text or "").splitlines():
+        line = line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            item = json.loads(line)
+        except ValueError:
+            continue
+        url = item.get("url") if isinstance(item, dict) else None
+        if isinstance(url, str) and url and url not in urls:
+            urls.append(url)
+    return urls
+
+
+def _mask_secret(value: str) -> str:
+    """Never store a whole candidate secret; enough to locate it, not to use it."""
+    if not value:
+        return ""
+    if len(value) <= 8:
+        return value[:2] + "..."
+    return value[:4] + "..." + value[-2:]
+
+
+def parse_jsluice_secrets(text: str) -> list[dict]:
+    """Pure parser: `jsluice secrets -j` NDJSON -> redacted candidate rows."""
+    out: list[dict] = []
+    seen: set[tuple[str, str]] = set()
+    for line in (text or "").splitlines():
+        line = line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            item = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(item, dict):
+            continue
+        kind = str(item.get("kind") or "").strip()
+        if not kind:
+            continue
+        raw = ""
+        data = item.get("data")
+        if isinstance(data, dict):
+            for value in data.values():
+                if isinstance(value, str) and value:
+                    raw = value
+                    break
+        elif isinstance(data, str):
+            raw = data
+        key = (kind, raw)
+        if not raw or key in seen:
+            continue
+        seen.add(key)
+        out.append({"label": kind, "preview": _mask_secret(raw),
+                    "severity": item.get("severity")})
+    return out
+
+
+def _jsluice(body: str) -> tuple[list[str], list[dict]]:
+    """Run jsluice locally on one already-fetched body (never a target call)."""
+    if not body or _shell.which("jsluice") is None:
+        return [], []
+    text = body[:MAX_BYTES]
+    urls_res = _shell.run(["jsluice", "urls", "-j"], timeout=30,
+                          input_text=text)
+    secrets_res = _shell.run(["jsluice", "secrets", "-j"], timeout=30,
+                             input_text=text)
+    urls = (parse_jsluice_urls(urls_res.stdout)
+            if urls_res.returncode == 0 else [])
+    secrets = (parse_jsluice_secrets(secrets_res.stdout)
+               if secrets_res.returncode == 0 else [])
+    return urls, secrets
 
 # Client-side sink vocabulary. A hit is NOT exploitability and is never turned
 # into a suggestion: this inventory answers the question the matcher could not
 # ask at all (the entire library is server-side tokens) — did this page put
-# data into a dangerous DOM/JS sink? Measured on ginandjuice.shop 2026-10-28,
+# data into a dangerous DOM/JS sink? Measured on PracticeC.shop 2026-10-28,
 # where four declared classes live on /blog and the tool saw 15 JS files without
 # ever looking inside them for sinks.
 _SINK_PATTERNS = {
@@ -533,7 +621,8 @@ def run(project: Project, workdir: Path) -> list[Finding]:
             endpoint_method=method or None, endpoint_source="js_analysis",
             raw_json=json.dumps(raw)))
 
-    def record(source_host: str, ref: _jsparse.Ref) -> None:
+    def record(source_host: str, ref: _jsparse.Ref,
+               source_url: str = "") -> None:
         target = _jsparse.host_of(ref.url)
         if not target or target == source_host:
             return  # skip self-edges — they add noise, not signal
@@ -560,6 +649,22 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                                 ref.evidence[:500], scan_id)
         except (OSError, ValueError) as exc:
             log.debug("relationship insert failed: %s", exc)
+        # Host-level relationships answer "which host calls which".  The
+        # page-level edge preserves the source page/script and the exact
+        # target URL, so the unified graph can draw a real arrow instead of
+        # collapsing every call into one host line.
+        if source_url and _same_root(target, root):
+            kind = ("websocket" if ref.url.lower().startswith(("ws://", "wss://"))
+                    else ref.kind)
+            try:
+                db.add_endpoint_edge(
+                    project.db_path, source_url=source_url,
+                    target_url=ref.url, relation_kind=kind,
+                    method=ref.method, evidence=ref.evidence[:500],
+                    source_mode="auth" if auth.attached else "anon",
+                    scan_id=scan_id)
+            except (OSError, ValueError, sqlite3.Error) as exc:
+                log.debug("page relationship insert failed: %s", exc)
 
     def handle_response(source_host: str, url: str, headers: dict, body: str) -> None:
         acao = headers.get("access-control-allow-origin", "")
@@ -722,7 +827,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         is_js_body = ("javascript" in ctype
                       or urllib.parse.urlsplit(final).path.lower().endswith(".js"))
         for ref in _jsparse.extract_refs(body, final, is_js=is_js_body):
-            record(serving_host, ref)
+            record(serving_host, ref, final)
             rh = _jsparse.host_of(ref.url)
             # Only API-style refs (script/form/fetch/inline-JS) become
             # endpoints — plain navigation links stay the crawler's job.
@@ -742,6 +847,9 @@ def run(project: Project, workdir: Path) -> list[Finding]:
 
     # ---- same-root JS files only; off-domain JS is referenced, never fetched ----
     js_done = 0
+    jsluice_done = 0
+    jsluice_refs = 0
+    jsluice_secrets = 0
     maps_done = 0
     map_coverage = {"files": 0, "empty": 0, "oversized": 0, "traversal_skipped": 0,
                     "total_cap": 0, "corrupt": 0, "sections_unsupported": 0}
@@ -760,10 +868,39 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         handle_response(jhost, final, headers, body)
         record_sinks(jhost, final, body, False)
         for ref in _jsparse.extract_refs(body, final, is_js=True):
-            record(jhost, ref)
+            record(jhost, ref, final)
             rh = _jsparse.host_of(ref.url)
             if rh and _same_root(rh, root):
                 emit_endpoint(rh, ref.url, "js_ref", ref)
+        if jsluice_done < MAX_JSLUICE_FILES:
+            jsluice_done += 1
+            jurls, jsecrets = _jsluice(body)
+            for raw_url in jurls[:MAX_JSLUICE_REFS]:
+                absolute = urllib.parse.urljoin(final, raw_url)
+                rh = _jsparse.host_of(absolute)
+                if rh and _same_root(rh, root):
+                    emit_endpoint(rh, absolute, "jsluice")
+                    try:
+                        db.add_endpoint_edge(
+                            project.db_path, source_url=final,
+                            target_url=absolute, relation_kind="calls_api",
+                            evidence="jsluice URL literal",
+                            source_mode="auth" if auth.attached else "anon",
+                            scan_id=scan_id)
+                    except (OSError, ValueError, sqlite3.Error) as exc:
+                        log.debug("jsluice page edge failed: %s", exc)
+                    jsluice_refs += 1
+            for secret in jsecrets[:MAX_JSLUICE_SECRETS]:
+                findings.append(Finding(
+                    hostname=jhost, category="CONFIG", kind="js_secret",
+                    value=f"possible {secret['label']} in {js_url[:120]} "
+                          "(jsluice)",
+                    raw_json=json.dumps({"label": secret["label"],
+                                         "preview": secret["preview"],
+                                         "severity": secret["severity"],
+                                         "url": js_url[:300],
+                                         "detection_source": "jsluice"})))
+                jsluice_secrets += 1
         # Phase 14.1: source maps expose original (unminified) paths.
         if maps_done < MAX_MAPS:
             map_url = _sourcemap_url(body, final)
@@ -816,7 +953,8 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         f"pages={pages_done} js_files={js_done} maps={maps_done} "
         f"katana_urls={katana_count} endpoints={ep_count} "
         f"edges={len(seen_edges)} unconfirmed={len(seen_unconfirmed)} "
-        f"sinks={sink_count} "
+        f"sinks={sink_count} jsluice_files={jsluice_done} "
+        f"jsluice_refs={jsluice_refs} jsluice_secrets={jsluice_secrets} "
         f"sourcemap_coverage={json.dumps(map_coverage, sort_keys=True)}\n",
         encoding="utf-8")
     log.info("js_analysis: %d pages, %d js files, %d maps (%d katana urls), "

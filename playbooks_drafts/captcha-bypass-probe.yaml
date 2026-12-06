@@ -16,15 +16,15 @@ requires_second_confirmation: true
 source: manual
 notes: |
   DRAFT, not promoted. Written 2026-10-27 to close a coverage gap: the library had
-  no captcha playbook at all, and the DVWA benchmark was scoring its captcha module
+  no captcha playbook at all, and the PracticeA benchmark was scoring its captcha module
   against a 2FA playbook (`otp-rate-limit-check`).
 
   SCOPE LIMIT, stated up front: this playbook fires on the *provider field* — a
   hidden `g-recaptcha-response` / `h-captcha-response` / `cf-turnstile-response`,
-  or a visible field literally named `captcha`. It does NOT fire on DVWA's captcha
+  or a visible field literally named `captcha`. It does NOT fire on PracticeA's captcha
   module, whose challenge is a local `captcha.php` image rendered at `step=2` and
   therefore invisible to a GET-only crawl. It is a real-target playbook, and it
-  must not be reported as a DVWA detection gain.
+  must not be reported as a PracticeA detection gain.
 
   Never solve, outsource, or farm a captcha. The test is: does the server accept a
   request whose answer is empty or already used?

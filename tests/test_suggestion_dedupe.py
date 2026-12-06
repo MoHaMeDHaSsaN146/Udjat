@@ -1,6 +1,6 @@
 """The suggestions queue shows slots, not finding rows (operator directive 2026-11-10).
 
-The bWAPP lab queued 484 pending suggestions for 181 real (path, param,
+The PracticeB lab queued 484 pending suggestions for 181 real (path, param,
 playbook) slots. A verdict belongs to the slot, so the queue must fold the
 duplicates instead of asking the operator to decide the same probe four times.
 """

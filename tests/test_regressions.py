@@ -17,7 +17,7 @@ os.environ["UDJAT_DISABLE_SCHEDULER"] = "1"
 # that is genuinely running in another process. Without this, running the
 # suite while a live scan is in flight corrupts that scan's row. Measured:
 # `tests.test_crawl_modes` at 17:17:40 marked another session's
-# `dvwa14-high#1` failed. REQUEST-001 in labs/duo-round5/STATE.md.
+# `PracticeA14-high#1` failed. REQUEST-001 in labs/duo-round5/STATE.md.
 os.environ.setdefault("UDJAT_DISABLE_RECONCILE", "1")
 
 from app import db, scope, scan, checks, diff, runtime
@@ -285,7 +285,7 @@ if __name__=='__main__': unittest.main()
 class ReadableErrorTests(unittest.TestCase):
     """A collector's failure message must be text a person can act on.
 
-    Measured 2026-11-01 on demo.testfire.net: crawl_modes reported
+    Measured 2026-11-01 on demo.example.test: crawl_modes reported
     "\x15\x03\x03\x00\x02\x02P" — a raw TLS alert — as its error.
     """
 
@@ -319,7 +319,7 @@ class WalConcurrencyTests(ProjectCase):
 
     def test_a_reader_succeeds_while_a_writer_holds_the_database(self):
         # BEGIN EXCLUSIVE blocks readers outright in the rollback journal —
-        # that is the shape of the failure measured on demo.testfire.net.
+        # that is the shape of the failure measured on demo.example.test.
         from app import db
         writer = db.get_conn(self.project.db_path)
         writer.execute('BEGIN EXCLUSIVE')

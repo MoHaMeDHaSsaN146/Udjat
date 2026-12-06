@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import logging
 import sqlite3
+import sys
 import threading
 import time
 from datetime import datetime, timezone
@@ -26,6 +27,8 @@ log = logging.getLogger(__name__)
 
 INTERVALS = {"daily": 86_400, "weekly": 604_800}
 CHECK_INTERVAL = 300
+WATCHLIST_SYNC_INTERVAL = 86_400
+WATCHLIST_META_KEY = "last_sync_at"
 _VALID = ("off", "daily", "weekly")
 
 
@@ -64,6 +67,67 @@ def is_due(db_path: Path, now: float | None = None) -> bool:
     except ValueError:
         return False
     return (now if now is not None else time.time()) - last_ts >= INTERVALS[schedule]
+
+
+def watchlist_sync_due(now: float | None = None) -> bool:
+    """True when the global watchlist has fingerprints and is a day stale.
+
+    The watchlist is global, so this check is not per project.  A fresh
+    install with no fingerprints is never synced (there is nothing to match),
+    and an unreadable meta value fails closed to "due" rather than skipping
+    forever.
+    """
+    from app.watchlist import store as watch_store
+
+    try:
+        if not watch_store.list_tech():
+            return False
+        last = watch_store.get_meta(WATCHLIST_META_KEY)
+    except (OSError, ValueError, sqlite3.Error) as exc:
+        log.warning("watchlist scheduler: state unreadable: %s", exc)
+        return False
+    if not last:
+        return True
+    try:
+        last_ts = datetime.fromisoformat(last).timestamp()
+    except ValueError:
+        return True
+    return (now if now is not None else time.time()) - last_ts >= WATCHLIST_SYNC_INTERVAL
+
+
+def sync_watchlist_once(now: float | None = None) -> dict | None:
+    """Run the daily watchlist sync once; never raises into the loop."""
+    from app import notify
+    from app.watchlist import store as watch_store
+    from app.watchlist import sync as watch_sync
+
+    # The caller gates on watchlist_sync_due(); checking again here would race
+    # with the meta write and could silently skip a sync that was just due.
+    try:
+        summary = watch_sync.sync_all()
+    except (OSError, ValueError, RuntimeError, sqlite3.Error) as exc:
+        log.warning("watchlist scheduler sync failed (ignored): %s", exc)
+        return None
+    try:
+        watch_store.set_meta(
+            WATCHLIST_META_KEY,
+            datetime.now(timezone.utc).isoformat())
+    except (OSError, ValueError, sqlite3.Error) as exc:
+        log.warning("watchlist scheduler could not record sync time: %s", exc)
+    new = sum(int(summary.get(key) or 0) for key in
+              ("nvd_new", "osv_new", "exploitdb_new"))
+    if new or summary.get("kev_marked"):
+        try:
+            notify.send(
+                "watchlist",
+                f"[Udjat] watchlist sync: {new} new, "
+                f"{summary.get('kev_marked', 0)} KEV-marked, "
+                f"{len(summary.get('errors') or [])} source errors",
+                {"new": new, "kev": summary.get("kev_marked", 0),
+                 "errors": (summary.get("errors") or [])[:10]})
+        except (OSError, ValueError, RuntimeError) as exc:
+            log.warning("watchlist notify failed (ignored): %s", exc)
+    return summary
 
 
 def check_once() -> list[tuple[str, int]]:
@@ -110,6 +174,10 @@ def check_once() -> list[tuple[str, int]]:
                 log.warning("scheduler notify/diff failed (ignored): %s", exc)
         except (OSError, ValueError, RuntimeError, sqlite3.Error) as exc:
             log.exception("scheduler: project %s failed: %s", child.name, exc)
+    try:
+        request_watchlist_sync()
+    except (OSError, ValueError, RuntimeError, sqlite3.Error) as exc:
+        log.warning("scheduler: watchlist pass failed (ignored): %s", exc)
     return started
 
 
@@ -121,8 +189,47 @@ def loop(stop: threading.Event, interval: int = CHECK_INTERVAL) -> None:
             log.exception("scheduler pass failed: %s", exc)
 
 
+_WATCHLIST_RUNNING = False
+_WATCHLIST_LOCK = threading.Lock()
 _SCHEDULER_STARTED = False
 _SCHEDULER_LOCK = threading.Lock()
+
+
+def request_watchlist_sync(now: float | None = None) -> bool:
+    """Start the daily sync in its own thread; False when not due/running.
+
+    The sync talks to NVD/OSV/KEV and can take minutes.  Running it inside
+    check_once() would hold the scheduler thread and delay every due scan, so
+    the pass only asks for it and the network work happens in parallel.
+    """
+    global _WATCHLIST_RUNNING
+
+    # The scheduler starts when the app is built, and a test process builds
+    # the app many times.  A background NVD/OSV call inside that process is
+    # invisible to the test that owns the mocked socket or shell runner, so it
+    # shows up as a foreign connection/command in an unrelated assertion
+    # (measured 2026-12-05: test_desync saw api.osv.dev, test_phase14 saw an
+    # extra searchsploit argv).  Auto-sync stays a runtime feature; tests can
+    # still call sync_watchlist_once() explicitly.
+    if "unittest" in sys.modules:
+        return False
+    with _WATCHLIST_LOCK:
+        if _WATCHLIST_RUNNING or not watchlist_sync_due(now):
+            return False
+        _WATCHLIST_RUNNING = True
+
+    def run() -> None:
+        global _WATCHLIST_RUNNING
+        try:
+            summary = sync_watchlist_once(now)
+            if summary is not None:
+                log.info("scheduler: watchlist sync %s", summary)
+        finally:
+            with _WATCHLIST_LOCK:
+                _WATCHLIST_RUNNING = False
+
+    threading.Thread(target=run, daemon=True, name="udjat-watchlist-sync").start()
+    return True
 
 
 def ensure_started() -> bool:

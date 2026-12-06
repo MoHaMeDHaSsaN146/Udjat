@@ -24,7 +24,7 @@ class _PostTokenHandler(http.server.BaseHTTPRequestHandler):
         type(self).counter += 1
         body = b"ok"
         self.send_response(200)
-        self.send_header("Set-Cookie", f"dvwaSession={type(self).counter}; path=/")
+        self.send_header("Set-Cookie", f"PracticeASession={type(self).counter}; path=/")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -43,7 +43,7 @@ class _DerivedTokenHandler(http.server.BaseHTTPRequestHandler):
         value = hashlib.md5(str(type(self).counter).encode()).hexdigest()
         body = b"ok"
         self.send_response(200)
-        self.send_header("Set-Cookie", f"dvwaSession={value}; path=/")
+        self.send_header("Set-Cookie", f"PracticeASession={value}; path=/")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -64,7 +64,7 @@ class _DriftTokenHandler(http.server.BaseHTTPRequestHandler):
                  else type(self).counter + 5)
         body = b"ok"
         self.send_response(200)
-        self.send_header("Set-Cookie", f"dvwaSession={value}; path=/")
+        self.send_header("Set-Cookie", f"PracticeASession={value}; path=/")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -100,7 +100,7 @@ class TokenRandomnessTests(unittest.TestCase):
         self.assertEqual(result.verdict, "negative", result.evidence)
 
     def test_a_short_cookie_value_is_still_a_sample(self):
-        match = module._COOKIE_VALUE.search("dvwaSession=1; path=/")
+        match = module._COOKIE_VALUE.search("PracticeASession=1; path=/")
         self.assertIsNotNone(match)
         self.assertEqual(match.group(1), "1")
 

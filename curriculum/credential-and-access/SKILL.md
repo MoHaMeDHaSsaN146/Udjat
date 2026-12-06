@@ -57,7 +57,7 @@ can name layer 0, layer 1 and layer 2 without looking them up.
 ## DRILLS
 
 No auto-graded drill at this pin. Use only synthetic accounts on a lab you
-own; the DVWA sheet covers neither spray nor a multi-role matrix, so do not
+own; the PracticeA sheet covers neither spray nor a multi-role matrix, so do not
 improvise one against a shared system.
 
 ## GATES x CONSENT

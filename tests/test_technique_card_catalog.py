@@ -52,6 +52,17 @@ class TechniqueCardCatalogTest(unittest.TestCase):
                 except PackError as exc:  # pragma: no cover - failure path
                     self.fail(f"{path.name}: {exc}")
 
+    def test_capability_is_optional_and_validated(self) -> None:
+        data = _load(TECHNIQUES / "security-headers.yaml")
+        data["capability"] = "security_headers_probe"
+        pack = parse_pack(data, root=ROOT)
+        self.assertEqual(pack.capability, "security_headers_probe")
+        self.assertEqual(pack.to_dict()["capability"], "security_headers_probe")
+
+        data["capability"] = "Not A Module"
+        with self.assertRaisesRegex(PackError, "capability must be"):
+            parse_pack(data, root=ROOT)
+
     def test_every_dossier_class_has_a_card(self) -> None:
         for card_id in DOSSIER_CARDS:
             with self.subTest(card=card_id):

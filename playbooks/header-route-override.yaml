@@ -10,7 +10,7 @@ severity: high
 auto_try: false
 requires_second_confirmation: false
 source: "manual"
-notes: "Class check, not a site rule: nothing here names ginandjuice or /admin. A soft 404 (200 for the sentinel) is inconclusive by design — a flip cannot be distinguished from ordinary routing, so the check refuses to claim it. Suggestion-stage only; the scan queue adds the suggestion only after this probe already returned confirmed."
+notes: "Class check, not a site rule: nothing here names PracticeC or /admin. A soft 404 (200 for the sentinel) is inconclusive by design — a flip cannot be distinguished from ordinary routing, so the check refuses to claim it. Suggestion-stage only; the scan queue adds the suggestion only after this probe already returned confirmed."
 steps:
   - "Approve the match (layer 0). No in-check checkbox is required: four GETs, no body, no cookies."
   - "Let the check request the sentinel path once. A hard 404 is required; anything else ends inconclusive."

@@ -5,7 +5,7 @@ matching `_mistakes/` entries. Use only results from a lab you own.
 
 ## Part A — a confirmed result
 
-1. Pick one loopback fixture or DVWA Low card that returned `confirmed`.
+1. Pick one loopback fixture or PracticeA Low card that returned `confirmed`.
 2. Write a one-page report with: scope line, gate chain, observation,
    verdict, impact ceiling, cleanup, and retest note.
 3. Score it with `rubric.md`. You need at least 14/18 and no zero in rows
@@ -13,7 +13,7 @@ matching `_mistakes/` entries. Use only results from a lab you own.
 
 ## Part B — an inconclusive result
 
-1. Pick a card that stopped at `inconclusive` (the DVWA drill sheet names
+1. Pick a card that stopped at `inconclusive` (the PracticeA drill sheet names
    several).
 2. Write the same report shape, but the impact section must say what would
    be required to upgrade the result, and by whom.

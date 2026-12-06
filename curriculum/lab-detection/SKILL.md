@@ -88,9 +88,9 @@ consent layer.
 
 ## DRILLS
 
-Use `../training-lab/drills/dvwa-live-drill.md` on DVWA Low, then the
+Use `../training-lab/drills/PracticeA-live-drill.md` on PracticeA Low, then the
 ordered loopback drill. There is no loopback fixture for these seven cards at
-this pin; the DVWA sheet is the only authored live drill.
+this pin; the PracticeA sheet is the only authored live drill.
 
 ## GATES x CONSENT
 

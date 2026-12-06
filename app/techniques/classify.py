@@ -114,15 +114,15 @@ def _runner_oracles() -> frozenset[str]:
     return SUPPORTED_ORACLES
 
 
-def _capability(pack_id: str) -> str:
-    """The capability module covering this card, if one exists by name.
+def _capability(pack: TechniquePack) -> str:
+    """The capability module covering this card (declared name wins).
 
     Imported lazily: ``app.capabilities`` is a separate layer and this module
     must stay importable on its own.
     """
     from app.techniques.coverage import capability_for
 
-    return capability_for(pack_id) or ""
+    return capability_for(pack.id, declared=pack.capability) or ""
 
 
 def classify(pack: TechniquePack) -> Verdict:
@@ -133,7 +133,7 @@ def classify(pack: TechniquePack) -> Verdict:
     presented as if nothing implements the technique.
     """
     verdict = _decide(pack)
-    module = _capability(pack.id)
+    module = _capability(pack)
     return replace(verdict, capability=module) if module else verdict
 
 

@@ -340,7 +340,7 @@ class Test142InpvalChecks(ProjectCase):
                     self._finding(), base, self.project).verdict, "inconclusive")
 
     def test_sqlmap_heuristic_warning_is_not_a_finding(self):
-        """Measured 2026-11-10 on bWAPP: sqlmap's own progress line —
+        """Measured 2026-11-10 on PracticeB: sqlmap's own progress line —
         "heuristic (basic) test shows that POST parameter 'login' might not be
         injectable" — contains both "parameter" and "injectable", and the
         300s cap stopped the run right there. Reading it as a positive
@@ -850,7 +850,7 @@ class Test142BudgetGateSurfacing(ProjectCase):
                             client=("127.0.0.1", 50007), follow_redirects=False)
         data = {"approved_by": "tester", "url": "http://example.test/s?id=1",
                 "param": "id", "confirm": "on", "live_acceptance": "on",
-                "live_acceptance_note": "DVWA low local 2026-10-17, bounded BEU pass"}
+                "live_acceptance_note": "PracticeA low local 2026-10-17, bounded BEU pass"}
         with runtime.run_context(self.project), \
                 patch.object(web, "get_project_or_404", return_value=self.project), \
                 patch.object(checks, "fetch_form_state", return_value=({}, {})), \
@@ -1679,8 +1679,9 @@ class Test147HttpxTd(ProjectCase):
         with runtime.run_context(self.project), \
              patch.object(tech_fingerprint, "_via_httpx_td",
                           return_value={"example.test": ["nginx", "WordPress"]}), \
+             patch.object(tech_fingerprint, "_via_whatweb", return_value=None), \
              patch.object(tech_fingerprint, "_probe",
-                          return_value=({"server": "nginx/1.24"}, "<html>wp-content</html>")):
+                          return_value=({"server": "nginx/1.24"}, "<html>wp-content</html>", [])):
             findings = tech_fingerprint.run(self.project, self.root)
         by_value = {f.value for f in findings}
         self.assertIn("nginx/1.24", by_value)   # banner (versioned)
@@ -1698,8 +1699,9 @@ class Test147HttpxTd(ProjectCase):
         db.upsert_host(self.project.db_path, "example.test", "example.test", sid)
         with runtime.run_context(self.project), \
              patch.object(tech_fingerprint, "_via_httpx_td", return_value=None), \
+             patch.object(tech_fingerprint, "_via_whatweb", return_value=None), \
              patch.object(tech_fingerprint, "_probe",
-                          return_value=({"server": "nginx"}, "plain")):
+                          return_value=({"server": "nginx"}, "plain", [])):
             findings = tech_fingerprint.run(self.project, self.root)
         self.assertEqual([(f.value, __import__("json").loads(f.raw_json)["source"])
                           for f in findings], [("nginx", "banner-grab")])
@@ -2346,7 +2348,7 @@ class TestToolCookieCarriage(ProjectCase):
 class TestOperatorCookieInputs(ProjectCase):
     """The optional `cookie` input wins over the anonymous jar (lab fix).
 
-    Authenticated modules (DVWA) can never be reached with fetched
+    Authenticated modules (PracticeA) can never be reached with fetched
     anonymous cookies, so the operator can paste their own session cookie
     — sent to the tool as-is, names only in evidence, CR/LF refused.
     """

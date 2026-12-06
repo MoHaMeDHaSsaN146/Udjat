@@ -1,31 +1,48 @@
-"""tech_fingerprint: header + body signature matching (no LLM, no cost).
+"""tech_fingerprint: header + body + asset + cookie signature matching.
 
 httpx -tech-detect results (from live_hosts) are already stored as tech
 findings — this module adds its own banner-grab pass for hosts that httpx
-missed, plus body-keyword checks (wp-content, drupal, ...).
+missed, plus body/header/cookie/asset checks, and (when installed) a second
+engine: whatweb's plugin set.
 
-Phase 14.7: when httpx itself is present, this module ALSO runs httpx -td
-(technology detection, Wappalyzer DB) over its hosts and merges those
-results with the banner/body findings — every missed fingerprint is a
-missed CVE match downstream. Absent httpx = current behavior, unchanged.
+Why the extra sources: searchsploit is only as precise as the version it is
+asked about. A product name without a version ("nginx") matches every nginx
+exploit ever published, while ``nginx 1.24.0`` from a banner or a versioned
+asset narrows the query. Every fact is tagged with its source so the fusion
+layer (``app.tech_fusion``) can prefer first-hand evidence and flag conflicts.
 """
 
 from __future__ import annotations
 
+import html
 import json
 import logging
+import os
+import re
 import urllib.request
 from urllib.parse import urlsplit
 from app.scope import urlopen as target_urlopen
 from pathlib import Path
 
-from app import db
+from app import db, normalize
 from app.collectors import _shell
 from app.models import Finding, Project
 
 log = logging.getLogger(__name__)
 
-MAX_HTTPX_HOSTS = 50
+
+def _env_int(name: str, default: int, low: int, high: int) -> int:
+    try:
+        value = int(os.environ.get(name, default))
+    except (TypeError, ValueError):
+        value = default
+    return max(low, min(high, value))
+
+
+#: The httpx tier used to stop at 50 hosts with no way to ask for more. A
+#: /24 lab or a large scope legitimately has more; the default is unchanged.
+MAX_HTTPX_HOSTS = _env_int("UDJAT_TECH_MAX_HOSTS", 50, 1, 300)
+MAX_WHATWEB_HOSTS = _env_int("UDJAT_WHATWEB_MAX_HOSTS", 20, 1, 100)
 
 BODY_SIGNS = [
     ("WordPress", "wp-content"),
@@ -40,7 +57,7 @@ BODY_SIGNS = [
     ("Angular", "ng-version"),
     # Angular CLI always emits these two bundle names, and a hardened server
     # that strips Server/X-Powered-By and serves a minimal shell leaves nothing
-    # else to read. Measured 2026-11-07: Juice Shop answered every request with
+    # else to read. Measured 2026-11-07: PracticeC answered every request with
     # no Server and no X-Powered-By, the HTML was a 238-byte shell, and the
     # collector reported "0 tech" on a stack it could have named from the
     # artifact names it had already crawled.
@@ -57,6 +74,80 @@ BODY_SIGNS = [
     ("phpMyAdmin", "phpmyadmin"),
 ]
 
+#: WhatWeb plugin names that are request metadata or generic page facts, not
+#: products. They would otherwise add dozens of "Title"/"IP"/"Country" rows.
+_WHATWEB_NOISE = {
+    "title", "ip", "country", "email", "html5", "script", "cookies",
+    "meta-refresh", "redirectlocation", "uncommonheaders", "open-graph-protocol",
+    "robots", "rss", "frame", "passwordfield", "strict-transport-security",
+    "x-frame-options", "x-xss-protection", "content-security-policy",
+    "content-type", "http-status", "httponly", "secure", "www-authenticate",
+    "via-proxy", "powered-by", "meta-generator", "x-powered-by", "server",
+    "request-config", "http_server", "httpserver",
+    # CDN/WAF infrastructure plugins: owned by waf_detect / cdn_detect.
+    "sucuri", "x-sucuri-id", "cloudflare", "akamai", "fastly",
+    "cloudfront", "amazon cloudfront", "azure", "azure front door",
+    "imperva", "incapsula", "f5", "big-ip", "varnish", "cdn",
+    "maxcdn", "keycdn", "stackpath", "bunnycdn",
+}
+
+_META_TAG_RE = re.compile(r"<meta\b[^>]{0,600}>", re.IGNORECASE)
+_ATTR_RE = re.compile(r'\b{name}\s*=\s*["\']([^"\']*)["\']', re.IGNORECASE)
+_GENERATOR_PREFIXES = (
+    ("typo3 cms", "TYPO3"), ("typo3", "TYPO3"),
+    ("wordpress", "WordPress"), ("drupal", "Drupal"), ("joomla", "Joomla"),
+    ("hugo", "Hugo"), ("ghost", "Ghost"), ("jekyll", "Jekyll"),
+    ("gatsby", "Gatsby"), ("next.js", "Next.js"), ("nuxt", "Nuxt"),
+    ("prestashop", "PrestaShop"), ("magento", "Magento"),
+    ("mediawiki", "MediaWiki"), ("blogger", "Blogger"),
+    ("wix.com", "Wix"), ("squarespace", "Squarespace"),
+    ("webflow", "Webflow"), ("shopify", "Shopify"),
+    ("opencart", "OpenCart"), ("umbraco", "Umbraco"),
+)
+
+#: Versioned static assets name the library and its exact release. The first
+#: matching version is used per library; a page loading two jQuery releases is
+#: rare and the banner/body evidence decides anyway.
+_ASSET_SIGNS = (
+    ("jQuery", re.compile(r"jquery[.-]?v?(\d+\.\d+(?:\.\d+)?)(?:\.min)?\.js", re.I)),
+    ("jQuery UI", re.compile(r"jquery-ui[.-]?(\d+\.\d+(?:\.\d+)?)(?:\.min)?\.(?:js|css)", re.I)),
+    ("Bootstrap", re.compile(r"bootstrap(?:\.bundle)?(?:\.min)?\.(?:js|css)\?v=(\d+\.\d+(?:\.\d+)?)", re.I)),
+    ("Bootstrap", re.compile(r"bootstrap/(\d+\.\d+(?:\.\d+)?)/(?:css|js)/", re.I)),
+    ("Vue.js", re.compile(r"vue(?:\.min)?\.js\?v=(\d+\.\d+(?:\.\d+)?)", re.I)),
+    ("Vue.js", re.compile(r"vue@(\d+\.\d+(?:\.\d+)?)", re.I)),
+    ("Angular", re.compile(r"angular(?:\.min)?\.js\?v=(\d+\.\d+(?:\.\d+)?)", re.I)),
+    ("React", re.compile(r"react@(\d+\.\d+(?:\.\d+)?)", re.I)),
+    ("Font Awesome", re.compile(r"font-awesome/(\d+\.\d+(?:\.\d+)?)/", re.I)),
+    ("Angular", re.compile(r"ng-version=[\"']([0-9][^\"']*)", re.I)),
+    # wp-includes/js/jquery/jquery.min.js?ver=3.7.1 is jQuery's version, not
+    # WordPress's. Only the other wp-includes assets carry the core version.
+    ("jQuery", re.compile(r"wp-includes/js/jquery/jquery(?:\.min)?\.js\?ver=(\d+\.\d+(?:\.\d+)?)", re.I)),
+    ("WordPress", re.compile(r"wp-includes/(?!js/jquery/)[^\"'\s>]*[?&]ver=(\d+\.\d+(?:\.\d+)?)", re.I)),
+    ("jQuery", re.compile(r"jquery/(\d+\.\d+(?:\.\d+)?)/jquery", re.I)),
+)
+
+#: Cookies identify a framework with no request at all. Prefix entries match
+#: at the start (Drupal's SSESS<hash>, F5's BIGipServer<pool>); the rest are
+#: exact names. Generic names (SESS, sessionid, csrftoken) are deliberately
+#: absent: they are shared by unrelated stacks and would create false facts.
+_COOKIE_SIGNS = (
+    ("phpsessid", "PHP", False),
+    ("laravel_session", "Laravel", False),
+    ("ci_session", "CodeIgniter", False),
+    ("jsessionid", "Java", False),
+    ("asp.net_sessionid", "ASP.NET", False),
+    ("aspnet_sessionid", "ASP.NET", False),
+    ("wp-settings", "WordPress", True),
+    ("wordpress_", "WordPress", True),
+    ("ssess", "Drupal", True),
+    ("django_language", "Django", False),
+    ("_shopify_s", "Shopify", False),
+    ("_shopify_y", "Shopify", False),
+)
+# WAF/CDN cookies (F5 BIG-IP, Imperva, Cloudflare, Akamai, AWS ALB) are
+# deliberately absent: waf_detect/cdn_detect own those observations, and
+# duplicating them as tech products is a precision loss.
+
 
 def _via_httpx_td(targets: list[str], workdir: Path,
                   proxy: str | None = None) -> dict[str, list[str]] | None:
@@ -66,7 +157,7 @@ def _via_httpx_td(targets: list[str], workdir: Path,
 
     ``targets`` may be bare hosts or full origins. A port-qualified project
     must pass its origin, otherwise httpx probes 80/443 and reports nothing
-    for a target served on another port (measured on demo.testfire.net:8080).
+    for a target served on another port (measured on demo.example.test:8080).
     ``proxy`` is the metered loopback gateway; without it the command does not
     match the bounded profile and the shell gate refuses it (by design).
     """
@@ -117,8 +208,90 @@ def _via_httpx_td(targets: list[str], workdir: Path,
     return found
 
 
-def _probe(host: str, base_url: str = "") -> tuple[dict[str, str], str]:
-    """Returns (headers dict, body head). Raises OSError/ValueError on fail.
+def _whatweb_plugin_value(name: str, detail) -> list[str]:
+    """Turn one WhatWeb plugin entry into ``Product version`` strings."""
+    if not isinstance(detail, dict):
+        return []
+    name = str(name or "").strip()
+    if name.lower() == "httpserver":
+        # The generic server plugin repeats the banner; keep it only when its
+        # string carries a version the banner did not (e.g. SimpleHTTP/0.6).
+        out = []
+        for raw in detail.get("string") or []:
+            product, version = normalize.software_version(str(raw))
+            if product and version:
+                out.append(f"{product} {version}"[:200])
+        return out
+    if not name or name.lower() in _WHATWEB_NOISE:
+        return []
+    raw_versions = detail.get("version") or []
+    if isinstance(raw_versions, (str, int, float)):
+        raw_versions = [raw_versions]
+    versions = [str(v).strip()[:80] for v in raw_versions if str(v).strip()]
+    if versions:
+        return [f"{name} {version}"[:200] for version in versions[:2]]
+    return [name[:200]]
+
+
+def _via_whatweb(targets: list[str], workdir: Path) -> dict[str, list[str]] | None:
+    """whatweb plugin/version detection, the second opinion to httpx -td.
+
+    ``--proxy`` on whatweb takes ``host[:port]`` only: a full ``http://`` URL
+    is accepted and silently scans nothing (measured 2026-12-05: exit 0, empty
+    JSON). The shell profile therefore declares ``loopback_hostport`` and
+    injects the run's gateway without its scheme. The JSON file is the
+    parser's contract; absent/unparsable means "tier unavailable", never a
+    negative fingerprint.
+    """
+    targets = targets[:MAX_WHATWEB_HOSTS]
+    if not targets:
+        return {}
+    outfile = workdir / "whatweb.json"
+    try:
+        outfile.unlink(missing_ok=True)
+    except OSError:
+        pass
+    cmd = ["whatweb", f"--log-json={outfile}", "--no-errors", "-q", *targets]
+    res = _shell.run(cmd, timeout=300)
+    if res.missing_binary:
+        log.info("whatweb not on PATH — second tech engine skipped")
+        return None
+    if res.timed_out:
+        log.warning("whatweb timed out — parsing the partial JSON it wrote")
+    if not outfile.is_file():
+        log.warning("whatweb wrote no JSON (exit %d): %s",
+                    res.returncode, res.stderr.strip()[:200])
+        return None
+    try:
+        data = json.loads(outfile.read_text(encoding="utf-8", errors="replace"))
+    except (OSError, ValueError) as exc:
+        log.warning("whatweb JSON unreadable: %s", exc)
+        return None
+    entries = data if isinstance(data, list) else [data]
+    found: dict[str, list[str]] = {}
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        raw = str(entry.get("target") or entry.get("url") or "")
+        host = (urlsplit(raw).hostname or "").lower().rstrip(".")
+        if not host:
+            continue
+        plugins = entry.get("plugins")
+        if not isinstance(plugins, dict):
+            continue
+        names: list[str] = []
+        for name, detail in plugins.items():
+            names.extend(_whatweb_plugin_value(name, detail))
+        if names:
+            found.setdefault(host, [])
+            for name in names:
+                if name not in found[host]:
+                    found[host].append(name)
+    return found
+
+
+def _probe(host: str, base_url: str = "") -> tuple[dict[str, str], str, list[str]]:
+    """Returns (headers dict, body head, Set-Cookie values). Raises on fail.
 
     ``base_url`` is the project's concrete origin. When it belongs to this
     host it is tried first, so a target on :8080 is fingerprinted instead of
@@ -131,7 +304,7 @@ def _probe(host: str, base_url: str = "") -> tuple[dict[str, str], str]:
             candidates.append(base_url.rstrip("/") + "/")
     # A concrete origin is authoritative. If it fails, do not fall back to
     # ports 80/443: a port-qualified scope refuses those and that refusal
-    # hides the real reachability error (measured on the :3000 Juice Shop
+    # hides the real reachability error (measured on the :3000 PracticeC
     # target, where the base origin itself was fine).
     if not candidates:
         candidates += [f"https://{host}", f"http://{host}"]
@@ -143,11 +316,128 @@ def _probe(host: str, base_url: str = "") -> tuple[dict[str, str], str]:
         try:
             with target_urlopen(req, timeout=12) as resp:
                 headers = {k.lower(): v for k, v in resp.headers.items()}
+                # A dict keeps only the LAST Set-Cookie: each cookie is its
+                # own header, and a session cookie can be followed by a CDN
+                # one. Collect all of them for the cookie signatures.
+                try:
+                    cookies = list(resp.headers.get_all("Set-Cookie") or [])
+                except AttributeError:
+                    cookies = []
                 body = resp.read(300_000).decode("utf-8", "replace")
-                return headers, body
+                return headers, body, cookies
         except (OSError, ValueError, TimeoutError) as exc:
             last = exc
     raise last or OSError(f"no reachable origin for {host}")
+
+
+def _attr(tag: str, name: str) -> str:
+    match = re.search(rf'\b{re.escape(name)}\s*=\s*["\']([^"\']*)["\']',
+                      tag, re.IGNORECASE)
+    return html.unescape(match.group(1)).strip() if match else ""
+
+
+def _generator_label(content: str) -> tuple[str, str | None]:
+    """("WordPress", "6.4.2") from a meta generator value, or ("", None)."""
+    text = " ".join(html.unescape(content or "").split()).strip()
+    if not text or text.lower().startswith(("http://", "https://")):
+        return "", None
+    low = text.lower()
+    for prefix, label in _GENERATOR_PREFIXES:
+        if low == prefix or low.startswith(prefix + " ") or low.startswith(prefix + "/"):
+            rest = text[len(prefix):].strip().lstrip("/:! ")
+            match = re.match(r"[vV]?(\d[0-9A-Za-z._+-]*)", rest)
+            return label, (match.group(1).rstrip(".,;") if match else None)
+    product, version = normalize.software_version(text)
+    if not product:
+        return "", None
+    return product.rstrip("!"), version
+
+
+def _generator_findings(host: str, body: str) -> list[Finding]:
+    out: list[Finding] = []
+    for tag in _META_TAG_RE.findall(body or "")[:40]:
+        if _attr(tag, "name").lower() != "generator":
+            continue
+        label, version = _generator_label(_attr(tag, "content"))
+        if not label:
+            continue
+        value = f"{label} {version}" if version else label
+        out.append(Finding(hostname=host, category="INFO", kind="tech",
+                           value=value[:200],
+                           raw_json=json.dumps({"software": value[:200],
+                                                "source": "meta-generator"})))
+    return out
+
+
+def _asset_findings(host: str, body: str) -> list[Finding]:
+    out: list[Finding] = []
+    seen: set[tuple[str, str]] = set()
+    for label, pattern in _ASSET_SIGNS:
+        for match in pattern.finditer(body or ""):
+            version = match.group(1).rstrip(".,;")
+            key = (label, version)
+            if key in seen:
+                continue
+            seen.add(key)
+            value = f"{label} {version}"
+            out.append(Finding(hostname=host, category="INFO", kind="tech",
+                               value=value[:200],
+                               raw_json=json.dumps({"software": value[:200],
+                                                    "source": "asset-version"})))
+    return out
+
+
+def _header_signature_findings(host: str, headers: dict[str, str]) -> list[Finding]:
+    out: list[Finding] = []
+
+    def add(value: str) -> None:
+        out.append(Finding(hostname=host, category="INFO", kind="tech",
+                           value=value[:200],
+                           raw_json=json.dumps({"software": value[:200],
+                                                "source": "header-sign"})))
+
+    generator = str(headers.get("x-generator", "") or "").strip()
+    if generator:
+        label, version = _generator_label(generator)
+        if label:
+            add(f"{label} {version}" if version else label)
+    joomla = str(headers.get("x-joomla-version", "") or "").strip()
+    if joomla:
+        add(f"Joomla {joomla}")
+    # Application-product headers only. WAF/CDN infrastructure headers
+    # (`X-Sucuri-Id`, `X-Amz-Cf-Id`, `X-Served-By`, `X-Varnish`, ...) are
+    # owned by waf_detect / cdn_detect: claiming them here duplicated another
+    # stage's finding as a tech product, and the training lab correctly scored
+    # that duplicate as a false positive (2026-12-05).
+    for header_name, label in (
+        ("x-drupal-cache", "Drupal"),
+        ("x-drupal-dynamic-cache", "Drupal"),
+        ("x-magento-vary", "Magento"),
+        ("x-shopify-stage", "Shopify"),
+    ):
+        if str(headers.get(header_name, "") or "").strip():
+            add(label)
+    return out
+
+
+def _cookie_findings(host: str, cookies: list[str]) -> list[Finding]:
+    out: list[Finding] = []
+    seen: set[str] = set()
+    for raw in cookies or []:
+        name = str(raw or "").split(";", 1)[0].split("=", 1)[0].strip()
+        low = name.lower()
+        if not low:
+            continue
+        for marker, label, prefix in _COOKIE_SIGNS:
+            matched = low.startswith(marker) if prefix else low == marker
+            if matched and label not in seen:
+                seen.add(label)
+                out.append(Finding(hostname=host, category="INFO", kind="tech",
+                                   value=label[:200],
+                                   raw_json=json.dumps({"software": label[:200],
+                                                        "source": "cookie-sign"})))
+                break
+    return out
 
 
 def _version_header_findings(host: str, headers: dict[str, str]) -> list[Finding]:
@@ -192,23 +482,25 @@ def run(project: Project, workdir: Path) -> list[Finding]:
             targets.append(start_url.rstrip("/") + "/")
         else:
             targets.append(host)
-    # 14.7 merge: httpx -td first (Wappalyzer DB), banner/body after —
-    # the per-(host, value) dedupe below unites them; a versioned banner
-    # row ("nginx/1.24") and an httpx-td row ("nginx") complement rather
-    # than duplicate each other downstream (software_version splits them).
-    # The shell owns the metered gateway for the bounded httpx profile. A
-    # second gateway started here would be undeclared and rejected; let the
-    # shell inject the proxy, or fall through to the banner/body probe.
+    # httpx -td first (Wappalyzer DB), whatweb second (plugin set), then the
+    # banner/body/header/cookie/asset pass. The per-(host, value) dedupe below
+    # only removes exact repeats; complementary rows (a versioned banner and
+    # a versionless catalogue hit) survive into tech_fusion, which merges them.
+    # The shell owns the metered gateway for every bounded profile. A second
+    # gateway started here would be undeclared and rejected.
     td = _via_httpx_td(targets, workdir) or {}
+    ww = _via_whatweb(targets, workdir) or {}
     for host in hosts:
-        for tech in td.get(host.lower(), []):
-            findings.append(
-                Finding(hostname=host, category="INFO", kind="tech",
-                        value=tech,
-                        raw_json=json.dumps({"software": tech, "source": "httpx-td"}))
-            )
+        for source, table in (("httpx-td", td), ("whatweb", ww)):
+            for tech in table.get(host.lower(), []):
+                findings.append(
+                    Finding(hostname=host, category="INFO", kind="tech",
+                            value=tech,
+                            raw_json=json.dumps({"software": tech,
+                                                 "source": source}))
+                )
         try:
-            headers, body = _probe(host, start_url or base_url)
+            headers, body, cookies = _probe(host, start_url or base_url)
         except PermissionError:
             # A budget/scope refusal is NOT a dead host. PermissionError is an
             # OSError subclass, so the catch-all below swallowed it and the
@@ -236,6 +528,10 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                         raw_json=json.dumps({"software": powered, "source": "banner-grab"}))
             )
         findings.extend(_version_header_findings(host, headers))
+        findings.extend(_header_signature_findings(host, headers))
+        findings.extend(_generator_findings(host, body))
+        findings.extend(_asset_findings(host, body))
+        findings.extend(_cookie_findings(host, cookies))
         low = body.lower()
         for software, marker in BODY_SIGNS:
             if marker in low:
@@ -252,5 +548,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         if key not in seen:
             seen.add(key)
             uniq.append(f)
-    log.info("tech_fingerprint: %d tech facts on %d hosts", len(uniq), len(hosts))
+    log.info("tech_fingerprint: %d tech facts on %d hosts (httpx=%d, whatweb=%d)",
+             len(uniq), len(hosts), sum(len(v) for v in td.values()),
+             sum(len(v) for v in ww.values()))
     return uniq

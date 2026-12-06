@@ -16,7 +16,7 @@ matching / `web.py` forms / the playbook loader, no second model
 dependency, no reorganization of `playbooks/`.
 
 Corpus note: FINAL_agreed was written against 19 shipped playbooks. The
-live library now loads **32** valid YAMLs (six DVWA detection companions
+live library now loads **32** valid YAMLs (six PracticeA detection companions
 and later additions landed after the debate). Enrollment therefore covers
 the full current corpus; counts in the source document are historical,
 not a cap.
@@ -93,7 +93,7 @@ not a cap.
   Added `curriculum/training-lab/drills/ordered-drill.md` (fixture order,
   prerequisites, evidence draft, human scoring; no runner),
   `debriefs.md` (prose keyed by fixture id, digest-neutral) and
-  `drills/dvwa-live-drill.md` (scope line, 7 cards, rubric, retest-closure
+  `drills/PracticeA-live-drill.md` (scope line, 7 cards, rubric, retest-closure
   vocabulary). `test_lab_training_ground_truth` 17 OK (tp=33 fp=0 fn=0,
   precision=recall=1.0); census lanes now show loopback-graded for
   session/oauth/graphql/http-methods/OTP/matrix; `CURRICULUM_INDEX

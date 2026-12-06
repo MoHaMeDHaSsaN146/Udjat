@@ -191,6 +191,11 @@ def get_graph(project: str) -> dict:
         profiles = profiles_for_db(db_path)
     except (ImportError, OSError, ValueError, sqlite3.Error):
         profiles = {}
+    try:
+        from app.tech_fusion import labels_by_host
+        fused_tech = labels_by_host(db_path)
+    except (ImportError, OSError, ValueError, sqlite3.Error):
+        fused_tech = {}
     technique = _technique_counts(db_path)
     nodes: list[dict] = []
     for h in db.host_finding_summary(db_path):
@@ -213,7 +218,8 @@ def get_graph(project: str) -> dict:
             "ips": list(profile.ips) if profile else [],
             "waf": list(profile.waf) if profile else [],
             "dbms": list(profile.dbms) if profile else [],
-            "tech": list(profile.products[:8]) if profile else [],
+            "tech": (fused_tech.get(hostname.lower())
+                     or (list(profile.products[:8]) if profile else [])),
             "technique": {"confirmed": int(counts.get("confirmed", 0)),
                           "candidate": int(counts.get("candidate", 0))},
         })
@@ -288,6 +294,87 @@ def get_watchlist_summary() -> dict:
         for a in alerts]}
 
 
+def _project(name: str):
+    """Project handle for read-only helpers that need the object, not just DB."""
+    from app.models import Project
+
+    db_path = _project_db(name)
+    project_dir = PROJECTS_DIR / name
+    target = db.get_meta(db_path, "root_target") or name
+    return Project(name, target, project_dir, db_path, project_dir / ".scope")
+
+
+def list_techniques() -> dict:
+    """Every technique card with its tier, output kind and measured coverage."""
+    from app.techniques import classify, loader
+
+    result = loader.load_packs()
+    report = classify.classify_packs(result.packs, result.errors)
+    verdicts = {v.pack_id: v for v in report.verdicts}
+    cards = []
+    for pack in result.packs:
+        verdict = verdicts.get(pack.id)
+        cards.append({
+            "id": pack.id, "title": pack.title, "category": pack.category,
+            "severity": pack.severity, "tier": pack.tier,
+            "oracle": pack.oracle.get("type"), "manual": pack.manual,
+            "capability": getattr(pack, "capability", None),
+            "output_kind": verdict.output_kind if verdict else None,
+            "runnable_now": bool(verdict
+                                 and verdict.output_kind == classify.EXECUTABLE
+                                 and pack.runnable),
+        })
+    return {"counts": report.counts(), "cards": cards,
+            "errors": [{"path": path, "error": message}
+                       for path, message in result.errors]}
+
+
+def get_technique_plan(project: str, limit: int = 50) -> dict:
+    """Which cards apply to this project's discovered routes, and why.
+
+    Read-only: the planner joins endpoint facts to card preconditions and
+    never sends a request.  ``runnable_now`` is still a hypothesis, not a
+    verified finding.
+    """
+    from app.techniques import planner
+
+    plan = planner.plan(_project(project), limit=min(max(limit, 1), 300))
+    return {"project": plan.project, "endpoints": plan.endpoints,
+            "counts": plan.counts(),
+            "hypotheses": [h.to_dict() for h in plan.hypotheses]}
+
+
+def query_fuzz_jobs(project: str, limit: int = 20) -> list[dict]:
+    """Recent fuzz jobs: target, mode, status, engine, hits and suggestions."""
+    db_path = _project_db(project)
+    rows = db.list_fuzz_jobs(db_path, min(max(limit, 1), 200))
+    keep = ("id", "target", "mode", "rate", "engine", "status", "hits",
+            "suggestions", "approved_by", "started_at", "finished_at")
+    return [{k: row.get(k) for k in keep if k in row} for row in rows]
+
+
+def list_playbook_drafts(limit: int = 50) -> list[dict]:
+    """Draft playbooks awaiting review, with the file that would be promoted."""
+    from app import playbook_engine
+
+    out: list[dict] = []
+    for pb in playbook_engine.load_playbooks():
+        if pb.tier != "draft":
+            continue
+        path = playbook_engine.find_playbook_file(pb.id)
+        if (path is None or path.parent
+                != playbook_engine.PLAYBOOKS_DRAFTS_DIR.resolve()):
+            continue
+        out.append({"id": pb.id, "category": pb.category,
+                    "technique": pb.technique, "source": pb.source,
+                    "requires_second_confirmation":
+                        pb.requires_second_confirmation,
+                    "file": path.name})
+        if len(out) >= max(1, min(limit, 500)):
+            break
+    return out
+
+
 def get_diff(project: str, scan_a: Optional[int] = None,
              scan_b: Optional[int] = None) -> dict:
     """NEW / CHANGED / GONE findings between two scans (defaults: last two)."""
@@ -317,4 +404,8 @@ TOOL_FUNCS = {
     "search_exploits": search_exploits,
     "get_watchlist_summary": get_watchlist_summary,
     "get_diff": get_diff,
+    "list_techniques": list_techniques,
+    "get_technique_plan": get_technique_plan,
+    "query_fuzz_jobs": query_fuzz_jobs,
+    "list_playbook_drafts": list_playbook_drafts,
 }

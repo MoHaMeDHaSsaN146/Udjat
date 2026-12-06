@@ -401,7 +401,7 @@ def _scan_liveness(db_path: Path, scan_id: int, scan: dict | None) -> dict:
 
     `running` described both a working scan and one whose beat died minutes
     ago; the heartbeat's only consumer was the reconcile pass and a failed beat
-    was logged at debug. Measured 2026-11-01 on demo.testfire.net: scan 1 was
+    was logged at debug. Measured 2026-11-01 on demo.example.test: scan 1 was
     reported `running` while its last beat was already minutes old.
     """
     live = db.scan_liveness(db_path, scan_id) or {}
@@ -426,7 +426,7 @@ def _marker_applies(marker: dict, scan: dict) -> bool:
 
     The marker is a sidecar file, not a row, so it outlives the scan it
     describes — and ids are reused once the highest row is gone. Measured
-    2026-11-02 on demo.testfire.net: a fresh scan 11 was reported failed from
+    2026-11-02 on demo.example.test: a fresh scan 11 was reported failed from
     its first second by the marker its predecessor left behind.
     """
     try:
@@ -1132,13 +1132,15 @@ def create_app() -> FastAPI:
             # The declared origin (scheme + explicit port) is project state.
             # Rebuilding the rule from the bare host dropped :3000, so every
             # capture and header check fell back to 443 (measured 2026-11-03).
-            from app.scan import project_base_url
-            base = project_base_url(project)
-            if base:
-                lines = [base]
-            else:
-                lines = ([project.root_target] if subdomains_on
-                         else ["=" + project.root_target])
+            from app.scan import auto_scope_lines, project_base_url
+            try:
+                existing = scope.load_scope_lines(project.project_dir)
+            except (OSError, ValueError) as exc:
+                raise HTTPException(400, f"existing scope is unreadable: {exc}")
+            # Auto may choose the allow rule, but it must never erase explicit
+            # deny rules from a curated project scope.
+            lines = auto_scope_lines(project.root_target, project_base_url(project),
+                                     subdomains_on, existing)
         else:
             lines = [l.strip() for l in scope_text.splitlines()
                      if l.strip() and not l.strip().startswith("#")]
@@ -1436,40 +1438,56 @@ def create_app() -> FastAPI:
     @app.get("/projects/{name}/graph", response_class=HTMLResponse)
     def graph_view(request: Request, name: str):
         project = get_project_or_404(name)
-        return templates.TemplateResponse(request, "graph.html", {
+        return templates.TemplateResponse(request, "target_graph.html", {
             "request": request, "project_name": name,
-            "api_url": f"/api/projects/{name}/graph",
+            "api_url": f"/api/projects/{name}/map",
         })
 
     @app.get("/projects/{name}/target-map", response_class=HTMLResponse)
     def target_map_view(request: Request, name: str):
         project = get_project_or_404(name)
-        return templates.TemplateResponse(request, "target_map.html", {
+        return templates.TemplateResponse(request, "target_graph.html", {
             "request": request, "project_name": name,
-            "api_url": f"/api/projects/{name}/target-map",
+            "api_url": f"/api/projects/{name}/map",
         })
 
+    @app.get("/projects/{name}/map", response_class=HTMLResponse)
+    def map_view(request: Request, name: str):
+        project = get_project_or_404(name)
+        return templates.TemplateResponse(request, "target_graph.html", {
+            "request": request, "project_name": name,
+            "api_url": f"/api/projects/{name}/map",
+        })
+
+    @app.get("/api/projects/{name}/map")
     @app.get("/api/projects/{name}/target-map")
-    def target_map_data(name: str, scan_id: int | None = None):
-        from app import target_map
+    @app.get("/api/projects/{name}/graph")
+    def target_graph_data(name: str, scan_id: int | None = None):
+        """One graph endpoint; the old two URLs stay as aliases."""
+        from app import target_graph
 
         project = get_project_or_404(name)
-        return target_map.build(project, scan_id)
+        return target_graph.build(project, scan_id)
 
-    @app.get("/api/projects/{name}/graph")
-    def graph_data(name: str):
-        from app import tools as _tools
+    @app.get("/projects/{name}/target-export.json")
+    def target_export_download(name: str, scan_id: int | None = None):
+        from app import target_export
 
-        get_project_or_404(name)  # validates + 404s on unknown/traversal
-        g = _tools.get_graph(name)
-        nodes = list(g["nodes"])
-        edges = list(g["edges"])
-        if any(e["to"] is None for e in edges):
-            nodes.append({"id": "ext:any", "label": "* (any origin)",
-                          "status": "unknown", "worst": "CONFIG", "total": 0})
-            edges = [{**e, "to": "ext:any" if e["to"] is None else e["to"]}
-                     for e in edges]
-        return {"nodes": nodes, "edges": edges}
+        project = get_project_or_404(name)
+        payload = target_export.build(project, scan_id)
+        return JSONResponse(
+            payload,
+            headers={"Cache-Control": "no-store",
+                     "Content-Disposition":
+                         f'attachment; filename="{target_export.filename(project)}"'})
+
+    @app.get("/api/projects/{name}/target-export")
+    def target_export_api(name: str, scan_id: int | None = None):
+        from app import target_export
+
+        project = get_project_or_404(name)
+        return JSONResponse(target_export.build(project, scan_id),
+                            headers={"Cache-Control": "no-store"})
 
     # ---- Active web per-check controls ----
 
@@ -1610,6 +1628,42 @@ def create_app() -> FastAPI:
             "f": {"category": category, "kind": kind, "scan_id": scan_id, "q": q},
             "total": len(rows),
         })
+
+    @app.get("/projects/{name}/findings.csv")
+    def findings_csv(name: str, category: str = "", kind: str = "",
+                     scan_id: str = "", q: str = ""):
+        """The current filtered view as CSV (redacted, formula-safe)."""
+        import csv
+        import io
+
+        from fastapi.responses import PlainTextResponse
+
+        from app import report as _report
+
+        project = get_project_or_404(name)
+        sid = int(scan_id) if scan_id.strip().isdigit() else None
+        rows = db.query_findings(project.db_path, category=category or None,
+                                 kind=kind or None, scan_id=sid,
+                                 q=q or None, limit=5000)
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        writer.writerow(["finding_id", "hostname", "category", "kind",
+                         "value", "endpoint", "scan_id", "created_at"])
+        for row in rows:
+            values = [row.get("id"), row.get("hostname"), row.get("category"),
+                      row.get("kind"), row.get("value"),
+                      row.get("endpoint_path"), row.get("scan_id"),
+                      row.get("created_at")]
+            safe = []
+            for value in values:
+                text = _report._redact_cell(value)
+                safe.append("'" + text if text[:1] in ("=", "+", "-", "@",
+                                                       "\t", "\r") else text)
+            writer.writerow(safe)
+        return PlainTextResponse(
+            buf.getvalue(), media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition":
+                     f'attachment; filename="{name}-findings.csv"'})
 
     # ---- Finding detail: retest lifecycle + report assessment (17.10) ----
 
@@ -2556,28 +2610,141 @@ def create_app() -> FastAPI:
             raise HTTPException(404, "unknown alert")
         return RedirectResponse("/watchlist", status_code=302)
 
+    @app.post("/watchlist/alerts/ack-bulk")
+    async def watchlist_ack_bulk(request: Request):
+        """Acknowledge many alerts in one confirmed action."""
+        from app.watchlist import store as watch_store
+
+        form = await request.form()
+        if str(form.get("confirm", "") or "") != "bulk":
+            raise HTTPException(400, "bulk acknowledge requires confirmation")
+        ids: list[int] = []
+        for value in form.getlist("ids")[:1000]:
+            try:
+                ids.append(int(str(value)))
+            except ValueError:
+                continue
+        if not ids:
+            raise HTTPException(400, "tick at least one alert")
+        acked = sum(1 for alert_id in ids if watch_store.acknowledge(alert_id))
+        log.info("watchlist: %d of %d alerts acknowledged", acked, len(ids))
+        return RedirectResponse("/watchlist", status_code=302)
+
     # ---- Fuzzer (Phase 6) ----
 
     @app.get("/projects/{name}/fuzzer", response_class=HTMLResponse)
     def fuzzer_page(request: Request, name: str, target: str = "",
-                    method: str = "GET", data: str = ""):
+                    method: str = "GET", data: str = "", bundle: int = 0):
         from app.fuzzer import runner, words
 
         project = get_project_or_404(name)
+        picked = db.get_bundle(project.db_path, bundle) if bundle else None
+        selected_1: list[str] = []
+        if picked:
+            try:
+                selected_1 = [str(v) for v in json.loads(picked["sources"])]
+            except (ValueError, TypeError):
+                selected_1 = []
+            picked["count"] = len(selected_1)
+        bundles = db.list_bundles(project.db_path)
+        for row in bundles:
+            try:
+                row["count"] = len(json.loads(row["sources"]))
+            except (ValueError, TypeError):
+                row["count"] = 0
         return templates.TemplateResponse(request, "fuzzer.html", {
             "request": request, "project_name": name,
             "inventory": words.list_wordlists(),
             "jobs": db.list_fuzz_jobs(project.db_path),
             "presets": db.list_presets(project.db_path),
+            "bundles": bundles,
+            "picked_bundle": picked, "selected_1": selected_1,
             "ffuf": runner.ffuf_available(),
             "default_rate": runner.DEFAULT_RATE,
             "prefill_target": target, "prefill_method": method.upper(),
             "prefill_data": data,
         })
 
+    @app.get("/api/projects/{name}/fuzzer/wordlists/preview")
+    def wordlist_preview(name: str, names: str = "", sort: bool = False,
+                         include: str = "", exclude: str = ""):
+        """What a merge of ``names`` would produce — no file, no request."""
+        from app.fuzzer import words
+
+        get_project_or_404(name)
+        picked = [chunk for chunk in (names or "").split(",") if chunk.strip()]
+        try:
+            return words.merge_preview(
+                picked, sort=sort, include=include or None,
+                exclude=exclude or None)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc))
+
+    @app.post("/projects/{name}/fuzzer/wordlists")
+    async def wordlist_create(request: Request, name: str):
+        """Add an operator payload list to an existing class (XSS, LFI, ...)."""
+        from app.fuzzer import words
+
+        get_project_or_404(name)
+        form = await request.form()
+        try:
+            words.save_custom(
+                str(form.get("cls", "custom") or "custom"),
+                str(form.get("lname", "") or ""),
+                str(form.get("content", "") or ""),
+                replace=str(form.get("replace", "")).lower() in ("on", "1", "true"))
+        except ValueError as exc:
+            raise HTTPException(400, str(exc))
+        return RedirectResponse(f"/projects/{name}/fuzzer#sources", status_code=302)
+
+    @app.post("/projects/{name}/fuzzer/wordlists/delete")
+    async def wordlist_delete(request: Request, name: str):
+        from app.fuzzer import words
+
+        get_project_or_404(name)
+        form = await request.form()
+        try:
+            removed = words.delete_custom(str(form.get("cls", "") or ""),
+                                          str(form.get("lname", "") or ""))
+        except ValueError as exc:
+            raise HTTPException(400, str(exc))
+        if not removed:
+            raise HTTPException(404, "unknown custom wordlist")
+        return RedirectResponse(f"/projects/{name}/fuzzer#sources", status_code=302)
+
+    @app.post("/projects/{name}/fuzzer/bundles")
+    async def bundle_create(request: Request, name: str):
+        """Save a multi-source selection (e.g. all XSS payloads) once."""
+        from app.fuzzer import words
+
+        project = get_project_or_404(name)
+        form = await request.form()
+        sources = [str(v) for v in form.getlist("bsources")]
+        include = str(form.get("binclude", "") or "").strip() or None
+        exclude = str(form.get("bexclude", "") or "").strip() or None
+        try:
+            words.compile_filter(include, "include filter")
+            words.compile_filter(exclude, "exclude filter")
+            bundle_id = db.create_bundle(
+                project.db_path, str(form.get("bname", "") or ""),
+                str(form.get("bcls", "custom") or "custom"), sources,
+                sort=bool(form.get("bsort")), include=include,
+                exclude=exclude)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc))
+        return RedirectResponse(f"/projects/{name}/fuzzer?bundle={bundle_id}#sources",
+                                status_code=302)
+
+    @app.post("/projects/{name}/fuzzer/bundles/{bundle_id}/delete")
+    def bundle_delete(name: str, bundle_id: int):
+        project = get_project_or_404(name)
+        if not db.delete_bundle(project.db_path, bundle_id):
+            raise HTTPException(404, "unknown bundle")
+        return RedirectResponse(f"/projects/{name}/fuzzer#sources", status_code=302)
+
     @app.post("/projects/{name}/fuzzer/presets")
     async def preset_create(request: Request, name: str):
-        from app.fuzzer import runner
+        from app.fuzzer import runner, words
 
         project = get_project_or_404(name)
         form = await request.form()
@@ -2607,6 +2774,13 @@ def create_app() -> FastAPI:
                 str(form.get("pfilter_sizes", "") or ""),
                 str(form.get("pfilter_words", "") or ""),
                 form.get("pcalibrate"))
+            pinclude = str(form.get("pinclude", "") or "").strip() or None
+            pexclude = str(form.get("pexclude", "") or "").strip() or None
+            words.compile_filter(pinclude, "include filter")
+            words.compile_filter(pexclude, "exclude filter")
+            poptions.update({"word_sort": bool(form.get("psort")),
+                             "word_include": pinclude or "",
+                             "word_exclude": pexclude or ""})
         except ValueError as exc:
             raise HTTPException(400, str(exc))
         if ptarget != "AUTO":
@@ -2674,6 +2848,21 @@ def create_app() -> FastAPI:
                 form.get("calibrate"))
         except ValueError as exc:
             raise HTTPException(400, str(exc))
+        bundle = None
+        bundle_raw = str(form.get("bundle", "") or "").strip()
+        if bundle_raw.isdigit():
+            bundle = db.get_bundle(project.db_path, int(bundle_raw))
+            if bundle:
+                try:
+                    extra = [str(v) for v in json.loads(bundle["sources"])]
+                except (ValueError, TypeError):
+                    extra = []
+                lists_1 = list(dict.fromkeys(lists_1 + extra))
+        word_sort = bool(form.get("wsort")) or bool(bundle and bundle["sort"])
+        word_include = (str(form.get("winclude", "") or "").strip()
+                        or (bundle["include"] if bundle else None))
+        word_exclude = (str(form.get("wexclude", "") or "").strip()
+                        or (bundle["exclude"] if bundle else None))
         try:
             job_id = runner.start_job(project, target, mode, lists_1,
                                       lists_2 or None, rate, approved_by,
@@ -2686,9 +2875,9 @@ def create_app() -> FastAPI:
                                       calibrate=options["calibrate"],
                                       filter_sizes=options["filter_sizes"],
                                       filter_words=options["filter_words"],
-                                      word_sort=bool(form.get("wsort")),
-                                      word_include=str(form.get("winclude", "") or "").strip() or None,
-                                      word_exclude=str(form.get("wexclude", "") or "").strip() or None)
+                                      word_sort=word_sort,
+                                      word_include=word_include or None,
+                                      word_exclude=word_exclude or None)
         except PermissionError as exc:
             raise HTTPException(400, f"scope refusal: {exc}")
         except (ValueError, OSError) as exc:
@@ -3092,6 +3281,43 @@ def create_app() -> FastAPI:
             handle.write(line)
         return RedirectResponse("/playbooks?tier=draft", status_code=302)
 
+    @app.post("/playbooks/bulk-reject")
+    async def playbook_bulk_reject(request: Request):
+        """Reject several machine drafts at once (drafts directory only).
+
+        The single reject route asks for the id as confirmation; this one asks
+        for the literal ``bulk`` and applies the same per-file preconditions,
+        so a crafted id can never delete a curated playbook.
+        """
+        from app import playbook_engine
+        from app.ingestion import provenance
+
+        form = await request.form()
+        if str(form.get("confirm", "") or "") != "bulk":
+            raise HTTPException(400, "bulk reject requires confirmation")
+        ids = [str(v) for v in form.getlist("ids")][:500]
+        if not ids:
+            raise HTTPException(400, "tick at least one draft")
+        lib = {pb.id: pb for pb in playbook_engine.load_playbooks()}
+        drafts_root = playbook_engine.PLAYBOOKS_DRAFTS_DIR.resolve()
+        reason = " ".join(str(form.get("reason", "") or "").split())[:500]
+        removed = 0
+        for playbook_id in ids:
+            pb = lib.get(playbook_id)
+            path = playbook_engine.find_playbook_file(playbook_id)
+            if (pb is None or pb.tier != "draft" or path is None
+                    or path.parent != drafts_root):
+                continue
+            path.unlink()
+            removed += 1
+            line = (f"{provenance.now_iso()} | "
+                    f"{provenance.source_prefix(pb.source)} | {pb.id} | "
+                    f"bulk: {reason}\n")
+            with (drafts_root / "rejected.log").open("a", encoding="utf-8") as handle:
+                handle.write(line)
+        log.info("bulk reject: %d of %d draft(s) removed", removed, len(ids))
+        return RedirectResponse("/playbooks?tier=draft", status_code=302)
+
     @app.get("/playbooks/{playbook_id}/edit", response_class=HTMLResponse)
     def playbook_edit_form(request: Request, playbook_id: str):
         from app import playbook_engine
@@ -3313,6 +3539,26 @@ def create_app() -> FastAPI:
         return PlainTextResponse(
             body, media_type="text/csv; charset=utf-8",
             headers={"Content-Disposition": f'attachment; filename="{name}-report.csv"'})
+
+    @app.get("/projects/{name}/report.json")
+    def report_json(name: str):
+        """The same plain-data report the HTML page renders, for scripts."""
+        from app import report as _report
+
+        project = get_project_or_404(name)
+        return JSONResponse(_report.build_report(project))
+
+    @app.get("/projects/{name}/report.sarif")
+    def report_sarif(name: str):
+        """SARIF 2.1.0 for CI/code-scanning import (no re-test, local data)."""
+        from app import report as _report
+
+        project = get_project_or_404(name)
+        body = _report.to_sarif(_report.build_report(project))
+        return JSONResponse(
+            body, media_type="application/sarif+json",
+            headers={"Content-Disposition":
+                     f'attachment; filename="{name}.sarif"'})
 
     @app.get("/projects/{name}/report-jira.csv")
     def report_jira_csv(name: str):
@@ -3744,9 +3990,17 @@ def create_app() -> FastAPI:
             ws_probe.run, url, frames, mode, headers, wait, timeout)
         return JSONResponse(result)
 
+    @app.get("/metrics/techniques", response_class=HTMLResponse)
+    def technique_metrics_page(request: Request):
+        from app import tech_metrics
+
+        return templates.TemplateResponse(request, "technique_metrics.html", {
+            "request": request, "project_name": "",
+            "m": tech_metrics.summary()})
+
     @app.get("/system", response_class=HTMLResponse)
     def system_page(request: Request):
-        from app import restart
+        from app import restart, tech_metrics
         from app.budget import Budget
         return templates.TemplateResponse(request, "system.html", {
             "request": request, "project_name": "", "active": restart.active_jobs(),
@@ -3754,7 +4008,8 @@ def create_app() -> FastAPI:
             "pid": os.getpid(), "started": process_started,
             "cwd": os.getcwd(), "run_dir": os.environ.get("UDJAT_RUN_DIR", ""),
             "projects_dir": str(PROJECTS_DIR),
-            "db_dir": os.environ.get("UDJAT_DB_DIR", "")})
+            "db_dir": os.environ.get("UDJAT_DB_DIR", ""),
+            "technique_metrics": tech_metrics.summary()})
 
     @app.get("/system/logs", response_class=HTMLResponse)
     def system_logs(request: Request, level: str = "", q: str = "", limit: int = 200,
@@ -3800,10 +4055,12 @@ def create_app() -> FastAPI:
                 restart.request_restart(marker="operator request via /system")
             except RuntimeError as exc:
                 error, status = str(exc), 409
+        from app import tech_metrics
         return templates.TemplateResponse(request, "system.html", {
             "request": request, "project_name": "", "active": active,
             "restarting": not error, "error": error,
-            "pid": os.getpid(), "started": process_started},
+            "pid": os.getpid(), "started": process_started,
+            "technique_metrics": tech_metrics.summary()},
             status_code=status)
 
     return app

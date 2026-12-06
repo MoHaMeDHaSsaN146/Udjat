@@ -23,6 +23,9 @@
 {% endfor %}</textarea>
 <p class="muted">A bare domain includes its subdomains. Use <code>=host</code> for exact-host scope. <code>*</code> explicitly allows all destinations.</p>
 </div>
+{% if known and scope_lines %}
+<p class="muted">Auto keeps explicit <code>!</code> deny rules from the current scope; other custom lines are replaced. Choose <b>Custom scope</b> to keep the complete list.</p>
+{% endif %}
 {% if parsed and parsed.kind in ["domain", "url"] %}
 <h3>Step 2 · Subdomains</h3>
 <div class="card">

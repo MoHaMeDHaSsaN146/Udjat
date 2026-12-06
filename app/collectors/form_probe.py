@@ -81,7 +81,7 @@ def _forms(html, base):
         attrs = _attrs(match.group(1))
         # POST forms belong in the inventory too. Keeping GET only hid every
         # POST action from the endpoint table — measured 2026-11-02:
-        # /bank/showTransactions never appeared for demo.testfire.net although
+        # /bank/showTransactions never appeared for demo.example.test although
         # /bank/main.jsp declares it. Only GET forms are probed for reflection
         # below; a POST action is recorded, never submitted from here.
         method = (attrs.get("method") or "get").strip().lower()

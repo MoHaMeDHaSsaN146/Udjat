@@ -4,7 +4,7 @@ Why the existing IDOR check cannot see this
 ------------------------------------------
 ``opencode.idor_reachability`` asks whether a *second* identifier answers 2xx
 under the same session, and it is explicit that bodies are never compared. That
-signal is "reachability". Measured on ginandjuice.shop 2026-10-29: ``/order/details``
+signal is "reachability". Measured on PracticeC.shop 2026-10-29: ``/order/details``
 answers a full order — number, product, masked card, total, billing and shipping
 address — to a request carrying **no cookie jar at all**, and the body is
 byte-identical to the authenticated view. A same-session status comparison

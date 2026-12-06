@@ -142,9 +142,115 @@ BOUNDED_PROFILES: dict[str, dict] = {
                                 'http_proxy', 'https_proxy'),
                   'transport_only': True,
                   'forbidden': ('-insecure', '-subs')},
+    # whatweb's --proxy takes host[:port] only. A full http:// URL is
+    # accepted and silently scans nothing (measured 2026-12-05: exit 0, empty
+    # JSON), so the spine strips the scheme from the same gateway instead of
+    # letting a second, unmetered transport exist. `loopback_hostport` is the
+    # only difference from every other transport profile.
+    'whatweb': {'required': ('-q',),
+                'loopback_flag': '--proxy',
+                'loopback_hostport': True,
+                'transport_only': True,
+                'gateway_max_exchanges': 400,
+                'gateway_max_seconds': 300,
+                'forbidden': ('--proxy-user',)},
+    # wpscan --proxy accepts a full protocol://host:port URL and every request
+    # is a read-only enumeration GET. Credential-shaped flags stay forbidden:
+    # this collector never guesses a password and never sprays.
+    'wpscan': {'required': ('--url', '--format', '--output', '--stealthy',
+                            '--disable-tls-checks', '--enumerate'),
+               'loopback_flag': '--proxy',
+               'transport_only': True,
+               'gateway_max_exchanges': 800,
+               'gateway_max_seconds': 300,
+               'forbidden': ('--passwords', '--wordlist', '--username',
+                             '--password', '--api-token')},
+    # x8 is parameter discovery, not a verdict: it reports reflection-style
+    # page differences. Every request must ride the metered gateway (`-x`),
+    # so the transport is the whole admission proof. Raw-request and replay
+    # flags are forbidden because they could carry a second, unscanned target
+    # (or resend found parameters outside the budget).
+    'x8': {'required': ('-u', '-w', '-X', '-O', '-o', '-x'),
+           'loopback_flag': '-x',
+           'transport_only': True,
+           'gateway_max_exchanges': 900,
+           'gateway_max_seconds': 300,
+           'forbidden': ('-r', '--request', '--replay-proxy', '--replay-once',
+                         '--save-responses', '-H', '--headers', '-b', '--body')},
+    # graphql-cop is a read-only GraphQL configuration auditor. The target is
+    # always an endpoint graphql_detect already confirmed, and `-x` is the
+    # gateway. Tor and custom wordlists would change the transport/targets
+    # behind the scope check, so both stay forbidden.
+    'graphql-cop': {'required': ('-t', '-o', '-x'),
+                    'loopback_flag': '-x',
+                    'transport_only': True,
+                    'gateway_max_exchanges': 400,
+                    'gateway_max_seconds': 240,
+                    'forbidden': ('-T', '--tor', '-w', '--wordlist',
+                                  '-H', '--header')},
+    # testssl.sh is a TLS handshake auditor: no verdict, no mutation. Its
+    # --proxy takes host:port only (a full http:// URL is not accepted), so
+    # the spine strips the scheme from the same gateway URL. `--quiet` and
+    # `--color 0` keep the JSON parser's stdout clean.
+    'testssl': {'required': ('--quiet', '--color', '--jsonfile-pretty',
+                             '--proxy'),
+                'loopback_flag': '--proxy',
+                'loopback_hostport': True,
+                'transport_only': True,
+                'gateway_max_exchanges': 200,
+                'gateway_max_seconds': 300,
+                'forbidden': ('--file', '--dir')},
+    # sslyze's --https_tunnel is a full proxy URL (HTTP CONNECT). It is the
+    # TLS fallback when testssl.sh is absent; --targets_in/--cert/--key would
+    # add targets or credentials the scope check never saw.
+    'sslyze': {'required': ('--json_out', '--https_tunnel'),
+               'loopback_flag': '--https_tunnel',
+               'transport_only': True,
+               'gateway_max_exchanges': 300,
+               'gateway_max_seconds': 300,
+               'forbidden': ('--targets_in', '--cert', '--key')},
+    # feroxbuster is read-only path discovery; -p/--proxy is the metered
+    # transport. Replay/raw-request flags could send traffic the scope check
+    # never saw, so they stay forbidden.
+    'feroxbuster': {'required': ('-u', '-w', '--json', '-o', '-p'),
+                    'loopback_flag': '-p',
+                    'transport_only': True,
+                    'gateway_max_exchanges': 2000,
+                    'gateway_max_seconds': 300,
+                    'forbidden': ('--replay-proxy', '--request', '--data',
+                                  '--data-json', '--client-cert', '--client-key')},
+    # dirsearch fallback: same discovery class, `--proxy` transport only.
+    'dirsearch': {'required': ('-u', '-w', '--format=json', '-o', '--proxy'),
+                 'loopback_flag': '--proxy',
+                 'transport_only': True,
+                 'gateway_max_exchanges': 2000,
+                 'gateway_max_seconds': 300,
+                 'forbidden': ('--proxy-file', '--proxy-auth', '--stdin',
+                               '--raw', '--request')},
+    # droopescan has no proxy flag; its requests.Session honours the standard
+    # proxy environment, so the profile pins exactly those variables to the
+    # same gateway. `-e p,v` keeps the request count bounded.
+    'droopescan': {'required': ('scan', '-u'),
+                   'proxy_env': ('HTTP_PROXY', 'HTTPS_PROXY',
+                                 'http_proxy', 'https_proxy'),
+                   'transport_only': True,
+                   'gateway_max_exchanges': 600,
+                   'gateway_max_seconds': 300,
+                   'forbidden': ('-U', '--url-file')},
+    # nikto is a read-only web-server configuration scanner. It has no JSON
+    # writer on this Debian build (checked 2026-12-06: -Format json produced no
+    # file), so the collector parses its text lines instead.
+    'nikto': {'required': ('-h', '-nointeractive', '-ask', '-maxtime',
+                           '-useproxy'),
+              'loopback_flag': '-useproxy',
+              'transport_only': True,
+              'gateway_max_exchanges': 1500,
+              'gateway_max_seconds': 300,
+              'forbidden': ('-update', '-dbcheck', '-Cg')},
 }
 
 _LOOPBACK_PROXY = re.compile(r'^http://(?:127\.0\.0\.1|localhost|\[::1\]):\d{1,5}$')
+_LOOPBACK_HOSTPORT = re.compile(r'^(?:127\.0\.0\.1|localhost|\[::1\]):\d{1,5}$')
 
 
 def _flag_values(cmd, flag: str) -> list[str]:
@@ -203,7 +309,9 @@ def _bounded_profile(cmd, env=None) -> bool:
             value = cmd[cmd.index(flag) + 1]
         except (ValueError, IndexError):
             return False
-        if _LOOPBACK_PROXY.match(value) is None:
+        pattern = (_LOOPBACK_HOSTPORT if profile.get('loopback_hostport')
+                   else _LOOPBACK_PROXY)
+        if pattern.match(value) is None:
             return False
     env_keys = profile.get('proxy_env')
     if env_keys:
@@ -261,6 +369,8 @@ def _points_at_gateway(cmd, env, profile, expected: str) -> bool:
             value = cmd[cmd.index(flag) + 1]
         except (ValueError, IndexError):
             return False
+        if profile.get('loopback_hostport'):
+            expected = expected.split('://', 1)[-1].rstrip('/')
         return value == expected
     env_keys = profile.get('proxy_env') or ()
     values = {str((env or {}).get(k) or '').strip() for k in env_keys}
@@ -312,7 +422,10 @@ def _start_metering(cmd, env):
                 f'metered gateway unavailable for {Path(cmd[0]).stem}: {exc}') from exc
     cmd = list(cmd)
     if flag and flag not in cmd:
-        cmd += [flag, expected]
+        value = expected
+        if profile.get('loopback_hostport'):
+            value = expected.split('://', 1)[-1].rstrip('/')
+        cmd += [flag, value]
     if env_keys:
         env = dict(env or {})
         for key in env_keys:
@@ -343,7 +456,8 @@ def budget_blocked(cmd, env=None):
     name = Path(cmd[0]).stem.lower()
     if adapters.is_introspection(cmd):
         return False
-    local_or_passive = {'gitleaks', 'noseyparker', 'exiftool', 'alterx', 'gotator'}
+    local_or_passive = {'gitleaks', 'noseyparker', 'trufflehog', 'exiftool',
+                        'alterx', 'gotator', 'jsluice', 'paramspider'}
     if name in local_or_passive:
         return False
     profile = BOUNDED_PROFILES.get(name) or {}

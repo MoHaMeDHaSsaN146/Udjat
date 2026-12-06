@@ -21,7 +21,7 @@ app/
   checks.py             تنفيذ الاختبارات المعتمدة والتدقيق
   http_signals.py        تصنيف دليل OTP throttling وتحليل Retry-After دون حفظ أسرار
   collectors/           adapters للأدوات وجمع المعلومات
-  fuzzer/               الوظائف، wordlists، rates وpresets
+  fuzzer/               الوظائف، wordlists (مصادر/حزم/فلاتر)، rates وpresets
   playbook_engine.py    تحميل YAML والتحقق والمطابقة
   coverage.py           سجل تغطية service × technique وحالاته الصريحة
   techniques/           مخطط حزم التقنيات (YAML) والمحمّل والتدقيق
@@ -64,9 +64,12 @@ Target من المستخدم → التحقق والتخطيط وscope → إن�
 - `findings`: الأدلة والحقائق المصنفة WSTG، وليست كلها ثغرات مؤكدة.
 - `tech_stack`: بصمات البرامج والإصدارات.
 - `relationships`: علاقات graph مع evidence.
+- `endpoint_edges`: صفحة → صفحة (`links_to`/`calls_api`/`form_submit`/`redirect`/`websocket`) بهوية host-scoped؛ و`endpoint_input_sources`: مصدر discovery لكل param/form/field منفصلًا عن `source_mode`، مع backfill للمشروعات القديمة من `endpoints.source`.
+- `crawl_mode_diffs.content_diff_json`: ملخص محتوى صغير للفرق anon/auth (title/links/forms/fields/scripts/headers/json_keys/أطوال)؛ لا يُخزَّن body ولا قيمة header.
+- `app/target_snapshot.py`: **Target Model v2** — projection واحد للـexport والـgraph من hosts/endpoints/params/forms/tech/WAF/relationships/page edges/findings. `app/target_export.py` يعطي JSON واحدًا، و`app/target_graph.py` يعطي رسمًا domain-centered؛ الـroutes `/projects/<name>/target-export.json` و`/projects/<name>/map` (والقديم `/graph` و`/target-map` كـaliases).
 - `playbook_matches`: suggested/approved/rejected/executed مع التدقيق.
 - `fuzz_jobs` و`fuzz_presets`: الوظائف والإعدادات المحفوظة.
-- `app/fuzzer/words.py`: مكتبة محلية (dirs/params/xss/sqli/lfi/backups/custom) + SecLists المثبتة على Kali تُقرأ في مكانها (`seclists/<path>`)؛ الاكتشاف ديناميكي (Fuzzing، Discovery/Web-Content، Usernames؛ حد 200 ملف و8MB للعدّ) ولا يُنسخ شيء إلى المشروع. `merge()` يدمج قوائم متعددة ويزيل التكرار، مع `sort` وفلترة `include`/`exclude` regex (فلتر غير صالح يُرفض قبل إنشاء الوظيفة)، والفورم يمرر الثلاثة للوظيفة ويسجلها في audit.
+- `app/fuzzer/words.py`: مكتبة محلية (dirs/params/xss/sqli/lfi/backups/custom) + SecLists المثبتة على Kali تُقرأ في مكانها (`seclists/<path>`)؛ الاكتشاف ديناميكي (Fuzzing، Discovery/Web-Content، Usernames؛ حد 200 ملف و8MB للعدّ) ولا يُنسخ شيء إلى المشروع. `merge()` يدمج قوائم متعددة ويزيل التكرار، مع `sort` وفلترة `include`/`exclude` regex (فلتر غير صالح يُرفض قبل إنشاء الوظيفة)، والفورم يمرر الثلاثة للوظيفة ويسجلها في audit. `save_custom()` تضيف قائمة المشغل داخل أي فئة كـ`custom-<name>.txt` (وتحذف التعليقات/التكرار عند الحفظ)، و`merge_preview()` تعرض العدد/الفريد/المكرر/العينة دون كتابة أو طلب. الحزم المحفوظة (`wordlist_bundles` في DB المشروع) تجمع أي مزيج من محلي + SecLists + مخصص لكل فئة، وتُحمَّل لتملأ الفورم؛ والـpresets تحفظ `word_sort`/`word_include`/`word_exclude` وتطبقها في auto-fuzz. الواجهة فيها بحث/تصفية للمصادر الـ200، وعدّاد، ومعاينة، وإضافة قائمة من لصق أو ملف .txt.
 - `scan_diffs`: سجل مقارنة؛ هوية finding تختلف حسب نوعها.
 - قاعدة watchlist: tech_watchlist وalerts؛ لا تستخدمها كمخزن لكل تفاصيل المشروع.
 
@@ -79,7 +82,7 @@ Target من المستخدم → التحقق والتخطيط وscope → إن�
 - `app/techniques/schema.py` v2 (إضافي): `oracle.header` + `header_expected` (سياسة رأس قابلة للحسم بملاحظة واحدة) و`expect_status`/`control_status`. الحزم القديمة تبقى صالحة؛ `header_delta` بلا رأس معلن يصنّف `control_gap` والـrunner يرفض تشغيله.
 - `app/techniques/schema.py` v3 (إضافي): `oracle.headers` قائمة 1..8 فحوص رأس، كل فحص واحد من `expected` (present/absent) أو `contains` أو `matches` أو `not_contains` أو `not_matches`، مع `oracle.match: all|any` (افتراضي all) و`oracle.gap` جملة تسمّي القدرة الناقصة. `header` المفرد و`headers` متعارضان، و`headers` مع `header_delta` فقط، و`gap` مع `tested`/`trusted` خطأ schema. أنماط `matches` تُترجم بـ`re.search` لكل قيمة رأس، فـ`^` يحكم قيمة Set-Cookie واحدة.
 - `app/techniques/schema.py` v4 (إضافي): `oracle.type: content_match` مع `pattern`/`not_pattern` (regex ≤500) و/أو `json_path` (مفاتيح منقّطة) مع `json_contains` (نص أو قائمة 1..10، أي عضو). `state_delta` يقبل `token` (regex) و`change: changed|unchanged`؛ `token` اختياري حتى تبقى البطاقة النصية صالحة، والـrunner يرفض تشغيلها بلا token. مفاتيح oracle الجديدة مرفوضة على نوع oracle آخر. `probe.mutate` يقبل `query.{param}`/`body.{param}` فقط كـplaceholder.
-- `app/techniques/target_model.py`: Target Model v1 — `EndpointFacts` من جداول الـcollectors فقط، اشتقاق الـarchetype من شكل المسار/الپارامترات، و`facts()` لكل precondition (المجهول = False).
+- `app/techniques/target_model.py`: Target Model v1 — `EndpointFacts` من جداول الـcollectors فقط، اشتقاق الـarchetype من شكل المسار/الپارامترات، و`facts()` لكل precondition (المجهول = False). الـ**v2** (`app/target_snapshot.py`) هو projection الـinventory/export/graph ويبني فوق نفس الجداول؛ لا يReplace الـEndpointFacts المستخدمة في تخطيط البطاقات.
 - `app/techniques/planner.py`: Planner v1 — يطابق البطاقات مع المسارات المكتشفة ويخرج `Hypothesis` (endpoint, archetype, output_kind, unmet, missing).
 - `app/technique_live.py`: النقل الحقيقي الوحيد للبطاقات (خارج حزمة `app/techniques` عشان حظر الشبكة) عبر `scope.urlopen` — scope + mutation gate + budget، بلا متابعة redirects، GET/HEAD/OPTIONS/TRACE فقط. بطاقة `sse` تُقرأ كـstream (4096 بايت أو ثانيتان)، وبطاقة `browser` تُتخطى هنا لأنها lab-only.
 - `app/technique_runner.py` (v3): `_header_list_oracle` يقيّم كل فحص على كل قيم الرأس (`get_all` يحفظ قيم Set-Cookie المتعددة). بلا mutate = مرشح متوسط؛ ومع mutate يشترط ألا يكون الـcontrol قد حقق نفس السياسة وإلا `inconclusive`. OPTIONS وTRACE مسموحان في بوابة `read_only` (RFC 9110 §9.2.1) والـcontrol يقبل 2xx بلا جسم لـHEAD/OPTIONS/TRACE. `probe.type: browser` يقبل فقط داخل lab ومع transport متاح: `TechniqueRequest.script` يجري على الصفحة، والنتيجة تُعامَل كـJSON body.
@@ -94,7 +97,7 @@ Target من المستخدم → التحقق والتخطيط وscope → إن�
 - الواجهة: `/projects/<name>/techniques` (الخطة + زر Run + السياسة + الملاحظات الأخيرة) وقسم writeup في `/techniques/new`.
 - `app/techniques/classify.py`: مصنّف حتمي لكل بطاقة → `executable` / `suggestion` / `control_gap` / `reference` مع reason وmissing facts؛ لا نموذج ولا تنفيذ. الترتيب: critical→reference، `manual`→reference، `safety_class: auth_attempt`→reference (الـrunner يطلب موافقة على كل host)، oracle غير موجود في `SUPPORTED_ORACLES`→control_gap مسمّى (يشمل `length_delta`)، `oracle.gap`→control_gap بسببها المسجّل، `header_delta` بلا `header`/`headers`→control_gap، oracle `oob`/`time_delay`→control_gap (الـrunner يدعمهما لكن المسح العادي لا يوفّر listener/baseline)، `runnable`→executable، وإلا suggestion. القياس الحالي: executable=55، suggestion=0، control_gap=0، reference=40. عوراكل v6/
 v7 المضافة: `policy` (url_param_absent/foreign_origin/json_host_suffix في
-`app/techniques/policies.py`) و`reflection_context` (executable/link/text) و`sse` (أول `data:` بلا جلسة). `labs/techniques/coverage.json` مصفوفة مولدة بـ`scripts/update_coverage.py` (95 بطاقة: 55 bounded_probe، 40 manual) وهي مرجع AGENTS بعد اختفاء `labs/juice-shop`. كل حكم يحمل `capability` (اسم وحدة الكابابيليتي التي تغطي الفئة، أو فراغ) حتى لا تُعرض بطاقة منفذة كأن لا شيء ينفذها.
+`app/techniques/policies.py`) و`reflection_context` (executable/link/text) و`sse` (أول `data:` بلا جلسة). `labs/techniques/coverage.json` مصفوفة مولدة بـ`scripts/update_coverage.py` (95 بطاقة: 55 bounded_probe، 40 manual) وهي مرجع AGENTS بعد اختفاء `labs/PracticeC`. كل حكم يحمل `capability` (اسم وحدة الكابابيليتي التي تغطي الفئة، أو فراغ) حتى لا تُعرض بطاقة منفذة كأن لا شيء ينفذها.
 - `app/techniques/coverage.py`: ربط حتمي بالاسم بين البطاقة ووحدة في `app/capabilities/`: توكنز الوحدة كلها ⊆ توكنز البطاقة بعد حذف `probe/oracle/detection/surface/check/test`. القياس الحالي 48/90 بطاقة لها وحدة، و42 بلا وحدة بهذا الاسم. الربط ادعاء هوية لا وصول: مجمع الكابابيليتي يعمل فقط عند `UDJAT_CAPABILITIES` مع profile. `python -m app.techniques.classify --coverage [--json]`. `python -m app.techniques.classify [--json]`، و`/techniques` يعرض النتيجة.
 - `app/capabilities/css_injection_probe.py`: probe قراءة فقط (GETين) يثبت أن parameter يصل إلى `<style>` أو `style=""` مع بقاء `{...}` سليمة؛ النص العادي أو الأقواس المحذوفة `negative`، وغياب الـparameter أو جدار الدخول `blocked`. لا listener ولا exfiltration؛ تلك تبقى في `techniques/css-exfiltration.yaml`.
 
@@ -173,6 +176,10 @@ CIDR مدعوم في قواعد scope، لكن هدف scan يجب أن يكون 
 
 app/budget.py coordinates SQLite token buckets across threads/processes and persists cooldowns and redacted audit. app/budget_http.py enforces each HTTP exchange/redirect; app/budget_io.py wraps DNS messages and TCP/TLS probe lifetimes. WAF signatures: app/data/waf_signals.json. System exposes status and host caps. Unsupported subprocess network adapters/AXFR are explicitly blocked; docs/REQUEST_BUDGET.md records coverage. Python fuzzing uses the same budget. Later Phase 17 decisions remain pending.
 
+## Technology fusion and version precision (2026-12-05)
+
+`app/tech_fusion.py` merges `tech_stack` observations into one row per `(host, product)`: documented aliases collapse, different products never do, the version comes from the strongest first-hand source, and two genuinely different versions are a flagged conflict capped below the pin threshold. Consumers: `watchlist.store.upsert_project_tech` (one versioned row per product), `tools.get_graph` (fused labels) and `app/tech_confidence.py` (shared `QUALITATIVE_SOURCES`). `app/normalize.py::software_version` accepts OS suffixes, trailing punctuation and v-prefixes; `tech_fingerprint` adds generator-meta, versioned-asset, header and cookie sources. `whatweb` is the optional second engine: its proxy takes `host:port`, so `_shell.BOUNDED_PROFILES['whatweb']` declares `loopback_hostport` and the shell injects the same gateway without the URL scheme; the URL form is refused because it silently scans nothing. Dalfox adds `--waf-evasion` and `--rate-limit 10` when the host has a known WAF; its v2 fallback command omits both.
+
 ## URL scope and offline program imports
 
 app/scope.py validates the entire policy and applies deny-first host/URL/path rules; writes replace .scope atomically. app/scope_import.py parses offline HackerOne structured-scope JSON and explicitly mapped CSV without network. templates/scope_import.html previews rules and requires confirmation; unresolved eligibility/instructions block activation. Legacy bare-host/CIDR rules retain all-service compatibility; path/URL rules constrain scheme/port/path. Run context validates and snapshots policy; resume rejects changed policy.
@@ -223,12 +230,12 @@ STEP8 acceptance is recorded in PROGRESS and docs/AGENT_TALK_COMPLETION.md. Agen
 
 A-6: `check_jwt_alg_none` now requires denied anonymous and invalid-signature controls plus a distinct 2xx signed baseline before comparing two-/three-segment unsigned variants (five endpoint GETs maximum). Redirect/error baselines and generic Bearer pages remain inconclusive.
 
-Original-prompt reconciliation (2026-10-18): mandatory absent-Origin refusal for WS is implemented and verified in the closure below. DVWA MEDIUM final acceptance is explicitly deferred by operator. See AGENT_TALK_COMPLETION.md; prior local-test completion does not imply full prompt acceptance.
+Original-prompt reconciliation (2026-10-18): mandatory absent-Origin refusal for WS is implemented and verified in the closure below. PracticeA MEDIUM final acceptance is explicitly deferred by operator. See AGENT_TALK_COMPLETION.md; prior local-test completion does not imply full prompt acceptance.
 
-A39/A40 operator-required closure: AccessGuard now always refuses a missing/empty WS Origin, regardless of UDJAT_REQUIRE_ORIGIN, authentication or loopback mode. HTTP writes remain strict-Origin opt-in. Browser WS uses the existing automatic Origin and derived credential cookie. DVWA final acceptance explicitly deferred by operator.
+A39/A40 operator-required closure: AccessGuard now always refuses a missing/empty WS Origin, regardless of UDJAT_REQUIRE_ORIGIN, authentication or loopback mode. HTTP writes remain strict-Origin opt-in. Browser WS uses the existing automatic Origin and derived credential cookie. PracticeA final acceptance explicitly deferred by operator.
 
 
-## Authenticated detection companions (DVWA Low follow-up)
+## Authenticated detection companions (PracticeA Low follow-up)
 
 `app/active_web.py` is a bounded (180-request) active-detection layer independent
 of playbook approval. GET checks are side-effect free; POST checks (default
@@ -290,7 +297,7 @@ severity rank first (one INPVAL is not hidden by two INFO rows). If the
 vis-network CDN is unavailable the host table still renders and the page says
 why the canvas is empty; Export PNG composites the rendered canvases.
 
-`app/detection_probes.py` extends the normal `checks.run_check` / approval / lifecycle flow. It parses forms without running scripts, carries explicit own-test session cookies, refuses login/access gates, and uses the existing per-request scope/shared-budget transport. Six companion playbooks cover harmless local-file canaries, persisted inert markup, held-out arithmetic ID prediction, a three-attempt login-throttle observation, declared-role page access, and a two-plaintext Base64 oracle. These are assisted checks, not an automatic DVWA completion button.
+`app/detection_probes.py` extends the normal `checks.run_check` / approval / lifecycle flow. It parses forms without running scripts, carries explicit own-test session cookies, refuses login/access gates, and uses the existing per-request scope/shared-budget transport. Six companion playbooks cover harmless local-file canaries, persisted inert markup, held-out arithmetic ID prediction, a three-attempt login-throttle observation, declared-role page access, and a two-plaintext Base64 oracle. These are assisted checks, not an automatic PracticeA completion button.
 
 SQLi fallback retains the original query value and repeats boolean positives (six-request maximum); command fallback uses three split-marker requests when the binary is unavailable. Upload accepts explicit JSON form fields and same-service authenticated fetch-back. Approve pages expose the existing stored-session selector for the cookie fields. DOM script execution, live CSP bypass, CSRF password changes and CAPTCHA/account mutation remain outside these companion probes; static hints are not confirmations. All playbooks keep auto_try:false and explicit confirmation. The login check deliberately stops after three wrong attempts, so an absent lockout is inconclusive.
 
@@ -310,3 +317,27 @@ read-only probes confirm, `admin_bfla` returns its safe candidate, and the six
 critical/state-changing modules return dossiers with no request. This is
 contract/evaluator coverage only: the live Chromium path and live target
 execution remain unverified and are recorded as such in `PHASE2-2026-11-19.md`.
+
+## Kali toolchain rollout (2026-12-05)
+
+All newly downloaded scanners live under `~/Tools` (`bin/`, `go/`, `cache/`,
+`dl/`, `src/`, `pyenv/`); `Tools/bin` is prepended to the operator's interactive
+PATH once in `.bashrc`, `.zshrc`, and `.profile`. System packages (wpscan,
+sslyze, nikto, feroxbuster, dirsearch, masscan, amass, paramspider) keep their
+`/usr/bin` paths. `gitleaks`, `noseyparker`, and `trufflehog` are local-only
+engines; `trufflehog` runs over the same github_recon clone with verification
+disabled so candidate secrets never leave the host. `wpscan` is a default-tier
+collector that starts only for hosts whose persisted tech rows name WordPress;
+it is read-only, capped at five hosts, forbids credential flags in its
+`_shell` profile, and must ride the metered loopback proxy. Wiring added 2026-12-06: `x8` is the metered param-discovery engine when
+`arjun` (no proxy flag) is refused, and `paramspider` adds passive archive
+seeds; `jsluice` parses already-downloaded JS locally; `graphql_scan` runs
+`graphql-cop` only on endpoints `graphql_detect` confirmed; `tls_scan` is an
+opt-in testssl.sh audit with an sslyze fallback; `cms_scan` runs `droopescan`
+only for fingerprinted Drupal/Joomla/SilverStripe/Moodle hosts; opt-in
+`content_discovery` uses feroxbuster with a dirsearch fallback; opt-in
+`nikto_scan` parses nikto text (this Debian build has no working JSON writer).
+`smuggler.py` and `mmh3` are installed. `ghauri` is registered as a manual-only
+contract (no bounded profile). `kr` (no proxy flag), `cmsmap` (no proxy flag),
+`masscan` (raw sockets) and `amass` (sudo even for passive enum) remain manual
+and are recorded as such in PROGRESS.

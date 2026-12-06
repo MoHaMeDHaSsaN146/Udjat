@@ -20,10 +20,10 @@ notes: |
   A page that merely mentions PHP is not phpinfo: 200 without the structure is
   `not_found` (soft-404 or an unrelated page). 401/403 and 404/410 are `not_found`
   (access-controlled / absent). A redirect, 429 or 5xx is `inconclusive`.
-  Measured on bWAPP 2026-11-11: /phpinfo.php confirmed (function marker + version heading
+  Measured on PracticeB 2026-11-11: /phpinfo.php confirmed (function marker + version heading
   + 3 structure markers); /info.php not_found (soft-404). That route is not one of the
   133 bugs.txt rows, so it is reported as a finding outside the ground-truth table.
-  Evidence: labs/bwapp/LIVE_CHECKS_2026-11-11.md.
+  Evidence: labs/PracticeB/LIVE_CHECKS_2026-11-11.md.
 exclude: []
 keywords:
 - phpinfo

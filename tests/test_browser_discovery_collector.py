@@ -69,9 +69,12 @@ class PersistenceTests(unittest.TestCase):
             row = rows[0]
             self.assertEqual(row["source"], "browser_discovery")
             self.assertEqual(row["params"],
-                             [{"name": "id", "source_mode": "auth"},
-                              {"name": "note", "source_mode": "auth"},
-                              {"name": "tab", "source_mode": "auth"}])
+                             [{"name": "id", "source_mode": "auth",
+                               "discovery_sources": ["browser_discovery"]},
+                              {"name": "note", "source_mode": "auth",
+                               "discovery_sources": ["browser_discovery"]},
+                              {"name": "tab", "source_mode": "auth",
+                               "discovery_sources": ["browser_discovery"]}])
             self.assertEqual(len(row["forms"]), 1)
             self.assertEqual(row["forms"][0]["method"], "post")
 

@@ -23,8 +23,8 @@ sys.path.insert(0, "/mnt/hgfs/Udjat")
 from app.scheduler import resolve_project  # noqa: E402
 
 ROOT = Path("/mnt/hgfs/Udjat")
-PROJECT = "bwapp-r4"
-COVER = ROOT / "labs/bwapp/coverage.json"
+PROJECT = "PracticeB-r4"
+COVER = ROOT / "labs/PracticeB/coverage.json"
 _VERDICT_RE = re.compile(r"verdict=([A-Za-z_]+)")
 _POSITIVE = ("is injectable", "appears to be an injectable", "injection point", "[poc][v]")
 _CAP_RE = re.compile(r"cap|timeout|timed out", re.I)
@@ -32,7 +32,7 @@ _CAP_RE = re.compile(r"cap|timeout|timed out", re.I)
 
 def _load_generator():
     spec = importlib.util.spec_from_file_location(
-        "bwapp_cov_audit", ROOT / ".bench/gen_bwapp_coverage.py")
+        "PracticeB_cov_audit", ROOT / ".bench/gen_PracticeB_coverage.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

@@ -42,6 +42,7 @@ import json
 import logging
 import os
 import re
+import sqlite3
 import threading
 import time
 import urllib.parse
@@ -332,8 +333,9 @@ def _capture_row(project, session: dict | None, lines: list[str],
     # still a form the operator can choose to test.
     try:
         db.replace_endpoint_inputs(project.db_path, endpoint_id,
-                                   {"anon": anon, "auth": auth or None})
-    except (OSError, ValueError) as exc:
+                                   {"anon": anon, "auth": auth or None},
+                                   discovery_source=str(row.get("source") or ""))
+    except (OSError, ValueError, sqlite3.Error) as exc:
         log.warning("input extraction store failed for %s: %s", endpoint_id, exc)
     _record_pii(project, scan_id, endpoint_id, row, anon, auth)
     _record_directory_listing(project, scan_id, endpoint_id, row, anon, auth)
@@ -485,7 +487,7 @@ class CaptureRun:
                     if blocked and self.write_failures == 3:
                         # A read-only or locked project file turns every
                         # remaining capture into silence. One scan on
-                        # demo.testfire.net (2026-11-01) logged 248 of these
+                        # demo.example.test (2026-11-01) logged 248 of these
                         # and still reported itself as a normal run.
                         self.write_blocked = f"{type(exc).__name__}: {exc}"
                         log.error("capture worker stopped: project DB writes "
@@ -506,7 +508,7 @@ class CaptureRun:
         silently converts every un-captured endpoint into a suggestion-less
         route.
 
-        Measured on DVWA (2026-10-26, 192.168.1.13): the old code joined for
+        Measured on PracticeA (2026-10-26, 192.168.1.13): the old code joined for
         120 s, logged "remaining endpoints stay pending", and matching then ran
         with 35 of 59 endpoints un-captured — 0 form rows, 3 discovered params
         and 0 suggestions on any of the 17 vulnerability pages. The same scan

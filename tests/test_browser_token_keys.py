@@ -1,6 +1,6 @@
 """The browser must not assume one localStorage key for the bearer token.
 
-The init script wrote `localStorage.setItem('token', …)`. That is Juice Shop's
+The init script wrote `localStorage.setItem('token', …)`. That is PracticeC's
 key. An app using `access_token`, `jwt` or `auth_token` stayed logged out inside
 the browser while the Authorization header was correct, so every authenticated
 probe silently measured the anonymous page — and the report said nothing.

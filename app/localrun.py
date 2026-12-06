@@ -38,8 +38,9 @@ DEFAULT_DIR = "udjat-run"
 # Everything the server reads at runtime. tests/, labs/, docs/, tools/,
 # curriculum/ and .git are development-only and never copied.
 RUNTIME_DIRS = (
-    "app", "templates", "playbooks", "playbooks_chains", "playbooks_drafts",
-    "config", "wordlists", "watchlist", "data", "projects",
+    "app", "techniques", "templates", "playbooks", "playbooks_chains",
+    "playbooks_drafts", "config", "wordlists", "watchlist", "data",
+    "projects",
 )
 SKIP_DIRS = {"__pycache__", ".git", ".venv", "venv", "node_modules",
              ".mypy_cache", ".pytest_cache", ".ruff_cache"}

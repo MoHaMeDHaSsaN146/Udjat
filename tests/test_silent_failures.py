@@ -1,6 +1,6 @@
 """Infrastructure failures must be loud, not an empty result (2026-10-28).
 
-Both cases were measured on the live ginandjuice.shop run:
+Both cases were measured on the live PracticeC.shop run:
 
 * the shared request-budget store was corrupt, every request died at the permit
   INSERT, and the crawl returned **0 endpoints** that looked like a healthy

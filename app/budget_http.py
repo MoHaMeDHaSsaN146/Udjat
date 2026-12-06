@@ -15,7 +15,7 @@ MAX_RESPONSE = 8 * 1024 * 1024
 def _open_preserving_case(connection, req, **kwargs):
     """urllib's HTTPHandler.do_open, minus ``headers.title()``.
 
-    CPython title-cases every outgoing header name (``bWAPP`` -> ``Bwapp``),
+    CPython title-cases every outgoing header name (``PracticeB`` -> ``PracticeB``),
     which makes a case-sensitive legacy check untestable.  The wire format is
     case-insensitive by RFC, so preserving the caller's spelling is safe and
     is the only way to exercise such a target.  Budgeting and scope checks live

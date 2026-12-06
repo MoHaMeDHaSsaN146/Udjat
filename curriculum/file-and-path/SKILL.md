@@ -63,7 +63,7 @@ these four cards depend on.
 
 ## DRILLS
 
-No loopback fixture at this pin. Do the DVWA file-inclusion and file-upload
+No loopback fixture at this pin. Do the PracticeA file-inclusion and file-upload
 modules on Low, then write your own cleanup note; do not run the upload card
 on a target you cannot clean up.
 

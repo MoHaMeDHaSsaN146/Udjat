@@ -32,7 +32,7 @@ _PREFIXED = """<html><body><form method="post" action="/account/email">
   <input name="email">
 </form></body></html>"""
 
-_DVWA_TOKEN = """<html><body><form action="#" method="GET">
+_PracticeA_TOKEN = """<html><body><form action="#" method="GET">
   <input type="password" name="password_new">
   <input type="hidden" name="user_token" value="abc">
 </form></body></html>"""
@@ -44,7 +44,7 @@ class _Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         pages = {"/guarded": _GUARDED, "/bare": _BARE, "/search": _GET_ONLY,
-                 "/account": _GET_STATEFUL, "/dvwa": _DVWA_TOKEN,
+                 "/account": _GET_STATEFUL, "/PracticeA": _PracticeA_TOKEN,
                  "/prefixed": _PREFIXED}
         body = pages.get(self.path.split("?")[0], "<html>nothing</html>")
         raw = body.encode()
@@ -86,7 +86,7 @@ class CsrfFormSurfaceTests(unittest.TestCase):
         self.assertEqual(result.raw["without_token"], 0)
 
     def test_a_user_token_field_is_recognised_as_guarded(self):
-        result = module.run(self.context("/dvwa"))[0]
+        result = module.run(self.context("/PracticeA"))[0]
         self.assertEqual(result.verdict, "negative", result.evidence)
         self.assertEqual(result.raw["without_token"], 0)
 

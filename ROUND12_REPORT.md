@@ -27,7 +27,7 @@
 
 ## Auth/State
 
-- الجلسات: admin / jim / bender محفوظة كـbearer في مشروع Juice Shop.
+- الجلسات: admin / jim / bender محفوظة كـbearer في مشروع PracticeC.
 - Authenticated crawl: admin + jim، 24 + 24 صفحة، 0 candidates، 0 blocked.
 - Jim: default `ncc-1701`; Admin: SQLi `' OR 1=1--`; Bender: SQLi `bender@juice-sh.op'--`.
 - Forged Feedback: POST أعاد 500 ولم يُخزَّن صف؛ غير مؤكد (غالبًا CAPTCHA).
@@ -49,7 +49,7 @@
 ## لماذا فاتت الثغرات؟
 
 - **DOM XSS**: كان الاختبار على JSON API بدل hash route `/#/search?q=`، ولم تكن الطبقة تحقن داخل fragment. أضيف حقن fragment، وأصبح المسار هو المصدر.
-- **Bearer**: كانت `--session` تحوّل الجلسة إلى cookies فقط، فجلسات Juice Shop المخزنة Bearer لا تصل. أضيف `headers_for_url` وتمرير headers إلى Chromium.
+- **Bearer**: كانت `--session` تحوّل الجلسة إلى cookies فقط، فجلسات PracticeC المخزنة Bearer لا تصل. أضيف `headers_for_url` وتمرير headers إلى Chromium.
 - **لا واجهة تشغيل**: أضيف route/صفحة Browser، فلم يعد SSH أو VNC مطلوبًا.
 - **توقف مبكر**: page budget 10 أنهى أول تشغيل عند 4 probes. رُفع إلى 60، ثم ضُبطت مهلة SPA على 8s مع DOMContentLoaded.
 - **حدود الإثبات**: التنفيذ وحده لا يكفي لادعاء sink مسمّى؛ لذلك DOM XSS مسجل medium. Reflected XSS وCSP/Client-side XSS ما زالت مرشحة/غير مغطاة، ولا تُحتسب مؤكدة.

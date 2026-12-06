@@ -7,7 +7,7 @@ Reason: `requires_second_confirmation` (SQLi probe can create an authenticated s
 
 Category: `INPVAL`  
 Draft/YAML: `playbooks/sqlmap-injection-probe.yaml`  
-Scope line: `juice-live-20261105` scope is `http://192.168.1.2:3000`; operator-authorized local Juice Shop lab only.
+Scope line: `juice-live-20261105` scope is `http://192.168.1.2:3000`; operator-authorized local PracticeC lab only.
 
 Context: scan 2 (`partial`, 2026-11-05T22:21:56Z–22:27:58Z) did not auto-discover this endpoint because the target's `frontend/dist/frontend/main.js` is a 25-byte placeholder. The endpoint was confirmed separately to return 401 for an invalid login. This dossier does not claim the endpoint is injectable.
 

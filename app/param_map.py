@@ -2,7 +2,7 @@
 
 Why this is a capability and not a probe script
 ----------------------------------------------
-Round 13 on ginandjuice.shop closed two cells with one measurement: 32 candidate
+Round 13 on PracticeC.shop closed two cells with one measurement: 32 candidate
 names on /catalog, and only two of them changed the page at all. Before that,
 the honest answer to "is this class present on this route?" was "we do not know
 which parameter to test", which is a discovery gap, not a detection gap.

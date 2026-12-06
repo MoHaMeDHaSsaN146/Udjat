@@ -20,14 +20,14 @@ class ProjectIndexRowTests(unittest.TestCase):
         self.dir = Path(self.tmp.name) / 'p1'
         self.db_path = self.dir / 'project.db'
         db.init_project_db(self.db_path)
-        db.set_meta(self.db_path, 'root_target', 'demo.testfire.net')
+        db.set_meta(self.db_path, 'root_target', 'demo.example.test')
 
     def tearDown(self):
         self.tmp.cleanup()
 
     def test_an_empty_project_reports_zeros_and_no_scan(self):
         row = db.project_index_row(self.db_path)
-        self.assertEqual(row['target'], 'demo.testfire.net')
+        self.assertEqual(row['target'], 'demo.example.test')
         self.assertEqual((row['scans'], row['findings'], row['suggested']), (0, 0, 0))
         self.assertIsNone(row['last_scan'])
         self.assertIsNone(row['last_status'])

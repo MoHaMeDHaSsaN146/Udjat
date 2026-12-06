@@ -42,7 +42,7 @@ class FileReadDifferentialTests(unittest.TestCase):
         self.assertEqual(result.verdict, "not_found")
 
     def test_one_fixed_rejection_is_explained_as_a_filter(self):
-        # Measured on ginandjuice round 13: the same element with xmlns is a
+        # Measured on PracticeC round 13: the same element with xmlns is a
         # bare "XML parsing error" while the bare element answers 200.
         result, _ = _call([(400, {}, "XML parsing error")] * 6)
         self.assertIn("before any file access", result.summary)

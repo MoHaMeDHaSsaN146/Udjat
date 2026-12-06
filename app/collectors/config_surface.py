@@ -2,7 +2,7 @@
 
 A route that "exists" was never checked for what a security misconfiguration
 actually looks like: which methods it answers, whether TRACE is one of them,
-whether WebDAV is mounted on it, and whether the page can be framed. On bWAPP
+whether WebDAV is mounted on it, and whether the page can be framed. On PracticeB
 the whole A5 block (17 entries) produced no suggestion at all, because nothing
 in the scan ever sent an OPTIONS request or read a single response header for
 those routes — the collector surface stopped at "the path answered".

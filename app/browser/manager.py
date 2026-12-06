@@ -219,9 +219,9 @@ class BrowserManager:
                                     f"{exc} — refusing to observe anonymously")
                     log.warning("observation refused for %s: %s", url, result.error)
                     return result
-            # Juice Shop and similar Angular apps authenticate their SPA from
+            # PracticeC and similar Angular apps authenticate their SPA from
             # localStorage, not only from the request header. One hardcoded key
-            # ('token') worked for Juice Shop and for nothing else: an app that
+            # ('token') worked for PracticeC and for nothing else: an app that
             # stores access_token/jwt/auth_token stayed logged out inside the
             # browser while the Authorization header was correct, and every
             # authenticated probe silently measured the anonymous page. The

@@ -53,7 +53,7 @@ STRONG_FORM_PARAMS = frozenset({
 # endpoint-inventory candidate bridge (scan._input_candidates): a slot that can
 # never be scoring evidence must also never queue a probe, and two separate
 # copies of the list drifted apart once already (a field literally named
-# `name` queued an XSS probe in DVWA while the matcher refused it).
+# `name` queued an XSS probe in PracticeA while the matcher refused it).
 # A sink-shaped name in STRONG_FORM_PARAMS, or a file input, stays evidence.
 GENERIC_FORM_NAMES = frozenset({
     "id", "ids", "name", "names", "title", "type", "code", "status",
@@ -88,7 +88,7 @@ class _FormParser(html.parser.HTMLParser):
                 "fields": [],
                 # Submit-button NAMES only (never values). A POST handler
                 # commonly requires its button (`isset($_POST['Submit'])` in
-                # DVWA's exec.php); the approval page rebuilds the body from
+                # PracticeA's exec.php); the approval page rebuilds the body from
                 # these names so an approved POST test actually reaches the
                 # code instead of silently acting as a GET.
                 "buttons": [],
@@ -153,7 +153,7 @@ def inline_query_params(body: bytes | str) -> list[str]:
     """Parameter names from URL literals inside inline <script> blocks.
 
     A client-rendered page can build its navigation entirely in JavaScript:
-    ginandjuice.shop's /catalog renders its category links from a literal map
+    PracticeC.shop's /catalog renders its category links from a literal map
     (``"/catalog?category=Accessories&searchTerm=..."``), so the parameter that
     is the declared SQL sink never appears in an <a href>, a form, or the
     requested URL.  Reading *names* out of those literals is value-free and

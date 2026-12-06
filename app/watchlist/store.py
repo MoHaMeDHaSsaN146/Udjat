@@ -16,6 +16,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from app.config import WATCHLIST_DIR
+from app.tech_fusion import fuse_rows
 
 WATCHLIST_DB = WATCHLIST_DIR / "watchlist.db"
 
@@ -32,6 +33,11 @@ CREATE TABLE IF NOT EXISTS tech_watchlist (
   first_seen TEXT NOT NULL,
   last_checked TEXT,
   UNIQUE(project_name, host, software_name)
+);
+
+CREATE TABLE IF NOT EXISTS meta (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS alerts (
@@ -124,6 +130,32 @@ def init_db(db_path: Path | None = None) -> Path:
     finally:
         conn.close()
     return path
+
+
+def get_meta(key: str, db_path: Path | None = None) -> str | None:
+    """One watchlist-wide setting (e.g. the last scheduled sync time)."""
+    conn = get_conn(db_path)
+    try:
+        conn.execute("CREATE TABLE IF NOT EXISTS meta "
+                     "(key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+        row = conn.execute("SELECT value FROM meta WHERE key=?",
+                           (str(key),)).fetchone()
+        return str(row["value"]) if row else None
+    finally:
+        conn.close()
+
+
+def set_meta(key: str, value: str, db_path: Path | None = None) -> None:
+    conn = get_conn(db_path)
+    try:
+        conn.execute("CREATE TABLE IF NOT EXISTS meta "
+                     "(key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+        conn.execute("INSERT INTO meta(key, value) VALUES(?, ?) "
+                     "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                     (str(key), str(value)))
+        conn.commit()
+    finally:
+        conn.close()
 
 
 def upsert_tech(project_name: str, host: str, software_name: str,
@@ -293,14 +325,17 @@ def upsert_project_tech(project_name: str, project_db: Path,
         try:
             if since_iso:
                 rows = conn.execute(
-                    "SELECT h.hostname, t.software_name, t.version FROM tech_stack t "
-                    "JOIN hosts h ON h.id=t.host_id WHERE t.detected_at >= ?",
+                    "SELECT h.hostname AS host, t.software_name, t.version, "
+                    "COALESCE(t.detection_source, '') AS detection_source "
+                    "FROM tech_stack t JOIN hosts h ON h.id=t.host_id "
+                    "WHERE t.detected_at >= ?",
                     (since_iso,),
                 ).fetchall()
             else:
                 rows = conn.execute(
-                    "SELECT h.hostname, t.software_name, t.version FROM tech_stack t "
-                    "JOIN hosts h ON h.id=t.host_id").fetchall()
+                    "SELECT h.hostname AS host, t.software_name, t.version, "
+                    "COALESCE(t.detection_source, '') AS detection_source "
+                    "FROM tech_stack t JOIN hosts h ON h.id=t.host_id").fetchall()
         except _sqlite3.Error as exc:
             import logging
             logging.getLogger(__name__).warning(
@@ -308,11 +343,14 @@ def upsert_project_tech(project_name: str, project_db: Path,
             return 0
     finally:
         conn.close()
+    # One product per host, with the best version the sources can support.
+    # Raw rows duplicated the same nginx (banner + httpx -td) and could send
+    # searchsploit a versionless row even when another engine had the version.
     n = 0
-    for r in rows:
+    for r in fuse_rows([dict(row) for row in rows]):
         try:
-            upsert_tech(project_name, r["hostname"], r["software_name"],
-                        r["version"], db_path=db_path)
+            upsert_tech(project_name, r["host"], r["software"],
+                        r["version"] or None, db_path=db_path)
             n += 1
         except (OSError, ValueError, _sqlite3.Error) as exc:
             # One bad row must not block the rest.

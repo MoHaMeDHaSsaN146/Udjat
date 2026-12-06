@@ -2,7 +2,7 @@
 
 > اقرأ ده بالترتيب. كل أمر مكتوب من **جذر الريبو** (`cd /path/to/Udjat`).
 > مفيش أمر هنا بيفترض إنك root، ومفيش مسار Windows مكتوب في الكود أو في الأوامر.
-> التجربة الحيّة (DVWA / ginandjuice) **ما اتنفّذتش** من جهة التأليف — الأوامر
+> التجربة الحيّة (PracticeA / PracticeC) **ما اتنفّذتش** من جهة التأليف — الأوامر
 > تحت هي اللي تشغّلها إنت على Kali.
 
 ---
@@ -131,14 +131,14 @@ $PY -m app.browser --url http://127.0.0.1:8765/clean \
 **المتوقع:** `pages=0 probes=0 findings=0 unconfirmed=0 notes=0` و exit 0.
 (صفر probes لأن كل الـdetectors مقفولة؛ لكن Chromium بيقوم ويتقفل.)
 
-**م0/ج — DVWA control = 47/52:**
+**م0/ج — PracticeA control = 47/52:**
 
 لو معاك مشاريع `t815-p0-*` (الـDBات متسجلة):
 
 ```bash
 for lvl in low medium high impossible; do
   echo "== $lvl"
-  $PY labs/dvwa-levels/analyze.py --project "t815-p0-$lvl" | tail -2
+  $PY labs/PracticeA-levels/analyze.py --project "t815-p0-$lvl" | tail -2
 done
 ```
 
@@ -153,18 +153,18 @@ for lvl in low medium high impossible; do
   proj="t815-kali-$lvl"
   export UDJAT_BUDGET_DB="$PWD/projects/.budget/$proj.sqlite3"
   export UDJAT_WEAK_ID_PROBE=1
-  UDJAT_DISABLE_RECONCILE=1 "$PY" labs/dvwa-levels/run_level.py \
+  UDJAT_DISABLE_RECONCILE=1 "$PY" labs/PracticeA-levels/run_level.py \
     --base http://192.168.1.15 --host 192.168.1.15 \
     --level "$lvl" --project "$proj" --collectors "$COLLECTORS" --fresh
 done
 for lvl in low medium high impossible; do
-  $PY labs/dvwa-levels/analyze.py --project "t815-kali-$lvl" | tail -2
+  $PY labs/PracticeA-levels/analyze.py --project "t815-kali-$lvl" | tail -2
 done
 ```
 
-> `run_level.py` بيعمل login POST على DVWA الخاص بك (admin/password) عشان
+> `run_level.py` بيعمل login POST على PracticeA الخاص بك (admin/password) عشان
 > يجيب session. ده mutation مش على بيانات، لكنه POST — قرارك أنت على Kali.
-> لو الـDVWA على بورت/آيبي تاني، غيّر `--base` و `--host` بس.
+> لو الـPracticeA على بورت/آيبي تاني، غيّر `--base` و `--host` بس.
 
 **البوابة ناجحة لو:** الأربع أرقام 13/13/11/10 والمجموع 47/52، و`m0/ب`
 طلع صفر findings.
@@ -282,24 +282,24 @@ script versioned. لو طلع finding هنا، الـCVE range غلط.
 
 ## 4. التجربة (إنت اللي بتشغّلها)
 
-### 4.1 DVWA control الأول (إلزامي قبل ginandjuice)
+### 4.1 PracticeA control الأول (إلزامي قبل PracticeC)
 
 اتأكد إن البوابة م0/ج لسه 47/52 على نفس الـDBات. لو شغّلت المسح الحي في
 م0/ج، مفيش حاجة إضافية. **أي regression = رفض كامل**، وارجعلي بالفرق
 (`analyze.py` بيطبع الخلية والـplaybook).
 
-### 4.2 DVWA DOM XSS module (تحسن حقيقي + FP control)
+### 4.2 PracticeA DOM XSS module (تحسن حقيقي + FP control)
 
 ```bash
 # session جديد (login POST — قرارك)
-$PY labs/dvwa-levels/run_level.py \
+$PY labs/PracticeA-levels/run_level.py \
   --base http://192.168.1.15 --host 192.168.1.15 \
   --level low --project t815-kali-low --no-scan
 
 # DOM XSS فقط على low
 $PY -m app.browser \
   --url http://192.168.1.15/vulnerabilities/xss_d/ --param default \
-  --allow-host 192.168.1.15 --session dvwa --session-project t815-kali-low \
+  --allow-host 192.168.1.15 --session PracticeA --session-project t815-kali-low \
   --set detectors.csti=false --set detectors.prototype_pollution=false \
   --set detectors.dom_redirect=false --set detectors.dom_manipulation=false \
   --set detectors.dom_data_manipulation=false --set detectors.link_manipulation=false \
@@ -307,8 +307,8 @@ $PY -m app.browser \
   --set runs.confirmations=3 --set pacing.delay_ms=750 --set pacing.max_rps=1 \
   --set pacing.max_pages=8 --set timeouts.settle_ms=1500 \
   --log-level DEBUG \
-  --json labs/real-world/browser/kali-dvwa-xssd-low.json \
-  --md labs/real-world/browser/kali-dvwa-xssd-low.md
+  --json labs/real-world/browser/kali-PracticeA-xssd-low.json \
+  --md labs/real-world/browser/kali-PracticeA-xssd-low.md
 ```
 
 **المتوقع على low:** `findings=1`، evidence "canary executed" و`3/3`.
@@ -321,7 +321,7 @@ finding على impossible، ده **FP** والمرحلة مرفوضة.
 `final=https://.../login.php` فالـsession منتهي — جدده بالأمر الأول. لو
 الـsession شغال والـsink ساكت، سجّلها كـ"غير مؤكدة" مش كنجاح.
 
-### 4.3 ginandjuice.shop — read-only فقط
+### 4.3 PracticeC.shop — read-only فقط
 
 **قبل أي أمر:** ضيف الـhost للـallowlist (أو استخدم `--allow-host`)،
 والتزم بـ`pacing.delay_ms >= 900` و`max_rps=1`. أي 429/403 = توقف فوري
@@ -330,8 +330,8 @@ finding على impossible، ده **FP** والمرحلة مرفوضة.
 **أ) prototype pollution على `/blog/` (متوقع finding واحد):**
 
 ```bash
-$PY -m app.browser --url https://ginandjuice.shop/blog/ --param search \
-  --allow-host ginandjuice.shop \
+$PY -m app.browser --url https://PracticeC.shop/blog/ --param search \
+  --allow-host PracticeC.shop \
   --set detectors.dom_xss=false --set detectors.csti=false \
   --set detectors.prototype_pollution=true --set detectors.dom_redirect=false \
   --set detectors.dom_manipulation=false --set detectors.dom_data_manipulation=false \
@@ -348,8 +348,8 @@ udjat_pp_... = udjat_polluted_..." و`3/3`.
 **ب) DOM data + link manipulation على `/catalog` (متوقع findingين):**
 
 ```bash
-$PY -m app.browser --url https://ginandjuice.shop/catalog --param searchTerm \
-  --allow-host ginandjuice.shop \
+$PY -m app.browser --url https://PracticeC.shop/catalog --param searchTerm \
+  --allow-host PracticeC.shop \
   --set detectors.dom_xss=false --set detectors.csti=false \
   --set detectors.prototype_pollution=false --set detectors.dom_redirect=false \
   --set detectors.dom_manipulation=false --set detectors.dom_data_manipulation=true \
@@ -367,8 +367,8 @@ $PY -m app.browser --url https://ginandjuice.shop/catalog --param searchTerm \
 **ج) FX3 على AngularJS (متوقع finding واحد):**
 
 ```bash
-$PY -m app.browser --url https://ginandjuice.shop/catalog \
-  --allow-host ginandjuice.shop \
+$PY -m app.browser --url https://PracticeC.shop/catalog \
+  --allow-host PracticeC.shop \
   --set detectors.dom_xss=false --set detectors.csti=false \
   --set detectors.prototype_pollution=false --set detectors.dom_redirect=false \
   --set detectors.dom_manipulation=false --set detectors.dom_data_manipulation=false \
@@ -395,11 +395,11 @@ $PY -m app.browser --url https://ginandjuice.shop/catalog \
 
 1. **system deps:** هل `playwright install-deps` متاح بـroot؟ لو لأ،
    الحزم البديلة إيه على distro عندك؟
-2. **DVWA:** الـhost/port (`192.168.1.15:80`؟)، وهل الـlogin POST مسموح
+2. **PracticeA:** الـhost/port (`192.168.1.15:80`؟)، وهل الـlogin POST مسموح
    لتجديد الـsession؟
 3. **47/52:** هتستخدم DBات `t815-p0-*` المتنقولة، ولا تعيد المسح الحي؟
    (المسح الحي أصدق لكنه ~40 دقيقة.)
-4. **ginandjuice:** تأكيد إن النطاق مسموح، والـpacing النهائي (المقترح
+4. **PracticeC:** تأكيد إن النطاق مسموح، والـpacing النهائي (المقترح
    1000ms / 1 rps).
 5. **CVE DB:** هل نضيف إدخالات إضافية (React dev build / EOL)؟ أي إدخال
    جديد لازم reference في `app/browser/cve-db.yaml`، وممنوع تخمين range.
@@ -423,8 +423,8 @@ $PY -m app.browser --url https://ginandjuice.shop/catalog \
 | م2 | `/clean` control | `findings=0` |
 | م3 | `run_detector js_versions /libs` | `findings=1` + CVE-2019-11358 |
 | م3 | `/clean` FX3 control | `findings=0 notes=1` |
-| تجربة | DVWA low DOM XSS | `findings=1` (`3/3`) |
-| تجربة | DVWA impossible | `findings=0` |
+| تجربة | PracticeA low DOM XSS | `findings=1` (`3/3`) |
+| تجربة | PracticeA impossible | `findings=0` |
 | تجربة | gj `/blog` proto | `findings=1` |
 | تجربة | gj `/catalog` data+link | `findings=2` |
 | تجربة | gj FX3 | `findings=1` (AngularJS CVE-2020-7676) |

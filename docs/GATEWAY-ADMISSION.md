@@ -118,7 +118,7 @@ loopback **لو مفيش gateway معلن**. القياس أظهرها فورً�
 |---|---|
 | ملاحظة `katana 1.8.0 win32 via metered gateway 2026-10-30: matrix-all lab, 120/120 exchanges relayed, 2 out-of-scope hosts refused, 0 budget refusals` | **لسه صحيحة** — اتعملت من تشغيل حقيقي عبر الـgateway. بس بقت **غير لازمة** للقبول. مش محتاجة تُشال، والمهم ما نفضلش نقول إنها هي اللي بتقبل katana |
 | أي سكان طلع `partial` بسبب `BUDGET BLOCKED: adapter has no enforceable shared per-request transport` | **هيختفي السبب ده**. katana/hakrawler هيشتغلوا فعليًا، فعدد الـendpoints هيزيد |
-| مقارنات تغطية زي "katana 89 مقابل python 159 على ginandjuice" | **متأثرة**: الرقم ده اتقاس في تشغيل كان katana شغال فيه فعلًا (وإلا مكانش طلع 89). أي مقارنة جديدة لازم تتقاس من جديد، **مش تتقارن بالأرقام القديمة** |
+| مقارنات تغطية زي "katana 89 مقابل python 159 على PracticeC" | **متأثرة**: الرقم ده اتقاس في تشغيل كان katana شغال فيه فعلًا (وإلا مكانش طلع 89). أي مقارنة جديدة لازم تتقاس من جديد، **مش تتقارن بالأرقام القديمة** |
 | عدّاد `adapter disabled` / `coverage degraded` | هيقل — ومش لأنه اتصلّح، لأن السبب اللي كان بيرفع العدّاد مش هيحصل |
 | `--accept-live` للـdetection tools (sqlmap/dalfox/commix/smuggler) | **مفيش تغيير**. لسه محتاجة ملاحظة حقيقية، ولسه `--dump-all` وأخواتها مرفوضة حتى مع الملاحظة |
 

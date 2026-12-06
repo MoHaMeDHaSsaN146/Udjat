@@ -227,7 +227,7 @@ def run(project, scan_id: int, approved_by: str = DEFAULT_APPROVER,
     Default behaviour remains one best match per playbook.  Passing
     ``all_matches=True`` (or setting project meta ``auto_checks_all=1``)
     runs every matching suggestion, ranked and bounded by ``max_runs``;
-    this is the explicit lab mode requested for bWAPP. ``only_match_id``
+    this is the explicit lab mode requested for PracticeB. ``only_match_id``
     narrows the same path to one suggestion (used to verify a single
     route end to end without spending the whole lab budget).
 

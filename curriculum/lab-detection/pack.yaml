@@ -14,8 +14,8 @@ members:
 prerequisites:
   - web-boundary
 related_fixtures: []
-exam_lane: operator-owned lab (DVWA drill; no loopback fixture yet)
+exam_lane: operator-owned lab (PracticeA drill; no loopback fixture yet)
 revision_pin: b90ace3
 notes: >-
-  Use the DVWA Low drill sheet for the live version. Several cards deliberately
+  Use the PracticeA Low drill sheet for the live version. Several cards deliberately
   stop at inconclusive or candidate; read the verification block before running.

@@ -51,7 +51,7 @@ _TOP_LEVEL = frozenset({
     "id", "title", "category", "severity", "safety_class", "preconditions",
     "endpoint_archetype", "probe", "oracle", "controls", "references",
     "false_positive_notes", "lab_fixture", "tier", "manual",
-    "manual_reason", "context",
+    "manual_reason", "capability", "context",
 })
 _CONTEXT_KEYS = frozenset({"dbms", "skip_if_waf"})
 _CONTEXT_TOKEN_RE = re.compile(r"^[a-z][a-z0-9_-]{1,31}$")
@@ -113,6 +113,7 @@ class TechniquePack:
     tier: str
     manual: bool = False
     manual_reason: str = ""
+    capability: str | None = None
     #: Optional target-context gates.  ``dbms`` means the card is specific to
     #: that database engine; a host whose fingerprint names a different engine
     #: skips it instead of sending an irrelevant payload.  Unknown context is
@@ -160,6 +161,7 @@ class TechniquePack:
             "tier": self.tier,
             "manual": self.manual,
             "manual_reason": self.manual_reason,
+            "capability": self.capability,
             "context": _plain(self.context) if self.context else {},
             "critical": self.critical,
             "dossier_only": self.dossier_only,
@@ -773,6 +775,13 @@ def parse_pack(data: Any, *, root: Path | str | None = None) -> TechniquePack:
     if manual and fixture is not None:
         raise PackError("a manual/dossier card cannot claim a lab_fixture")
 
+    capability_raw = data.get("capability")
+    capability: str | None = None
+    if capability_raw is not None:
+        capability = _text(capability_raw, "capability", limit=64)
+        if not _TOKEN_RE.fullmatch(capability):
+            raise PackError(
+                "capability must be a module name like cookie_prefix_probe")
     context = _parse_context(data.get("context"))
     return TechniquePack(
         id=pack_id,
@@ -791,6 +800,7 @@ def parse_pack(data: Any, *, root: Path | str | None = None) -> TechniquePack:
         tier=tier,
         manual=manual,
         manual_reason=manual_reason,
+        capability=capability,
         context=context or None,
     )
 

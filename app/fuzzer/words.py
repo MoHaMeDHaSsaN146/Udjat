@@ -47,6 +47,11 @@ SECLISTS_LISTS = (
 SECLISTS_DIRS = ("Fuzzing", "Discovery/Web-Content", "Usernames")
 SECLISTS_MAX_FILES = 200
 SECLISTS_MAX_BYTES = 8_000_000
+#: Operator-added lists are named ``custom-<slug>.txt``.  The prefix is what
+#: makes deletion safe: a built-in seed list can never be removed from the UI.
+CUSTOM_PREFIX = "custom-"
+CUSTOM_MAX_BYTES = 2_000_000
+CUSTOM_MAX_LINES = 200_000
 
 
 def _count_lines(path: Path) -> int:
@@ -61,8 +66,10 @@ def _entry(name: str, path: Path) -> dict:
         lines = _count_lines(path)
     except OSError as exc:
         log.warning("wordlist unreadable %s: %s", path, exc)
-        return {"name": name, "path": str(path), "lines": 0}
-    return {"name": name, "path": str(path), "lines": lines}
+        return {"name": name, "path": str(path), "lines": 0,
+                "custom": path.name.startswith(CUSTOM_PREFIX)}
+    return {"name": name, "path": str(path), "lines": lines,
+            "custom": path.name.startswith(CUSTOM_PREFIX)}
 
 
 def list_wordlists() -> dict[str, list[dict]]:
@@ -140,6 +147,127 @@ def resolve(names: list[str]) -> list[Path]:
     if not out:
         raise ValueError("pick at least one wordlist")
     return out
+
+
+def default_dir_lists() -> list[str]:
+    """Directory-discovery defaults: SecLists when installed, else the seed."""
+    wanted = ("Discovery/Web-Content/common.txt",
+              "Discovery/Web-Content/raft-small-words.txt")
+    out = [f"seclists/{rel}" for rel in wanted
+           if (SECLISTS_ROOT / rel).is_file()]
+    return out or ["dirs/dirs.txt"]
+
+
+def _slug(name: str) -> str:
+    raw = re.sub(r"[^a-z0-9._-]+", "-", (name or "").strip().lower())
+    raw = re.sub(r"-{2,}", "-", raw).strip("-._")
+    return raw[:60]
+
+
+def save_custom(cls: str, name: str, text: str, *, replace: bool = False) -> dict:
+    """Create/replace an operator list under ``wordlists/<cls>/custom-*.txt``.
+
+    Lines are trimmed, comments/blank lines dropped and duplicates removed in
+    first-seen order, so the file on disk is already the payload the operator
+    meant.  Raises ValueError with an operator-readable reason on bad input.
+    """
+    cls = (cls or "custom").strip().lower()
+    if cls not in CLASSES or cls == "seclists":
+        raise ValueError(f"unknown wordlist class {cls!r}")
+    slug = _slug(name)
+    if not slug:
+        raise ValueError("wordlist needs a name (letters, digits, . _ -)")
+    body = (text or "").replace("\r\n", "\n").replace("\r", "\n")
+    if len(body.encode("utf-8", errors="replace")) > CUSTOM_MAX_BYTES:
+        raise ValueError(f"wordlist is larger than {CUSTOM_MAX_BYTES} bytes")
+    seen: dict[str, None] = {}
+    for line in body.splitlines():
+        word = line.strip()
+        if not word or word.startswith("#"):
+            continue
+        seen.setdefault(word, None)
+        if len(seen) >= CUSTOM_MAX_LINES:
+            raise ValueError(f"wordlist has more than {CUSTOM_MAX_LINES} "
+                             "unique lines")
+    if not seen:
+        raise ValueError("wordlist has no payload lines")
+    directory = WORDLISTS_DIR / cls
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / f"{CUSTOM_PREFIX}{slug}.txt"
+    if path.exists() and not replace:
+        raise ValueError(f"{cls}/{path.name} already exists")
+    path.write_text("\n".join(seen) + "\n", encoding="utf-8")
+    return _entry(f"{cls}/{path.name}", path)
+
+
+def delete_custom(cls: str, name: str) -> bool:
+    """Delete one operator list; built-in seed files are never removable."""
+    cls = (cls or "").strip().lower()
+    if cls not in CLASSES or cls == "seclists":
+        raise ValueError(f"unknown wordlist class {cls!r}")
+    base = (WORDLISTS_DIR / cls).resolve()
+    filename = Path(name or "").name
+    if not filename.startswith(CUSTOM_PREFIX) or not filename.endswith(".txt"):
+        raise ValueError("only custom-*.txt lists can be deleted")
+    path = (base / filename).resolve()
+    if path.parent != base or not path.is_file():
+        return False
+    path.unlink()
+    return True
+
+
+def merge_preview(names: list[str], *, sort: bool = False,
+                  include: str | None = None, exclude: str | None = None,
+                  sample: int = 12, cap: int = 200_000) -> dict:
+    """Count what ``merge()`` would produce without writing a file.
+
+    Reads the same sources and applies the same filters as the real merge, so
+    the dashboard can show "12,431 unique from 18,902 lines, 6 duplicates"
+    before the operator commits a job.  No network request is made here.
+    """
+    keep = compile_filter(include, "include filter")
+    drop = compile_filter(exclude, "exclude filter")
+    paths = resolve(names)
+    seen: dict[str, None] = {}
+    lines = duplicates = 0
+    per_source: list[dict] = []
+    capped = False
+    for path in paths:
+        try:
+            handle = path.open(encoding="utf-8", errors="replace")
+        except OSError as exc:
+            log.warning("preview skipping unreadable %s: %s", path, exc)
+            per_source.append({"name": path.name, "lines": 0, "kept": 0})
+            continue
+        local_lines = local_kept = 0
+        with handle:
+            for line in handle:
+                word = line.strip()
+                if not word or word.startswith("#"):
+                    continue
+                if keep is not None and not keep.search(word):
+                    continue
+                if drop is not None and drop.search(word):
+                    continue
+                local_lines += 1
+                lines += 1
+                if word in seen:
+                    duplicates += 1
+                    continue
+                seen[word] = None
+                local_kept += 1
+                if len(seen) >= cap:
+                    capped = True
+                    break
+        per_source.append({"name": path.name, "lines": local_lines,
+                           "kept": local_kept})
+        if capped:
+            break
+    ordered = sorted(seen) if sort else list(seen)
+    return {"sources": len(paths), "lines": lines, "unique": len(seen),
+            "duplicates": duplicates, "capped": capped,
+            "sample": ordered[:max(0, min(sample, 100))],
+            "per_source": per_source}
 
 
 def compile_filter(pattern: str | None, label: str) -> re.Pattern | None:

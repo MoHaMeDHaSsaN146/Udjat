@@ -54,24 +54,24 @@ Recorded in `CLASSIFICATION.md` → “Boundary rulings”.
   (10:36:27–11:00:50 UTC). Raw output in `KALI-RUN-2026-11-30.txt`.
 - No live target touched; state-changing and auth-attempt trees remain dossier-only.
 
-## 2026-11-30 — DVWA Low read-only trial
+## 2026-11-30 — PracticeA Low read-only trial
 
-- Operator confirmed DVWA already runs at `http://192.168.1.35:8080/setup.php`.
+- Operator confirmed PracticeA already runs at `http://192.168.1.35:8080/setup.php`.
   Database was already set up; manual admin login reached `security=low`. The
-  trial used the manual cookie via `DVWA_COOKIE`, not a saved Udjat session.
+  trial used the manual cookie via `PracticeA_COOKIE`, not a saved Udjat session.
 - `discover()` over the promoted corpus: **90 trees, 31 chains, 0 executable,
   31 withheld**; every chain blocked by an external node or non-read-only
   segment. `execute()` result: `blocked: no-role-bound-site`, zero tree requests.
 - Independent read-only probes (9 requests): reflected XSS **candidate**; LFI
   **confirmed** through a lab-only `php://filter` read of `include.php`;
   verbose-error on the SQLi page **negative** (not a SQLi oracle); CSRF
-  form-surface **negative** (POST-only probe; DVWA's form is GET); stored XSS and
+  form-surface **negative** (POST-only probe; PracticeA's form is GET); stored XSS and
   command injection withheld as write/critical dossiers.
 - The promoted `lfi_wrapper_probe` derived `index.php` and self-included, which
-  hung DVWA's single-threaded PHP server. The server was restarted and the
+  hung PracticeA's single-threaded PHP server. The server was restarted and the
   harness switched to an explicit `include.php` read; recorded as a gap.
-- Artifacts: `DVWA-TRIAL.md`, `labs/dvwa-trial/DVWA-TRIAL.json`,
-  `labs/dvwa-trial/pathways-shadow.json`, `labs/dvwa-trial/run_trial.py`
+- Artifacts: `PracticeA-TRIAL.md`, `labs/PracticeA-trial/PracticeA-TRIAL.json`,
+  `labs/PracticeA-trial/pathways-shadow.json`, `labs/PracticeA-trial/run_trial.py`
   (`/labs/` is locally excluded from Git by `.git/info/exclude`). No commit yet.
 
 ## Next

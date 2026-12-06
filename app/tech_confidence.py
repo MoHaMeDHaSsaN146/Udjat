@@ -41,6 +41,7 @@ from contextlib import closing
 from pathlib import Path
 
 from app import services
+from app.tech_fusion import QUALITATIVE_SOURCES
 
 WEAK = 0.4
 QUALITATIVE = 0.7
@@ -49,8 +50,8 @@ PIN_THRESHOLD = 0.85
 
 # detection_source values that count as a technology-signature engine. A
 # generic header/banner token is weak inference; these are direct signature
-# matches. New signal sources register here with their confidence test.
-QUALITATIVE_SOURCES = {'httpx-td', 'body-sign', 'saas_tool_detect', 'nuclei-tech'}
+# matches. One definition in tech_fusion, shared by the confidence layer and
+# the fusion layer so a new source cannot score in one place and not the other.
 
 # Mutually exclusive members per category. Aliases are the normalized
 # (lowercase, whitespace-collapsed) software_name values observed in

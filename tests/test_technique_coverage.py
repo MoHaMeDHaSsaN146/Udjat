@@ -40,6 +40,16 @@ class CoverageRuleTests(unittest.TestCase):
             with self.subTest(card=card_id):
                 self.assertEqual(coverage.capability_for(card_id), module)
 
+    def test_declared_capability_wins_and_missing_is_uncovered(self):
+        self.assertEqual(
+            coverage.capability_for("unrelated-id", names=("cookie_prefix_probe",),
+                                    declared="cookie_prefix_probe"),
+            "cookie_prefix_probe")
+        self.assertIsNone(
+            coverage.capability_for("cookie-prefix-rules",
+                                    names=("cookie_prefix_probe",),
+                                    declared="missing_probe"))
+
     def test_one_shared_word_is_not_a_match(self):
         # These classes have no module of their own; a single common word must
         # not invent one.

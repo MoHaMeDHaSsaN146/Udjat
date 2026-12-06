@@ -42,7 +42,7 @@ its prerequisite pack, and `_mistakes/` collects the five seeded traps.
 2. **Session hygiene** — fixation, invalidation replay, OTP throttling,
    timing-based user enumeration. Every card here asks you to name the
    second confirmation before you approve.
-3. **Lab detection** — the DVWA companion cards (canary LFI, stored markup,
+3. **Lab detection** — the PracticeA companion cards (canary LFI, stored markup,
    numeric session ids, login throttling, declared-role page access,
    encoding oracle, price reflection). These are the natural loopback
    practice set; keep them in their own lab scope.
@@ -65,7 +65,7 @@ to the symbol that decides the verdict.
 - **Novice:** run the training-lab one-liner and write one evidence draft
   from a loopback fixture.
 - **Intermediate:** complete the ordered drill wrapper (fixtures, order,
-  prerequisites) and its debrief; the operator-owned DVWA session sits
+  prerequisites) and its debrief; the operator-owned PracticeA session sits
   here.
 - **Expert:** run the full suite and the `update_docs --check` reflex, then
   complete `reporting/drills/write-a-report.md` and score it against

@@ -49,8 +49,36 @@ PARSED_SURFACES = {
     'nmap': [('test_phase14', 'Test146NucleiPorts',
               'test_nmap_scripts_default_and_vuln_opt_in')],
     'httpx': [('test_phase14', 'Test147HttpxTd', 'test_td_parsing')],
+    'whatweb': [('test_tech_fusion', 'WhatwebParserTests',
+                 'test_plugin_versions_and_noise')],
+    'trufflehog': [('test_github_recon', 'TrufflehogParserTests',
+                    'test_ndjson_hit_keeps_raw_secret_for_redaction')],
+    'wpscan': [('test_wpscan_collector', 'WpscanParserTests',
+                'test_version_user_and_interesting_finding')],
     'katana': [('test_phase14', 'Test141JSEndpoints',
                 'test_katana_output_filtered_by_scope')],
+    'x8': [('test_x8_jsluice_wiring', 'X8ParserTests',
+            'test_json_array_found_params')],
+    'jsluice': [('test_x8_jsluice_wiring', 'JsluiceParserTests',
+                 'test_urls_are_deduped_in_first_seen_order')],
+    'graphql-cop': [('test_graphql_tls_collectors', 'GraphqlCopParserTests',
+                     'test_only_true_results_survive_and_dedupe')],
+    'testssl.sh': [('test_graphql_tls_collectors', 'TestsslParserTests',
+                    'test_actionable_severities_only')],
+    'sslyze': [('test_graphql_tls_collectors', 'SslyzeFallbackTests',
+                'test_protocol_and_vulnerability_rows')],
+    'paramspider': [('test_content_nikto_collectors', 'ParamspiderParserTests',
+                     'test_only_same_host_query_urls_survive')],
+    'feroxbuster': [('test_content_nikto_collectors',
+                     'ContentDiscoveryParserTests',
+                     'test_feroxbuster_ndjson_keeps_only_responses')],
+    'dirsearch': [('test_content_nikto_collectors',
+                   'ContentDiscoveryParserTests',
+                   'test_dirsearch_json_results')],
+    'nikto': [('test_content_nikto_collectors', 'NiktoParserTests',
+               'test_items_and_server_banner')],
+    'droopescan': [('test_cms_scan', 'CmsScanParserTests',
+                    'test_version_url_and_note')],
 }
 
 KNOWN_PARSER_GAPS = {
@@ -73,6 +101,7 @@ KNOWN_PARSER_GAPS = {
     'gotator': 'generator; no output parsing beyond line-split',
     'exiftool': 'metadata parse; pypdf fallback is the covered path',
     'git': 'clone fetch; no output parsing',
+    'ghauri': 'critical INPVAL tool; manual operator use only, no auto parser',
 }
 
 
@@ -158,7 +187,7 @@ class BudgetAdmissionTests(ProjectCase):
         self.assertTrue(_shell.budget_blocked(self.BOUNDED_SQLMAP[:-2]))
 
     def test_acceptance_alone_never_admits_unbounded_commands(self):
-        adapters.record_live_acceptance(['sqlmap'], 'DVWA low (local) 2026-10-17')
+        adapters.record_live_acceptance(['sqlmap'], 'PracticeA low (local) 2026-10-17')
         base = list(self.BOUNDED_SQLMAP)
         for cmd in (['sqlmap', '-u', 'http://example.test/', '--dump'],
                     ['sqlmap', '-u', 'http://example.test/', '--batch',
@@ -567,9 +596,9 @@ class LiveAcceptanceTests(ProjectCase):
         with self.assertRaises(ValueError):
             adapters.record_live_acceptance(['nope'], 'evidence')
         adapters.record_live_acceptance(
-            ['ffuf'], 'DVWA lab run, Kali, 2026-10-16, manual JSON match')
+            ['ffuf'], 'PracticeA lab run, Kali, 2026-10-16, manual JSON match')
         claim = adapters.live_claim()
-        self.assertIn('ffuf (DVWA lab run', claim)
+        self.assertIn('ffuf (PracticeA lab run', claim)
         rows = {r['name']: r for r in adapters.report()}
         self.assertTrue(rows['ffuf']['live_verified'])
         self.assertFalse(rows['sqlmap']['live_verified'])

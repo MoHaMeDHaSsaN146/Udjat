@@ -4,6 +4,10 @@ Local reconnaissance and pentest workspace: FastAPI dashboard, dependency-based 
 
 ## Start here
 
+- `docs/PROJECT_PROFILE.md`: الصورة الكبيرة للبرنامج، حدوده، وتدفّق العمل.
+- `docs/REQUIREMENTS.md`: المتطلبات الوظيفية وغير الوظيفية وقواعد الأمان.
+- `docs/EDITING_GUIDE.md`: دليل التعديل والاختبار والـcommit.
+- `docs/README.md`: index of the docs directory (current maps vs dated round reports).
 - `docs/PROGRAM_MAP.md`: architecture, data flow, scope policy and AI maintenance instructions (Arabic).
 - `docs/CODE_MAP.md`: generated file navigation, collector dependencies/tools, routes, environment variables and base DB schema.
 - `docs/FUNCTION_INDEX.md`: generated function/method signatures and current line numbers.
@@ -11,16 +15,17 @@ Local reconnaissance and pentest workspace: FastAPI dashboard, dependency-based 
 
 ## Install and run
 
-Use Python 3.11 or newer. This repair was tested with Python 3.14 on Windows; external recon binaries need separate installation and OS compatibility checks.
+Use Python 3.11 or newer on Kali/Debian. **Windows is edit-only**; never run the application, tests, scans or a local preview there — use Kali as described in `AGENTS.md`.
 
-```powershell
-cd D:\Udjat
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-.\.venv\Scripts\python.exe -m app.web
+```bash
+cd /path/to/Udjat
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+python -m app.web
 ```
 
-On Linux/macOS use `.venv/bin/python`. Open `http://127.0.0.1:8000`. The default permits loopback access only and validates Host/Origin. To enable authenticated remote use, set `UDJAT_ACCESS_TOKEN`, set `UDJAT_HOST` deliberately, and use HTTPS through your deployment proxy. HTTP Basic username is `operator`; the password is the token. Do not put tokens in source control.
+Open `http://127.0.0.1:8000`. The direct launcher binds loopback and validates Host/Origin. The Kali wrapper `scripts/kali/run.sh` has its own host/token defaults; review it before using any non-loopback network. For authenticated remote use, set `UDJAT_ACCESS_TOKEN`, set `UDJAT_HOST` deliberately, and use HTTPS through your deployment proxy or an SSH tunnel. HTTP Basic username is `operator`; the password is the token. Do not put tokens in source control.
 
 The **System** page (`/system`) restarts the server in place: it respawns with the exact command it was launched with and the fresh interpreter reloads edited Python sources, so code changes never need a manual kill/start on the box. The restart is refused while scans or fuzz jobs are running unless the operator ticks force. Both `python -m app.web` and uvicorn launches are handled.
 
@@ -41,8 +46,8 @@ Use the actual project name shown by the CLI/dashboard when resuming. A new scan
 المفصّلة ببوابات القبول خطوة بخطوة في `docs/KALI-SETUP.md`.
 
 **المتطلبات:** Kali 2023+ أو أي Debian حديث، Python 3.11+، git، و`pip`. لو هتشغّل
-طبقة المتصفح: مساحة ~400MB لـChromium. لو هتقيس DVWA: DVWA + MariaDB شغالين محليًا
-(أو أي نسخة DVWA على الشبكة) — الافتراضي في الأوامر تحت `http://127.0.0.1:8081`.
+طبقة المتصفح: مساحة ~400MB لـChromium. لو هتقيس PracticeA: PracticeA + MariaDB شغالين محليًا
+(أو أي نسخة PracticeA على الشبكة) — الافتراضي في الأوامر تحت `http://127.0.0.1:8081`.
 
 ```bash
 git clone <repo-url> udjat && cd udjat
@@ -140,15 +145,15 @@ PYTHONPATH="$PWD:$PWD/tests" python -m unittest discover -s tests
 PYTHONPATH="$PWD:$PWD/tests" python -m unittest discover -s tests -p 'test_quote_*.py'
 ```
 
-**تشغيل على هدف حي (ginandjuice.shop أو غيره):** المسح العادي GET-only. أي
+**تشغيل على هدف حي (PracticeC.shop أو غيره):** المسح العادي GET-only. أي
 mutation لازم يتفعّل صراحةً:
 
 ```bash
 # read-only
-python -m app.cli --target ginandjuice.shop --project gj-live     --collectors live_hosts,tech_fingerprint,crawler,crawl_modes,js_analysis     --perf-profile low
+python -m app.cli --target PracticeC.shop --project gj-live     --collectors live_hosts,tech_fingerprint,crawler,crawl_modes,js_analysis     --perf-profile low
 
 # mutation: لازم policy + scope + سطر تأكيد في الـstderr، وكل قرار في data/mutations.jsonl
-UDJAT_MUTATION_POLICY=allow UDJAT_MUTATION_SCOPE=ginandjuice.shop UDJAT_MUTATION_LOG=data/mutations.jsonl python <script>
+UDJAT_MUTATION_POLICY=allow UDJAT_MUTATION_SCOPE=PracticeC.shop UDJAT_MUTATION_LOG=data/mutations.jsonl python <script>
 ```
 
 `UDJAT_MUTATION_POLICY` الافتراضي `deny`. `ask` بيطبع الطلب وبينتظر `yes` على
@@ -247,7 +252,7 @@ never the schema body. The safe set runs in every default scan; the gated set
 still requires mutation policy `allow` plus explicit scope. The page/API let you
 enable or disable individual checks, run one manually, and read the per-scan
 history. `active_web` as a whole remains opt-in for the complete capability set.
-In the recorded Juice Shop scan 4, the then-current 11-check safe set produced
+In the recorded PracticeC scan 4, the then-current 11-check safe set produced
 **14 findings** without selecting any collector; that historical evidence is not
 rewritten by the new check. See `PROGRESS.md` for the exact breakdown and
 limitations.

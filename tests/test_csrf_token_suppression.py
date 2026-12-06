@@ -1,6 +1,6 @@
 """A draft that says "no anti-CSRF token" must not fire when one is visible.
 
-Measured 2026-10-28 on DVWA: at `high` and `impossible` the csrf draft was
+Measured 2026-10-28 on PracticeA: at `high` and `impossible` the csrf draft was
 suggested on `/vulnerabilities/csrf/`, whose form carries
 `<input type="hidden" name="user_token">`. The draft's own
 `verification.false_positive` says "or requires a per-session token", but
@@ -30,7 +30,7 @@ FORM_SURFACE = "csrf-form-surface"
 INVALID = "opencode4-csrf-token-invalid"
 
 # No SameSite on the session cookie is what carries the draft to the threshold
-# on a page that genuinely has no token (this is DVWA at `low`/`medium`).
+# on a page that genuinely has no token (this is PracticeA at `low`/`medium`).
 NO_SAMESITE = [{"name": "PHPSESSID", "samesite": "", "httponly": True,
                 "secure": False}]
 
@@ -71,7 +71,7 @@ class CsrfTokenSuppressionTests(unittest.TestCase):
         self.assertNotIn(FORM_SURFACE, got)
 
     def test_no_token_still_reaches_the_draft(self):
-        # Positive control: DVWA at `low`/`medium` has no token field, and the
+        # Positive control: PracticeA at `low`/`medium` has no token field, and the
         # draft is correct there. Removing it would be the regression.
         got = self.hits(2, fields=WITHOUT_TOKEN)
         self.assertIn(MISSING, got)
@@ -97,7 +97,7 @@ class CsrfTokenSuppressionTests(unittest.TestCase):
         self.assertTrue(pe._csrf_token_fields(evidence))
 
     def test_a_visible_field_merely_called_token_is_not_enough(self):
-        # A visible input named `token` is ambiguous (DVWA's crypto module has
+        # A visible input named `token` is ambiguous (PracticeA's crypto module has
         # one). Only the hidden type makes the name decisive.
         evidence = {"form-param:token": 1.0}
         self.assertFalse(pe._csrf_token_fields(evidence))
@@ -122,7 +122,7 @@ class CsrfTokenSuppressionTests(unittest.TestCase):
         self.assertEqual(scope, {MISSING, MISSING_2, FORM_SURFACE})
 
     def test_a_route_with_no_captured_input_is_not_a_state_change(self):
-        # DVWA's `/vulnerabilities/csrf/test_credentials.php` was suggested at
+        # PracticeA's `/vulnerabilities/csrf/test_credentials.php` was suggested at
         # 0.377 at `impossible` with no form and no POST action captured: only
         # the word "csrf" in its own path carried it. There is no request to
         # replay, so the premise is unproven.

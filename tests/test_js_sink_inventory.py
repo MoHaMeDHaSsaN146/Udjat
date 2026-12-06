@@ -1,6 +1,6 @@
 """Client-side sinks are inventory, not match evidence.
 
-Measured gap (ginandjuice.shop, 2026-10-28): 11 of 12 declared classes were
+Measured gap (PracticeC.shop, 2026-10-28): 11 of 12 declared classes were
 invisible to the tool because the whole library speaks server-side tokens. The
 cheapest honest improvement is to look inside the JS the collector already
 downloads — but a sink hit is not a vulnerability, so it must never become a

@@ -762,7 +762,7 @@ Build a **lab scoreboard** and treat it as the product's test suite:
 | Reproducibility (replay success) | measures evidence quality |
 | Requests per finding | measures efficiency |
 
-Benchmark targets: DVWA, WebGoat, Juice Shop, crAPI, OWASP Benchmark,
+Benchmark targets: PracticeA, PracticeD, PracticeC, crAPI, OWASP Benchmark,
 PortSwigger labs (local re-implementations), and a purpose-built chain lab.
 Run the scoreboard on every commit that touches a pack.
 

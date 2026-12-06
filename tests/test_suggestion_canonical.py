@@ -1,6 +1,6 @@
 """One endpoint is one suggestion slot, whatever the crawl called it.
 
-Measured on ginandjuice.shop 2026-10-28 (attempt 4): the crawler stored both
+Measured on PracticeC.shop 2026-10-28 (attempt 4): the crawler stored both
 `/blog` and `/blog/` as separate endpoints, each carrying the same `search`
 parameter, and the form bridge queued the identical sqlmap probe twice (two
 matched rows, two suggestions, one real target). `/blog` and `/blog/` are the

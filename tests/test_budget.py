@@ -201,7 +201,7 @@ if __name__=='__main__':
 class LockContentionRetryTest(unittest.TestCase):
     """A locked budget store is contention, not a collector failure.
 
-    Measured 2026-11-01 on demo.testfire.net: tech_fingerprint died with
+    Measured 2026-11-01 on demo.example.test: tech_fingerprint died with
     'database is locked' after 89s because the plain HTTP path had no retry —
     the gateway had one, so the same contention looked like a code fault in a
     different collector.

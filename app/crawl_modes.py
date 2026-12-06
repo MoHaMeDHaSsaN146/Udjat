@@ -51,6 +51,7 @@ import http.client
 import json
 import logging
 import re
+import sqlite3
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -65,7 +66,7 @@ log = logging.getLogger(__name__)
 # Routes that END the operator's session when fetched. A crawl that follows a
 # logout link destroys the very session it is supposed to observe, and every
 # later page silently becomes the anonymous login screen (this happened on the
-# first DVWA run: /logout.php was discovered, fetched authenticated, and the
+# first PracticeA run: /logout.php was discovered, fetched authenticated, and the
 # rest of the crawl lost its session). Such routes are never requested with a
 # session; the anonymous observation is still recorded.
 DESTRUCTIVE_PATH_RE = re.compile(
@@ -78,16 +79,16 @@ def is_destructive(url: str) -> bool:
 
 
 MAX_PATHS_PER_HOST = 120
-# 40 silently compared only the first 40 discovered routes; bWAPP's crawl
+# 40 silently compared only the first 40 discovered routes; PracticeB's crawl
 # produced 63. Keep a bound, but align it with the crawler's seed budget so a
 # route discovered by the crawler is not invisible to the auth-vs-anon view.
 MAX_BODY = 200_000
 TIMEOUT = 10
 USER_AGENT = "Udjat crawl-modes"
-# A login target is usually a SCRIPT, not a clean segment: DVWA redirects to
+# A login target is usually a SCRIPT, not a clean segment: PracticeA redirects to
 # `../../login.php`, and a PHP/ASP/.NET app uses `login.php`, `login.aspx`,
 # `login.do`. Requiring `/` or end-of-path after the word missed every one of
-# those (the DVWA run labelled 20 login-walled routes "auth-diff"). A dot is a
+# those (the PracticeA run labelled 20 login-walled routes "auth-diff"). A dot is a
 # delimiter, like a slash; a hyphen is not, so `/login-help` stays unmatched.
 LOGIN_HINT = re.compile(
     r"(?:^|/)(?:login|signin|sign-in|sign_in|auth|authenticate|session/new|sso)"
@@ -199,7 +200,7 @@ class _FieldlessPostForms(HTMLParser):
     "logout". Those actions are where an identifier gets reissued, which is
     exactly what a weak-session-id check needs to find.
 
-    Measured 2026-10-27 on DVWA's weak_id module: the page is
+    Measured 2026-10-27 on PracticeA's weak_id module: the page is
     `<form method="post"><input type="submit" value="Generate" /></form>`,
     which parsed to ZERO forms, so the generator route looked inert and the
     only cookie the pipeline ever saw was the ordinary `PHPSESSID` set by the
@@ -278,7 +279,7 @@ _ENDPOINT_EXT_RE = re.compile(
 def script_refs(body: bytes, url: str, limit: int = 10) -> list[str]:
     """Absolute same-origin paths a script calls, resolved against its own URL.
 
-    WHY THIS EXISTS: `get_user_data.php` on DVWA's authorisation-bypass module
+    WHY THIS EXISTS: `get_user_data.php` on PracticeA's authorisation-bypass module
     is named only as `xhr.open('GET', 'get_user_data.php')` inside
     `authbypass.js`. Nothing else on the site links to it, so the crawl never
     reached it — and that endpoint is the whole finding: it returns every
@@ -384,6 +385,138 @@ def body_stats(body: bytes, limit: int = 200_000) -> dict[str, int]:
         "ini_sections": sum(1 for line in lines
                             if _INI_SECTION_RE.match(line)),
         "spec_paths": sum(1 for line in lines if _SPEC_PATH_RE.match(line)),
+    }
+
+
+_LINK_RE = re.compile(r"<a\b[^>]*?\bhref\s*=\s*[\"']([^\"'#]+)", re.I)
+_SCRIPT_SRC_RE = re.compile(
+    r"<script\b[^>]*?\bsrc\s*=\s*[\"']([^\"'#]+)", re.I)
+
+
+def _same_origin_path(base_url: str, target: str) -> str:
+    """A same-origin path only; query/fragment and foreign URLs are dropped."""
+    try:
+        base = urllib.parse.urlsplit(base_url)
+        absolute = urllib.parse.urljoin(base_url, html.unescape(str(target)))
+        parts = urllib.parse.urlsplit(absolute)
+    except (TypeError, ValueError):
+        return ""
+    if (parts.scheme, parts.netloc) != (base.scheme, base.netloc):
+        return ""
+    path = parts.path or "/"
+    return path if path.startswith("/") else "/" + path
+
+
+def _text_shape(body: bytes) -> tuple[int, int]:
+    """Visible-ish text length/token count; never the text itself."""
+    text = (body or b"")[:200_000].decode("utf-8", "replace")
+    text = re.sub(r"<script\b.*?</script>|<style\b.*?</style>", " ", text,
+                  flags=re.I | re.S)
+    text = re.sub(r"<[^>]+>", " ", text)
+    text = " ".join(html.unescape(text).split())
+    return len(text), len(text.split())
+
+
+def content_summary(body: bytes, url: str, headers: dict | None,
+                    forms: list | None, params: list | None,
+                    title: str, content_type: str) -> dict:
+    """Small, value-free shape of a response for anon/auth comparison.
+
+    No body, no header values and no query strings are stored.  The summary is
+    deliberately structural: it answers "did the signed-in page carry new
+    links/forms/fields/scripts/headers?" without turning the dashboard into a
+    body-diff tool.
+    """
+    text = (body or b"")[:200_000].decode("utf-8", "replace")
+    links: list[str] = []
+    for match in _LINK_RE.finditer(text):
+        path = _same_origin_path(url, match.group(1))
+        if path and path not in links:
+            links.append(path)
+        if len(links) >= 120:
+            break
+    scripts: list[str] = []
+    for match in _SCRIPT_SRC_RE.finditer(text):
+        path = _same_origin_path(url, match.group(1))
+        if path and path not in scripts:
+            scripts.append(path)
+        if len(scripts) >= 60:
+            break
+    form_rows: list[str] = []
+    field_names: list[str] = []
+    for form in forms or ():
+        if not isinstance(form, dict):
+            continue
+        action = str(form.get("action_path") or form.get("action") or "/")
+        method = str(form.get("method") or "get").upper()
+        form_rows.append(f"{method} {action}")
+        for field in form.get("fields") or ():
+            if isinstance(field, dict):
+                name = str(field.get("name") or "")
+                kind = str(field.get("type") or "text")
+                if name:
+                    field_names.append(f"{name}:{kind}")
+    text_length, text_tokens = _text_shape(body)
+    return {
+        "title": str(title or "")[:200],
+        "content_type": str(content_type or "")[:120],
+        "length": len(body or b""),
+        "links": sorted(set(links))[:120],
+        "scripts": sorted(set(scripts))[:60],
+        "forms": sorted(set(form_rows))[:60],
+        "fields": sorted(set(field_names))[:120],
+        "params": sorted({str(name) for name in (params or []) if name})[:120],
+        "headers": sorted(str(name).lower() for name in (headers or {})
+                          if not SENSITIVE_HEADER.search(str(name))),
+        "json_keys": _json_keys(body or b"", content_type),
+        "text_length": text_length,
+        "text_tokens": text_tokens,
+    }
+
+
+def compare_content(anon: dict | None, auth: dict | None) -> dict:
+    """Explain the anon/auth body difference without retaining either body."""
+    if not anon or anon.get("error") or not auth or auth.get("error"):
+        return {"available": False, "content_changed": False,
+                "reason": "both observations are required"}
+    left = anon.get("content_summary") or {}
+    right = auth.get("content_summary") or {}
+    if not left or not right:
+        return {"available": False, "content_changed": False,
+                "reason": "content summary unavailable"}
+
+    def diff(key: str) -> tuple[list, list]:
+        before = set(left.get(key) or [])
+        after = set(right.get(key) or [])
+        return sorted(after - before), sorted(before - after)
+
+    added_links, removed_links = diff("links")
+    added_scripts, removed_scripts = diff("scripts")
+    added_forms, removed_forms = diff("forms")
+    added_fields, removed_fields = diff("fields")
+    added_headers, removed_headers = diff("headers")
+    added_json, removed_json = diff("json_keys")
+    title_changed = (left.get("title") or "") != (right.get("title") or "")
+    changed = bool(title_changed or added_links or removed_links
+                   or added_scripts or removed_scripts or added_forms
+                   or removed_forms or added_fields or removed_fields
+                   or added_headers or removed_headers or added_json
+                   or removed_json
+                   or left.get("length") != right.get("length")
+                   or left.get("text_length") != right.get("text_length"))
+    return {
+        "available": True,
+        "content_changed": changed,
+        "title_changed": title_changed,
+        "added_links": added_links[:40], "removed_links": removed_links[:40],
+        "added_scripts": added_scripts[:20], "removed_scripts": removed_scripts[:20],
+        "added_forms": added_forms[:20], "removed_forms": removed_forms[:20],
+        "added_fields": added_fields[:40], "removed_fields": removed_fields[:40],
+        "added_headers": added_headers[:30], "removed_headers": removed_headers[:30],
+        "added_json_keys": added_json[:30], "removed_json_keys": removed_json[:30],
+        "length_delta": int(right.get("length") or 0) - int(left.get("length") or 0),
+        "text_length_delta": (int(right.get("text_length") or 0)
+                              - int(left.get("text_length") or 0)),
     }
 
 
@@ -512,7 +645,7 @@ def _directory_listing(body: bytes, content_type: str = "") -> bool:
     head = body[:20000].lower()
     # Three real index generators, measured: Apache/nginx send
     # "Index of /...", Twisted sends "Directory listing for ..." and
-    # serve-index (Juice Shop /ftp/) sends "listing directory /ftp/".
+    # serve-index (PracticeC /ftp/) sends "listing directory /ftp/".
     if (b"<title>index of " not in head
             and b"<title>directory listing for " not in head
             and b"<title>listing directory " not in head):
@@ -646,8 +779,13 @@ def capture(url: str, *, auth: bool, project, session: dict | None = None,
         # to it stays out of the record.
         "json_keys": _json_keys(body, content_type),
         "content_type": content_type,
+        # Structural, value-free anon/auth comparison.  The full body stays
+        # in memory for this call and is never persisted.
+        "content_summary": content_summary(
+            body, final_url or url, kept, forms, params, _title(body),
+            content_type),
         # A served index page is first-hand exposure evidence; the caller
-        # turns it into a finding (Juice Shop /ftp/ lists quarantine/).
+        # turns it into a finding (PracticeC /ftp/ lists quarantine/).
         "directory_listing": _directory_listing(body, content_type),
         "length": len(body),
         "body_stats": body_stats(body),
@@ -732,7 +870,7 @@ def classify(anon: dict | None, auth: dict | None) -> str:
     # Two modes returning the exact same response are the same observation,
     # even when that response is a 404. The old fallthrough called a 404/404
     # pair "anon-only" even though the anonymous mode did NOT see the page;
-    # measured on bWAPP's /js/GET (both 404, same title and final URL).
+    # measured on PracticeB's /js/GET (both 404, same title and final URL).
     if (anon_status == auth_status
             and anon.get("final_url") == auth.get("final_url")
             and (anon.get("title") or "") == (auth.get("title") or "")):
@@ -782,6 +920,7 @@ def compare_urls(project, urls: list[str], *, session: dict | None = None,
             "anon": anon,
             "auth": auth,
             "classification": classify(anon, auth),
+            "content_diff": compare_content(anon, auth),
             "session_name": session["name"] if session else None,
             "role": session.get("role") if session else None,
         })
@@ -810,7 +949,9 @@ def summary(rows: list[dict]) -> dict:
                 key = str(reason).strip()[:120]
                 errors[key] = errors.get(key, 0) + 1
     result = {"observed": len(rows), "auth_available": any(
-        row.get("auth") is not None for row in rows), "by_class": counts}
+        row.get("auth") is not None for row in rows), "by_class": counts,
+        "content_changed": sum(1 for row in rows
+                               if (row.get("content_diff") or {}).get("content_changed"))}
     if errors:
         result["by_error"] = dict(sorted(errors.items(),
                                          key=lambda kv: -kv[1]))
@@ -838,6 +979,7 @@ def record(project, scan_id: int | None, rows: list[dict],
             "scan_id": scan_id,
             "auth_available": result["auth_available"],
             "summary": result["by_class"],
+            "content_changed": result.get("content_changed", 0),
             # G-27: the run directory is what gets handed to someone else; a
             # row that says "unreachable" without saying why is not a record.
             "errors": result.get("by_error", {}),
@@ -875,6 +1017,7 @@ def endpoint_evidence(row: dict) -> dict:
 
     return {"modes": "anon+auth" if row.get("auth") is not None else "anon",
             "classification": row.get("classification"),
+            "content_diff": row.get("content_diff"),
             "anon": side(row.get("anon")),
             "auth": side(row.get("auth"))}
 
@@ -926,8 +1069,9 @@ def _attach(project, scan_id: int, rows: list[dict]) -> int:
                 try:
                     db.replace_endpoint_inputs(
                         project.db_path, int(endpoint_id),
-                        {"anon": row.get("anon"), "auth": row.get("auth")})
-                except (OSError, ValueError) as exc:
+                        {"anon": row.get("anon"), "auth": row.get("auth")},
+                        discovery_source=str(finding.get("endpoint_source") or ""))
+                except (OSError, ValueError, sqlite3.Error) as exc:
                     log.warning("input store failed for endpoint %s: %s",
                                 endpoint_id, exc)
         try:

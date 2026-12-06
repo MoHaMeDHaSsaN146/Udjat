@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %} — Technique metrics{% endblock %}
+{% block body %}
+<h1>Technique run metrics</h1>
+<p class="muted">Read from <code>metrics/technique_runs.jsonl</code>. Nothing here is re-run or inferred: a card with zero runs simply has no evidence yet.</p>
+<div class="card">
+<h3>Overview</h3>
+<p><b>{{ m.runs }}</b> runs · verdicts:
+{% for name, n in m.verdicts.items() %}<span class="badge">{{ name }} {{ n }}</span> {% endfor %}
+· retests:
+{% for name, n in m.retests.items() %}<span class="badge">{{ name }} {{ n }}</span> {% endfor %}
+{% if m.skipped %}<span class="muted">· {{ m.skipped }} unparsable line(s) skipped</span>{% endif %}</p>
+</div>
+<div class="card">
+<h3>By card</h3>
+<table>
+<tr><th>card</th><th>runs</th><th>requests</th><th>last verdict</th><th>last retest</th><th>ground truth</th></tr>
+{% for row in m.packs %}
+<tr><td><code>{{ row.pack_id }}</code></td><td>{{ row.runs }}</td><td>{{ row.requests }}</td>
+<td>{{ row.last_verdict or "—" }}</td><td>{{ row.last_retest or "—" }}</td><td>{{ row.ground_truth or "—" }}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">no runs recorded yet</td></tr>
+{% endfor %}
+</table>
+</div>
+{% endblock %}

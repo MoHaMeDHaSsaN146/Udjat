@@ -207,6 +207,7 @@ CREATE TABLE IF NOT EXISTS crawl_mode_diffs (
   classification TEXT NOT NULL,   -- auth-gated | auth-diff | anon-only | auth-blocked | same | uncompared | unreachable
   anon_json TEXT,                 -- {status, final_url, title, length, headers}
   auth_json TEXT,                 -- same shape; NULL when no session was bound
+  content_diff_json TEXT,         -- {title_changed, added_links, ...}; never a body
   session_name TEXT,              -- provenance only, never cookies
   role TEXT,
   created_at TEXT NOT NULL,
@@ -249,8 +250,57 @@ CREATE TABLE IF NOT EXISTS endpoint_params (
   UNIQUE(endpoint_id, name)
 );
 
+-- Page -> page edges.  `relationships` stays host-level; this table answers
+-- the different question "which exact endpoint/page led to which endpoint".
+-- target_endpoint_id is nullable because a link can name a URL that has not
+-- been registered as an endpoint yet.  target_url is query-free on purpose:
+-- query strings may carry tokens and are not needed to identify the edge.
+CREATE TABLE IF NOT EXISTS endpoint_edges (
+  id INTEGER PRIMARY KEY,
+  scan_id INTEGER REFERENCES scans(id),
+  source_endpoint_id INTEGER REFERENCES endpoints(id),
+  source_url TEXT NOT NULL,
+  target_endpoint_id INTEGER REFERENCES endpoints(id),
+  target_url TEXT NOT NULL,
+  relation_kind TEXT NOT NULL,        -- links_to | calls_api | form_submit | redirect | websocket
+  method TEXT,
+  evidence TEXT,
+  source_mode TEXT,                   -- anon | auth | both | unknown
+  first_seen_scan_id INTEGER,
+  last_seen_scan_id INTEGER,
+  seen_at TEXT NOT NULL
+);
+
+-- Per-input provenance.  endpoint_forms/endpoint_params keep the input itself;
+-- this table keeps WHO discovered it, and allows more than one source for the
+-- same parameter/form (the old source_mode column cannot represent that).
+CREATE TABLE IF NOT EXISTS endpoint_input_sources (
+  id INTEGER PRIMARY KEY,
+  endpoint_id INTEGER NOT NULL REFERENCES endpoints(id),
+  input_kind TEXT NOT NULL,           -- param | form | form_field
+  name TEXT NOT NULL,
+  action TEXT,
+  method TEXT,
+  discovery_source TEXT NOT NULL,
+  source_mode TEXT,
+  first_seen_scan_id INTEGER,
+  last_seen_scan_id INTEGER,
+  seen_at TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS endpoint_forms_endpoint ON endpoint_forms(endpoint_id);
 CREATE INDEX IF NOT EXISTS endpoint_params_endpoint ON endpoint_params(endpoint_id);
+CREATE INDEX IF NOT EXISTS endpoint_edges_source ON endpoint_edges(source_endpoint_id);
+CREATE INDEX IF NOT EXISTS endpoint_edges_target ON endpoint_edges(target_endpoint_id);
+CREATE INDEX IF NOT EXISTS endpoint_input_sources_endpoint
+  ON endpoint_input_sources(endpoint_id, input_kind, name);
+CREATE UNIQUE INDEX IF NOT EXISTS endpoint_edges_identity
+  ON endpoint_edges(COALESCE(source_endpoint_id, 0), target_url,
+                    relation_kind, COALESCE(method, ''), COALESCE(source_mode, ''));
+CREATE UNIQUE INDEX IF NOT EXISTS endpoint_input_sources_identity
+  ON endpoint_input_sources(endpoint_id, input_kind, name,
+                            COALESCE(action, ''), COALESCE(method, ''),
+                            discovery_source, COALESCE(source_mode, ''));
 
 -- Per-check execution history for the bounded active_web collector.  One row
 -- per selected family per scan/manual run; no request bodies or tokens.
@@ -455,7 +505,7 @@ def _enable_wal(conn: sqlite3.Connection) -> bool:
     In the default rollback journal a writer waits for every reader and a
     reader waits for the writer, so collectors running side by side on one
     project DB produced 'database is locked' even with a 30s busy timeout
-    (measured 2026-11-01 on demo.testfire.net: tech_fingerprint died at 89s
+    (measured 2026-11-01 on demo.example.test: tech_fingerprint died at 89s
     while crawl_modes was persisting 286 rows). WAL lets readers proceed
     during a write, which is exactly the shape of this workload.
 
@@ -495,7 +545,7 @@ def probe_write(db_path: Path) -> None:
     A read-only `-wal` (or a database a share maps read-only) does not stop a
     scan: every write fails, each capture is logged as one warning, and the run
     still ends as though it had done the work. Measured 2026-11-01 on
-    demo.testfire.net: 248 capture writes failed with "attempt to write a
+    demo.example.test: 248 capture writes failed with "attempt to write a
     readonly database" in a single scan, all of them while it reported
     `running`.
     """
@@ -548,6 +598,7 @@ def init_project_db(db_path: Path) -> None:
     ensure_scan_checkpoints_started(db_path)
     from app.services import migrate
     migrate(db_path)
+    ensure_target_model_schema(db_path)
 
 
 _ACTIVE_WEB_READY: set[str] = set()
@@ -936,7 +987,7 @@ def set_scan_owner(db_path: Path, scan_id: int, pid: int) -> None:
     # A claim starts a new run of this id; any marker left by the previous one
     # describes a run that is over. Scan ids are reused (INTEGER PRIMARY KEY
     # without AUTOINCREMENT), so without this the old marker fails the fresh
-    # run from second zero — measured 2026-11-02 on demo.testfire.net, scan 11
+    # run from second zero — measured 2026-11-02 on demo.example.test, scan 11
     # was reported failed while its thread was still crawling.
     clear_failure_marker(db_path, scan_id)
 
@@ -1375,6 +1426,7 @@ def endpoint_findings(db_path: Path, scan_id: int) -> list[dict]:
     try:
         rows = conn.execute(
             "SELECT f.id, f.endpoint_id, f.raw_json, h.hostname, "
+            "e.source AS endpoint_source, "
             "e.path || CASE WHEN e.query!='' THEN '?'||e.query ELSE '' END AS path "
             "FROM findings f JOIN hosts h ON h.id=f.host_id "
             "LEFT JOIN endpoints e ON e.id=f.endpoint_id "
@@ -1399,6 +1451,7 @@ def set_finding_raw(db_path: Path, finding_id: int, raw_json: str) -> None:
 def replace_crawl_modes(db_path: Path, scan_id: int, host: str,
                         rows: list[dict]) -> int:
     """Persist one scan+host's dual-mode comparison (idempotent per host)."""
+    ensure_target_model_schema(db_path)
     conn = get_conn(db_path)
     try:
         conn.execute("BEGIN IMMEDIATE")
@@ -1407,12 +1460,14 @@ def replace_crawl_modes(db_path: Path, scan_id: int, host: str,
         stamp = datetime.now(timezone.utc).isoformat()
         conn.executemany(
             "INSERT INTO crawl_mode_diffs(scan_id, host, path, url, "
-            "classification, anon_json, auth_json, session_name, role, "
-            "created_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
+            "classification, anon_json, auth_json, content_diff_json, "
+            "session_name, role, created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
             [(scan_id, host, row.get("path", ""), row.get("url", ""),
               row.get("classification", "uncompared"),
               json.dumps(row.get("anon")) if row.get("anon") is not None else None,
               json.dumps(row.get("auth")) if row.get("auth") is not None else None,
+              json.dumps(row.get("content_diff"))
+              if row.get("content_diff") is not None else None,
               row.get("session_name"), row.get("role"), stamp)
              for row in rows])
         conn.commit()
@@ -1439,6 +1494,8 @@ def list_crawl_modes(db_path: Path, scan_id: int | None = None) -> list[dict]:
             for side in ("anon", "auth"):
                 raw = item.pop(f"{side}_json")
                 item[side] = json.loads(raw) if raw else None
+            raw_diff = item.pop("content_diff_json", None)
+            item["content_diff"] = json.loads(raw_diff) if raw_diff else None
             out.append(item)
         return out
     finally:
@@ -1738,13 +1795,326 @@ def _ensure_input_tables(conn) -> None:
     conn.commit()
 
 
+_TARGET_MODEL_READY: set[str] = set()
+
+
+def _source_tokens(value: str | None) -> list[str]:
+    """One endpoint.source string -> distinct discovery source names."""
+    parts = sorted({part.strip().lower() for part in str(value or "").split(",")
+                    if part.strip()})
+    return parts or ["legacy"]
+
+
+def _backfill_input_sources(conn) -> None:
+    """Give rows that predate provenance a truthful legacy source.
+
+    The old endpoint.source column is the only discovery provenance these
+    rows have.  It is copied here once instead of guessing per capture.
+    """
+    try:
+        forms = conn.execute(
+            "SELECT f.endpoint_id, f.action, f.action_path, f.method, "
+            "f.fields_json, f.source_mode, f.seen_at, e.source, "
+            "e.first_seen_scan_id, e.last_seen_scan_id "
+            "FROM endpoint_forms f JOIN endpoints e ON e.id=f.endpoint_id")
+    except sqlite3.OperationalError:
+        forms = ()
+    for row in forms:
+        sources = _source_tokens(row["source"])
+        try:
+            fields = json.loads(row["fields_json"] or "[]")
+        except (TypeError, ValueError):
+            fields = []
+        names = [("form", row["action_path"] or row["action"] or "/")]
+        names += [("form_field", str(field.get("name") or ""))
+                  for field in fields if isinstance(field, dict)]
+        for kind, name in names:
+            if not name:
+                continue
+            for source in sources:
+                conn.execute(
+                    "INSERT OR IGNORE INTO endpoint_input_sources("
+                    "endpoint_id, input_kind, name, action, method, "
+                    "discovery_source, source_mode, first_seen_scan_id, "
+                    "last_seen_scan_id, seen_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                    (row["endpoint_id"], kind, str(name)[:500],
+                     row["action"], str(row["method"] or "").upper(),
+                     source, row["source_mode"] or "unknown",
+                     row["first_seen_scan_id"], row["last_seen_scan_id"],
+                     row["seen_at"] or now_iso()))
+    try:
+        params = conn.execute(
+            "SELECT p.endpoint_id, p.name, p.source_mode, p.seen_at, "
+            "e.source, e.first_seen_scan_id, e.last_seen_scan_id "
+            "FROM endpoint_params p JOIN endpoints e ON e.id=p.endpoint_id")
+    except sqlite3.OperationalError:
+        params = ()
+    for row in params:
+        for source in _source_tokens(row["source"]):
+            conn.execute(
+                "INSERT OR IGNORE INTO endpoint_input_sources("
+                "endpoint_id, input_kind, name, action, method, "
+                "discovery_source, source_mode, first_seen_scan_id, "
+                "last_seen_scan_id, seen_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                (row["endpoint_id"], "param", str(row["name"])[:200],
+                 "", "", source, row["source_mode"] or "unknown",
+                 row["first_seen_scan_id"], row["last_seen_scan_id"],
+                 row["seen_at"] or now_iso()))
+
+
+def ensure_target_model_schema(db_path: Path) -> None:
+    """Create the page-edge and input-provenance tables in older DBs.
+
+    `SCHEMA` creates them for a new project; this is the lazy path for an
+    existing project.  It also adds the content-diff column and backfills
+    input sources from the endpoint.source values that already exist.
+    """
+    key = str(db_path)
+    if key in _TARGET_MODEL_READY:
+        return
+    conn = get_conn(db_path)
+    try:
+        _ensure_input_tables(conn)
+        conn.executescript("""
+        CREATE TABLE IF NOT EXISTS endpoint_edges (
+          id INTEGER PRIMARY KEY,
+          scan_id INTEGER REFERENCES scans(id),
+          source_endpoint_id INTEGER REFERENCES endpoints(id),
+          source_url TEXT NOT NULL,
+          target_endpoint_id INTEGER REFERENCES endpoints(id),
+          target_url TEXT NOT NULL,
+          relation_kind TEXT NOT NULL,
+          method TEXT,
+          evidence TEXT,
+          source_mode TEXT,
+          first_seen_scan_id INTEGER,
+          last_seen_scan_id INTEGER,
+          seen_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS endpoint_input_sources (
+          id INTEGER PRIMARY KEY,
+          endpoint_id INTEGER NOT NULL REFERENCES endpoints(id),
+          input_kind TEXT NOT NULL,
+          name TEXT NOT NULL,
+          action TEXT,
+          method TEXT,
+          discovery_source TEXT NOT NULL,
+          source_mode TEXT,
+          first_seen_scan_id INTEGER,
+          last_seen_scan_id INTEGER,
+          seen_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS endpoint_edges_source
+          ON endpoint_edges(source_endpoint_id);
+        CREATE INDEX IF NOT EXISTS endpoint_edges_target
+          ON endpoint_edges(target_endpoint_id);
+        CREATE INDEX IF NOT EXISTS endpoint_input_sources_endpoint
+          ON endpoint_input_sources(endpoint_id, input_kind, name);
+        CREATE UNIQUE INDEX IF NOT EXISTS endpoint_edges_identity
+          ON endpoint_edges(COALESCE(source_endpoint_id, 0), target_url,
+                            relation_kind, COALESCE(method, ''),
+                            COALESCE(source_mode, ''));
+        CREATE UNIQUE INDEX IF NOT EXISTS endpoint_input_sources_identity
+          ON endpoint_input_sources(endpoint_id, input_kind, name,
+                                    COALESCE(action, ''), COALESCE(method, ''),
+                                    discovery_source, COALESCE(source_mode, ''));
+        """)
+        columns = {str(row[1]) for row in
+                   conn.execute("PRAGMA table_info(crawl_mode_diffs)")}
+        if "content_diff_json" not in columns:
+            conn.execute("ALTER TABLE crawl_mode_diffs ADD COLUMN "
+                         "content_diff_json TEXT")
+        _backfill_input_sources(conn)
+        conn.commit()
+        _TARGET_MODEL_READY.add(key)
+    finally:
+        conn.close()
+
+
+def add_endpoint_input_source(db_path: Path, endpoint_id: int, *,
+                              input_kind: str, name: str, action: str = "",
+                              method: str = "", discovery_source: str = "legacy",
+                              source_mode: str = "unknown",
+                              scan_id: int | None = None) -> None:
+    """Record one discovery provenance row, idempotently."""
+    name = str(name or "").strip()
+    if not name:
+        return
+    ensure_target_model_schema(db_path)
+    conn = get_conn(db_path)
+    try:
+        row = conn.execute(
+            "SELECT first_seen_scan_id FROM endpoints WHERE id=?",
+            (int(endpoint_id),)).fetchone()
+        first = row[0] if row else scan_id
+        conn.execute(
+            "INSERT OR IGNORE INTO endpoint_input_sources("
+            "endpoint_id, input_kind, name, action, method, discovery_source, "
+            "source_mode, first_seen_scan_id, last_seen_scan_id, seen_at) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?)",
+            (int(endpoint_id), str(input_kind)[:20], name[:500],
+             str(action or "")[:2000], str(method or "").upper()[:20],
+             str(discovery_source or "legacy")[:80],
+             str(source_mode or "unknown")[:16], first, scan_id, now_iso()))
+        conn.execute(
+            "UPDATE endpoint_input_sources SET last_seen_scan_id=? "
+            "WHERE endpoint_id=? AND input_kind=? AND name=? "
+            "AND COALESCE(action,'')=? AND COALESCE(method,'')=? "
+            "AND discovery_source=?",
+            (scan_id, int(endpoint_id), str(input_kind)[:20], name[:500],
+             str(action or "")[:2000], str(method or "").upper()[:20],
+             str(discovery_source or "legacy")[:80]))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def add_endpoint_param(db_path: Path, endpoint_id: int, name: str, *,
+                       discovery_source: str = "legacy",
+                       source_mode: str = "unknown",
+                       scan_id: int | None = None) -> None:
+    """Add one parameter to the inventory and its provenance."""
+    name = str(name or "").strip()
+    if not name:
+        return
+    ensure_target_model_schema(db_path)
+    conn = get_conn(db_path)
+    try:
+        existing = conn.execute(
+            "SELECT source_mode FROM endpoint_params WHERE endpoint_id=? "
+            "AND name=?", (int(endpoint_id), name[:200])).fetchone()
+        mode = str(source_mode or "unknown")[:16]
+        if existing:
+            previous = str(existing[0] or "unknown")
+            if previous != mode:
+                if mode == "unknown":
+                    mode = previous
+                elif previous == "unknown":
+                    pass
+                else:
+                    mode = "both"
+        conn.execute(
+            "INSERT INTO endpoint_params(endpoint_id, name, source_mode, seen_at) "
+            "VALUES(?,?,?,?) ON CONFLICT(endpoint_id, name) DO UPDATE SET "
+            "source_mode=excluded.source_mode, seen_at=excluded.seen_at",
+            (int(endpoint_id), name[:200], mode, now_iso()))
+        conn.commit()
+    finally:
+        conn.close()
+    add_endpoint_input_source(
+        db_path, endpoint_id, input_kind="param", name=name,
+        discovery_source=discovery_source, source_mode=source_mode,
+        scan_id=scan_id)
+
+
+def _edge_url(value: str) -> str:
+    """Query-free absolute URL for an edge, or "" when not usable."""
+    try:
+        parts = urllib.parse.urlsplit(str(value or "").strip())
+    except ValueError:
+        return ""
+    if parts.scheme not in ("http", "https") or not parts.netloc:
+        return ""
+    return urllib.parse.urlunsplit((parts.scheme, parts.netloc,
+                                    parts.path or "/", "", ""))
+
+
+def _resolve_edge_endpoint(conn, url: str, method: str = "") -> int | None:
+    parts = urllib.parse.urlsplit(url)
+    host = (parts.hostname or "").lower()
+    if not host:
+        return None
+    sql = ("SELECT e.id FROM endpoints e JOIN hosts h ON h.id=e.host_id "
+           "WHERE lower(h.hostname)=? AND e.path=? "
+           "AND e.resolution NOT IN ('legacy-split','legacy-merged')")
+    params: list = [host, parts.path or "/"]
+    if method:
+        sql += " AND upper(COALESCE(e.method,''))=?"
+        params.append(str(method).upper())
+    sql += " ORDER BY e.id LIMIT 1"
+    row = conn.execute(sql, params).fetchone()
+    return int(row[0]) if row else None
+
+
+def add_endpoint_edge(db_path: Path, *, source_url: str, target_url: str,
+                      relation_kind: str, source_endpoint_id: int | None = None,
+                      target_endpoint_id: int | None = None,
+                      method: str = "", evidence: str = "",
+                      source_mode: str = "unknown",
+                      scan_id: int | None = None) -> int:
+    """Persist one page-level edge; duplicate observations update last_seen."""
+    source = _edge_url(source_url)
+    target = _edge_url(target_url)
+    kind = str(relation_kind or "").strip().lower()
+    if not source or not target or source == target:
+        return 0
+    if kind not in ("links_to", "calls_api", "form_submit", "redirect",
+                    "websocket"):
+        raise ValueError(f"bad endpoint relation_kind {kind!r}")
+    ensure_target_model_schema(db_path)
+    conn = get_conn(db_path)
+    try:
+        if source_endpoint_id is None:
+            source_endpoint_id = _resolve_edge_endpoint(conn, source)
+        if target_endpoint_id is None:
+            target_endpoint_id = _resolve_edge_endpoint(conn, target, method)
+        cur = conn.execute(
+            "INSERT OR IGNORE INTO endpoint_edges(scan_id, source_endpoint_id, "
+            "source_url, target_endpoint_id, target_url, relation_kind, method, "
+            "evidence, source_mode, first_seen_scan_id, last_seen_scan_id, "
+            "seen_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            (scan_id, source_endpoint_id, source, target_endpoint_id, target,
+             kind, str(method or "").upper()[:20], str(evidence or "")[:500],
+             str(source_mode or "unknown")[:16], scan_id, scan_id, now_iso()))
+        if not cur.rowcount:
+            conn.execute(
+                "UPDATE endpoint_edges SET last_seen_scan_id=?, "
+                "target_endpoint_id=COALESCE(target_endpoint_id, ?), "
+                "evidence=CASE WHEN ?<>'' THEN ? ELSE evidence END "
+                "WHERE COALESCE(source_endpoint_id,0)=COALESCE(?,0) "
+                "AND target_url=? AND relation_kind=? "
+                "AND COALESCE(method,'')=? AND COALESCE(source_mode,'')=?",
+                (scan_id, target_endpoint_id, str(evidence or "")[:500],
+                 str(evidence or "")[:500], source_endpoint_id, target, kind,
+                 str(method or "").upper()[:20], str(source_mode or "unknown")[:16]))
+        conn.commit()
+        row = conn.execute(
+            "SELECT id FROM endpoint_edges WHERE "
+            "COALESCE(source_endpoint_id,0)=COALESCE(?,0) AND target_url=? "
+            "AND relation_kind=? AND COALESCE(method,'')=? "
+            "AND COALESCE(source_mode,'')=?",
+            (source_endpoint_id, target, kind,
+             str(method or "").upper()[:20],
+             str(source_mode or "unknown")[:16])).fetchone()
+        return int(row[0]) if row else 0
+    finally:
+        conn.close()
+
+
+def list_endpoint_edges(db_path: Path) -> list[dict]:
+    """All stored page-level edges, oldest first; bounded for a huge program."""
+    ensure_target_model_schema(db_path)
+    conn = get_conn(db_path)
+    try:
+        rows = conn.execute(
+            "SELECT id, scan_id, source_endpoint_id, source_url, "
+            "target_endpoint_id, target_url, relation_kind, method, evidence, "
+            "source_mode, first_seen_scan_id, last_seen_scan_id, seen_at "
+            "FROM endpoint_edges ORDER BY id LIMIT 50000").fetchall()
+        return [dict(row) for row in rows]
+    finally:
+        conn.close()
+
+
 def replace_endpoint_inputs(db_path: Path, endpoint_id: int,
-                            observations: dict[str, dict | None]) -> None:
+                            observations: dict[str, dict | None],
+                            *, discovery_source: str = "") -> None:
     """Persist the union of forms/params seen in anon and auth modes.
 
     `observations` maps "anon"/"auth" to a capture dict carrying `forms` and
     `params`. Field values are never part of the input; only name/type.
     """
+    ensure_target_model_schema(db_path)
     forms: dict[tuple[str, str], dict] = {}
     params: dict[str, set[str]] = {}
     for mode in ("anon", "auth"):
@@ -1777,6 +2147,13 @@ def replace_endpoint_inputs(db_path: Path, endpoint_id: int,
     conn = get_conn(db_path)
     try:
         _ensure_input_tables(conn)
+        endpoint_row = conn.execute(
+            "SELECT source, first_seen_scan_id, last_seen_scan_id "
+            "FROM endpoints WHERE id=?", (endpoint_id,)).fetchone()
+        sources = _source_tokens(discovery_source or
+                                 (endpoint_row[0] if endpoint_row else ""))
+        first_seen = endpoint_row[1] if endpoint_row else None
+        last_seen = endpoint_row[2] if endpoint_row else None
         conn.execute("DELETE FROM endpoint_forms WHERE endpoint_id=?", (endpoint_id,))
         conn.execute("DELETE FROM endpoint_params WHERE endpoint_id=?", (endpoint_id,))
         conn.executemany(
@@ -1795,6 +2172,37 @@ def replace_endpoint_inputs(db_path: Path, endpoint_id: int,
             [(endpoint_id, name,
               "both" if len(modes) > 1 else next(iter(modes)), now)
              for name, modes in params.items()])
+        for (action, method), row in forms.items():
+            for source in sources:
+                conn.execute(
+                    "INSERT OR IGNORE INTO endpoint_input_sources("
+                    "endpoint_id, input_kind, name, action, method, "
+                    "discovery_source, source_mode, first_seen_scan_id, "
+                    "last_seen_scan_id, seen_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                    (endpoint_id, "form", row["action_path"] or action,
+                     action, method.upper(), source,
+                     "both" if len(row["modes"]) > 1 else next(iter(row["modes"])),
+                     first_seen, last_seen, now))
+                for name, _type in row["fields"]:
+                    conn.execute(
+                        "INSERT OR IGNORE INTO endpoint_input_sources("
+                        "endpoint_id, input_kind, name, action, method, "
+                        "discovery_source, source_mode, first_seen_scan_id, "
+                        "last_seen_scan_id, seen_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                        (endpoint_id, "form_field", name, action, method.upper(),
+                         source, "both" if len(row["modes"]) > 1
+                         else next(iter(row["modes"])), first_seen, last_seen,
+                         now))
+        for name, modes in params.items():
+            for source in sources:
+                conn.execute(
+                    "INSERT OR IGNORE INTO endpoint_input_sources("
+                    "endpoint_id, input_kind, name, action, method, "
+                    "discovery_source, source_mode, first_seen_scan_id, "
+                    "last_seen_scan_id, seen_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                    (endpoint_id, "param", name, "", "", source,
+                     "both" if len(modes) > 1 else next(iter(modes)),
+                     first_seen, last_seen, now))
         conn.commit()
     finally:
         conn.close()
@@ -1869,6 +2277,46 @@ def list_endpoint_inventory(db_path: Path, scan_id: int | None = None) -> list[d
                     })
         except sqlite3.OperationalError:
             pass
+        # Per-input provenance.  Kept separate from the input rows so one
+        # parameter/form can honestly name every collector that saw it.
+        form_sources: dict[tuple[int, str], set[str]] = {}
+        field_sources: dict[tuple[int, str, str, str], set[str]] = {}
+        param_sources: dict[tuple[int, str], set[str]] = {}
+        try:
+            for row in conn.execute(
+                    "SELECT endpoint_id, input_kind, name, action, method, "
+                    "discovery_source FROM endpoint_input_sources"):
+                eid = int(row["endpoint_id"])
+                kind = str(row["input_kind"] or "")
+                name = str(row["name"] or "")
+                source = str(row["discovery_source"] or "legacy")
+                if kind == "form":
+                    form_sources.setdefault((eid, name), set()).add(source)
+                elif kind == "form_field":
+                    key = (eid, name, str(row["action"] or ""),
+                           str(row["method"] or "").upper())
+                    field_sources.setdefault(key, set()).add(source)
+                elif kind == "param":
+                    param_sources.setdefault((eid, name), set()).add(source)
+        except sqlite3.OperationalError:
+            pass
+        for eid, rows in forms.items():
+            for form in rows:
+                action = str(form.get("action") or "")
+                action_path = str(form.get("action_path") or "")
+                method = str(form.get("method") or "").lower()
+                sources = set(form_sources.get((eid, action_path), set()))
+                sources.update(form_sources.get((eid, action), set()))
+                form["discovery_sources"] = sorted(sources)
+                for field in form.get("fields") or []:
+                    field["discovery_sources"] = sorted(
+                        field_sources.get((eid, str(field.get("name") or ""),
+                                           action, method.upper()), set()))
+        for eid, rows in params.items():
+            for param in rows:
+                param["discovery_sources"] = sorted(
+                    param_sources.get((eid, str(param.get("name") or "")),
+                                      set()))
         matches: dict[int, list] = {}
         match_sql = (
             "SELECT m.id AS match_id, m.playbook_id, m.status, m.result, "
@@ -1939,7 +2387,8 @@ def list_endpoint_inventory(db_path: Path, scan_id: int | None = None) -> list[d
         known = {p["name"] for p in endpoint_params}
         for name, _value in urllib.parse.parse_qsl(query, keep_blank_values=True):
             if name and name not in known:
-                endpoint_params.append({"name": name, "source_mode": "url"})
+                endpoint_params.append({"name": name, "source_mode": "url",
+                                        "discovery_sources": ["url"]})
                 known.add(name)
         endpoint_matches = matches.get(eid, [])
         has_inputs = bool(endpoint_forms or endpoint_params or query)
@@ -2495,6 +2944,108 @@ def delete_preset(db_path: Path, preset_id: int) -> bool:
         conn.close()
 
 
+# ---- Wordlist bundles (a saved multi-source payload selection) ----
+
+BUNDLES_SCHEMA = """
+CREATE TABLE IF NOT EXISTS wordlist_bundles (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL UNIQUE,
+  cls TEXT NOT NULL,                    -- payload class, e.g. xss
+  sources TEXT NOT NULL,                -- JSON array of wordlist names
+  sort INTEGER NOT NULL DEFAULT 0,
+  include TEXT,                         -- regex kept when set
+  exclude TEXT,                         -- regex dropped when set
+  created_at TEXT NOT NULL
+);
+"""
+
+
+def _ensure_bundles(db_path: Path) -> None:
+    key = "bundles:" + str(db_path)
+    if key in _ALTERED:
+        return
+    conn = get_conn(db_path)
+    try:
+        conn.executescript(BUNDLES_SCHEMA)
+        conn.commit()
+        _ALTERED.add(key)
+    finally:
+        conn.close()
+
+
+def create_bundle(db_path: Path, name: str, cls: str, sources: list[str],
+                  *, sort: bool = False, include: str | None = None,
+                  exclude: str | None = None) -> int:
+    """Save a named selection of sources + filters for one payload class."""
+    import json as _json
+
+    _ensure_bundles(db_path)
+    name = (name or "").strip()[:60]
+    cls = (cls or "custom").strip().lower()[:30]
+    if not name:
+        raise ValueError("bundle needs a name")
+    if not cls:
+        raise ValueError("bundle needs a class")
+    clean: list[str] = []
+    for source in sources or []:
+        text = str(source).strip()
+        if text and text not in clean:
+            clean.append(text)
+    if not clean:
+        raise ValueError("bundle needs at least one source")
+    if len(clean) > 50:
+        raise ValueError("a bundle holds at most 50 sources")
+    for label, value in (("include", include), ("exclude", exclude)):
+        if value and len(str(value)) > 200:
+            raise ValueError(f"{label} filter is too long (200 chars)")
+    conn = get_conn(db_path)
+    try:
+        cur = conn.execute(
+            "INSERT INTO wordlist_bundles(name, cls, sources, sort, include, "
+            "exclude, created_at) VALUES(?, ?, ?, ?, ?, ?, ?)",
+            (name, cls, _json.dumps(clean), int(bool(sort)),
+             (include or None), (exclude or None), now_iso()))
+        conn.commit()
+        return int(cur.lastrowid)
+    except sqlite3.IntegrityError:
+        raise ValueError(f"bundle {name!r} already exists")
+    finally:
+        conn.close()
+
+
+def list_bundles(db_path: Path) -> list[dict]:
+    _ensure_bundles(db_path)
+    conn = get_conn(db_path)
+    try:
+        return [dict(r) for r in conn.execute(
+            "SELECT * FROM wordlist_bundles ORDER BY id")]
+    finally:
+        conn.close()
+
+
+def get_bundle(db_path: Path, bundle_id: int) -> dict | None:
+    _ensure_bundles(db_path)
+    conn = get_conn(db_path)
+    try:
+        row = conn.execute("SELECT * FROM wordlist_bundles WHERE id=?",
+                           (int(bundle_id),)).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
+def delete_bundle(db_path: Path, bundle_id: int) -> bool:
+    _ensure_bundles(db_path)
+    conn = get_conn(db_path)
+    try:
+        cur = conn.execute("DELETE FROM wordlist_bundles WHERE id=?",
+                           (int(bundle_id),))
+        conn.commit()
+        return cur.rowcount > 0
+    finally:
+        conn.close()
+
+
 def tech_for_host(db_path: Path, hostname: str) -> list[dict]:
     """Tech rows of one host — checks cross-reference these (e.g. OpenSSL)."""
     conn = get_conn(db_path)
@@ -2594,7 +3145,7 @@ def add_relationship(
         conn.close()
 
 
-def list_relationships(db_path: Path) -> list[dict]:
+def list_relationships(db_path: Path, limit: int = 2000) -> list[dict]:
     conn = get_conn(db_path)
     try:
         rows = conn.execute(
@@ -2604,7 +3155,7 @@ def list_relationships(db_path: Path) -> list[dict]:
             "FROM relationships r "
             "JOIN hosts s ON s.id=r.source_host_id "
             "LEFT JOIN hosts t ON t.id=r.target_host_id "
-            "ORDER BY r.id LIMIT 2000"
+            "ORDER BY r.id LIMIT ?", (max(0, int(limit)),)
         ).fetchall()
         return [dict(r) for r in rows]
     finally:

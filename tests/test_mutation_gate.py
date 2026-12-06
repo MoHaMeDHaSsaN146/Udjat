@@ -80,7 +80,7 @@ class MutationGateTests(unittest.TestCase):
             opener.assert_not_called()
 
     def test_a_loopback_lab_target_is_allowed_and_audited(self):
-        # A DVWA container or a fixture server on this machine is not a live
+        # A PracticeA container or a fixture server on this machine is not a live
         # target; refusing it broke the tool's own verified checks (measured
         # 2026-10-29: 45 suite failures, all loopback POSTs).
         self.assertTrue(mutation.permit("POST", "http://127.0.0.1:8081/login.php",

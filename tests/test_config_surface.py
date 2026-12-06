@@ -1,6 +1,6 @@
 """config_surface: method/WebDAV/framing/policy evidence per route.
 
-The measured gap these tests pin: bWAPP's A5 block (17 entries: XST, WebDAV,
+The measured gap these tests pin: PracticeB's A5 block (17 entries: XST, WebDAV,
 CORS, robots, cross-domain policy) produced zero suggestions because no request
 ever asked a route which methods it answers or read its headers.
 """

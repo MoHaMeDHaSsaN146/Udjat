@@ -287,7 +287,7 @@ def _http(
             f"(policy {mutation.policy()!r})")
     # Keep the caller's header-name spelling. Request(headers=...) goes through
     # add_header(), which capitalises the first letter; legacy apps sometimes
-    # compare a custom header name case-sensitively (bWAPP checks `bWAPP`).
+    # compare a custom header name case-sensitively (PracticeB checks `PracticeB`).
     request_headers = {str(k): str(v) for k, v in (headers or {}).items()}
     if not any(k.lower() == "user-agent" for k in request_headers):
         request_headers["User-Agent"] = UA
@@ -339,7 +339,7 @@ def _base_url(host: str) -> str | None:
 
     A target on a non-default port must not be probed on 443 first: the
     declared origin is project state and wins over the scheme guess
-    (measured 2026-11-03: every Juice Shop check reached :443 while the app
+    (measured 2026-11-03: every PracticeC check reached :443 while the app
     listened on :3000).
     """
     candidates: list[str] = []
@@ -614,7 +614,7 @@ def check_jwt_alg_none(finding: dict, inputs: dict, project: Project) -> CheckRe
     """A-6: anonymous and invalid-signature controls before unsigned twins.
 
     The token may travel in the Authorization header (default) or in a query
-    parameter (the shape WebGoat and several legacy APIs use). Both are
+    parameter (the shape PracticeD and several legacy APIs use). Both are
     GET-only; no body/POST variant is offered because a state-changing auth
     request would need a separate gate. AUTHN-critical: never live-run this
     without the operator's per-check approval.
@@ -702,7 +702,7 @@ def check_jwt_alg_none(finding: dict, inputs: dict, project: Project) -> CheckRe
 
 JWT_WEAK_SECRETS = (
     "secret", "password", "admin", "changeme", "jwt", "token",
-    "qwerty", "123456", "webgoat", "victory", "business",
+    "qwerty", "123456", "PracticeD", "victory", "business",
     "qwertyqwerty1234", "deletingTom", "doesnotreallymatter",
 )
 JWT_WEAK_HASHES = {
@@ -1742,7 +1742,7 @@ SQLI_ERROR_SIGNATURES = (
 # How a value can be quoted into the query. One probe per shape, and the
 # shape that fires names the context sqlmap needs: `--prefix`/`--suffix`.
 # A single `'` probe only ever finds the simplest context, so an endpoint like
-# Juice Shop's `/rest/products/search?q` — which closes as `'))` — looked
+# PracticeC's `/rest/products/search?q` — which closes as `'))` — looked
 # uninjectable while a hand test proved otherwise (measured 2026-11-03).
 SQLI_CONTEXT_PATTERNS = (
     ("'", "'", "-- -", "single quote"),
@@ -2319,7 +2319,7 @@ def check_sqlmap_injection(finding: dict, inputs: dict, project: Project) -> Che
     try:
         # --skip-heuristics is required: sqlmap's basic heuristic can print
         # "might not be injectable" and skip the parameter without ever running
-        # a boolean/error/union probe. On bWAPP that produced five inconclusive
+        # a boolean/error/union probe. On PracticeB that produced five inconclusive
         # GET rows while the same pages are injectable (measured 2026-11-12).
         # The flag only disables the pre-check; level/risk/technique stay capped.
         cmd = ["sqlmap", "-r", request_file, "-p", param, "--batch",
@@ -2517,6 +2517,27 @@ def _poc_route_note(requested: str, poc_route: str) -> str:
             f"the verdict belongs to {poc_route}")
 
 
+def _waf_pacing_args(project: Project, hostname: str) -> tuple[list[str], str]:
+    """Use dalfox's WAF-aware pacing when the collectors already saw a WAF.
+
+    dalfox v3 detects a WAF by itself (``--waf-bypass auto``), but a WAF the
+    scan has already fingerprinted lets this run start in adaptive mode
+    instead of spending its first requests re-discovering it. ``--waf-evasion``
+    adds jitter and a cooldown after blocked clusters; ``--rate-limit`` bounds
+    the default unlimited burst. Both are v3 flags: the v2 fallback command
+    deliberately omits them, so CLI drift still has a working path.
+    """
+    try:
+        from app.techniques.context import profile_for
+        profile = profile_for(project, hostname)
+    except (ImportError, OSError, ValueError, sqlite3.Error):
+        return [], ""
+    if not profile.waf_present:
+        return [], ""
+    return (["--waf-evasion", "--rate-limit", "10"],
+            f"waf-evasion=on ({profile.waf[0]}); rate-limit=10")
+
+
 def check_dalfox_xss(finding: dict, inputs: dict, project: Project) -> CheckResult:
     """dalfox reflected/DOM XSS detection against one operator URL+param."""
     url = (inputs.get("url") or "").strip()
@@ -2566,7 +2587,8 @@ def check_dalfox_xss(finding: dict, inputs: dict, project: Project) -> CheckResu
     custom_args: list[str] = []
     if xss_list.is_file() and xss_list.stat().st_size:
         custom_args = ["--custom-payload", str(xss_list)]
-    bounded_args = [*custom_args, "--max-payloads-per-param",
+    waf_args, waf_note = _waf_pacing_args(project, finding["hostname"])
+    bounded_args = [*custom_args, *waf_args, "--max-payloads-per-param",
                     str(DALFOX_MAX_PAYLOADS)]
     cmd = ["dalfox", "scan", url, "-p", param, *cookie_args, *bounded_args]
     cmd_alt = ["dalfox", "url", url, "-p", param, *alt_cookie_args]
@@ -2579,7 +2601,7 @@ def check_dalfox_xss(finding: dict, inputs: dict, project: Project) -> CheckResu
                         if custom_args else
                         f"built-in payloads only; max-payloads={DALFOX_MAX_PAYLOADS}")
         evidence = (f"dalfox on {param} ({timeout}s cap); {payload_note}; "
-                    f"{cookie_note}")
+                    f"{cookie_note}" + (f"; {waf_note}" if waf_note else ""))
         if "[V]" in out:
             poc_route = _dalfox_poc_route(out)
             requested = urllib.parse.urlsplit(url).path or "/"
@@ -2597,7 +2619,7 @@ def check_dalfox_xss(finding: dict, inputs: dict, project: Project) -> CheckResu
         # A reflection dalfox could not verify is not proof of absence: the
         # payload reached the response, and whether that context executes it is
         # exactly what dalfox could not decide (JSON bodies, SPA sinks). Measured
-        # on WebGoat 2026-11-15: 'INF found reflected 1 params' then
+        # on PracticeD 2026-11-15: 'INF found reflected 1 params' then
         # 'XSS found 0 XSS' — the old code called that not_found.
         reflected = re.search(r"found reflected\s+(\d+)\s+params", low)
         reflected_n = (int(reflected.group(1)) if reflected
@@ -2756,12 +2778,12 @@ def check_commix_injection(finding: dict, inputs: dict, project: Project) -> Che
     # surface. Names only in evidence. Verify flag names with `commix -h`
     # on Kali; drift hits the existing flag-drift path (clear
     # inconclusive), never a crash. `data` turns the probe into a POST:
-    # DVWA-style forms only execute on a POST submit, so a GET URL alone
+    # PracticeA-style forms only execute on a POST submit, so a GET URL alone
     # never reaches the injectable code (live finding, 2026-10-16).
     # --technique=rt pins results-based + time-based only: the default
     # 'rbtf' also runs the file-based technique, which writes files to the
     # target and, when its output-URL check 404s (web root is not the app
-    # root), silently aborts the whole run in batch mode (live: DVWA exec
+    # root), silently aborts the whole run in batch mode (live: PracticeA exec
     # skipped, 2026-10-17). --disable-coloring keeps stored evidence clean.
     cookie_args, cookie_note, cookie_err = _operator_cookie(inputs)
     if cookie_err:
@@ -3691,7 +3713,7 @@ def check_transport_hygiene(finding: dict, inputs: dict,
     if not 200 <= final_code < 300:
         # A 404/410 error page is not the application page whose transport
         # policy the operator asked about.  Confirming "missing CSP" there
-        # produced a real false positive on WebGoat's root 404 (2026-11-14).
+        # produced a real false positive on PracticeD's root 404 (2026-11-14).
         return CheckResult(
             "inconclusive",
             f"the final response is HTTP {final_code}, an error page; its "
@@ -3938,7 +3960,7 @@ def check_cache_poisoning_probe(finding: dict, inputs: dict,
 UPLOAD_PATH_WORDS = {"upload", "uploads", "attachment", "attachments",
                      "avatar", "file", "files", "photo", "image"}
 # A word in UPLOAD_PATH_WORDS can also name a directory that serves static
-# media: ginandjuice served /image/scanme/blog/posts/1.jpg and the word
+# media: PracticeC served /image/scanme/blog/posts/1.jpg and the word
 # `image` queued a file-upload probe against a plain JPEG GET (measured
 # 2026-10-26, one of the six real-target suggestions). Structural rule: the
 # probe belongs at the route that IS the upload surface — a segment that
@@ -4909,7 +4931,7 @@ def _bound_session_cookie(project: Project, url: str) -> str:
 
     A second-order sink usually sits behind the same login the crawl used, and
     demanding the operator paste the cookie again turned a working session into
-    a false `inconclusive` ("login/access gate") — measured 2026-11-11 on bWAPP's
+    a false `inconclusive` ("login/access gate") — measured 2026-11-11 on PracticeB's
     `/htmli_stored.php`, which that same bound session read without trouble.
     Pasted material still wins; this is only the fallback when none is given.
     """
@@ -5613,7 +5635,7 @@ def _traversal_payloads(file_name: str) -> tuple[str, ...]:
 
     Encoded spellings are important: a filter that blocks a raw ``..`` or
     ``/`` in the query string can still be bypassed when the decoder later
-    turns ``%2e%2e%2f`` into ``../``.  WebGoat 2025.3's
+    turns ``%2e%2e%2f`` into ``../``.  PracticeD 2025.3's
     ``/PathTraversal/random-picture?id=`` is exactly that case (measured
     2026-11-14).
     """
@@ -5672,7 +5694,7 @@ def check_traversal_file_read(finding: dict, inputs: dict,
         query.append((param, value))
         # Preserve already-encoded payload bytes (%2e%2f); urlencode's default
         # would double-encode them and turn an encoded bypass into a literal
-        # "%2e" path segment (measured on WebGoat's random-picture filter).
+        # "%2e" path segment (measured on PracticeD's random-picture filter).
         return urllib.parse.urlunsplit((parts.scheme, parts.netloc, parts.path,
                                         urllib.parse.urlencode(
                                             query, quote_via=urllib.parse.quote,
@@ -6059,7 +6081,7 @@ def check_reflected_marker(finding: dict, inputs: dict,
     the body proves the sink does not encode, while seeing only its text or an
     entity-encoded copy is `not_found`. A gate is `inconclusive`. The probe
     covers query parameters and request headers (Referer, User-Agent) because
-    bWAPP renders both from the request.
+    PracticeB renders both from the request.
     """
     url = (inputs.get("url") or "").strip()
     if not url:
@@ -6141,7 +6163,7 @@ def _json_documents(body: str) -> list:
         documents.append(json.loads(text))
     except (TypeError, ValueError):
         pass
-    # bWAPP (and many older apps) put a JSON object inside a JS assignment
+    # PracticeB (and many older apps) put a JSON object inside a JS assignment
     # before JSON.parse(); the page itself is HTML, so a Content-Type check
     # alone would miss the sink.
     patterns = (
@@ -6531,7 +6553,7 @@ def check_reflected_script_xss(finding: dict, inputs: dict,
     # read `_bound_session_cookie`, so a pasted session was silently dropped and
     # the probe went out anonymously: on any login-gated target that is a 302
     # baseline and an `inconclusive` verdict, with the operator's valid cookie
-    # sitting unused (measured on WebGoat 2026-11-15: baseline=302 while a
+    # sitting unused (measured on PracticeD 2026-11-15: baseline=302 while a
     # working JSESSIONID was supplied).
     from app.detection_probes import cookie_headers
     try:
@@ -6626,7 +6648,7 @@ def check_reflected_script_xss(finding: dict, inputs: dict,
                 evidence, host, _now())
         # Escaping quotes or slashes neutralises THIS payload; it does not prove
         # the sink safe. One retry with a variant that carries neither, before
-        # any not_found claim. Measured on WebGoat 2026-11-15: `"` and `/` are
+        # any not_found claim. Measured on PracticeD 2026-11-15: `"` and `/` are
         # backslash-escaped in the JSON output, while `<script>TOKEN` survives
         # verbatim — so the original payload said "encoded" and the bare one
         # showed the reflection.
@@ -6794,7 +6816,7 @@ def check_session_id_in_url(finding: dict, inputs: dict,
 
         `;jsessionid=...` is the classic Java servlet form: the identifier
         lives in a path parameter, not a query string, and the old check saw
-        only query parameters (so a real WebGoat session id was never judged).
+        only query parameters (so a real PracticeD session id was never judged).
         """
         parsed = urllib.parse.urlsplit(target)
         out = [(name, value, "query") for name, value in
@@ -7771,7 +7793,7 @@ INPUT_SPECS: dict[str, list[InputField]] = {
         InputField("endpoint", "Protected endpoint path", "text", False, "/",
                    "Path to test, e.g. /api/v1/users (default /)."),
         InputField("location", "Token transport: header | query", "text", False, "header",
-                   "Use query for the WebGoat/legacy ?token= shape; both are GET-only."),
+                   "Use query for the PracticeD/legacy ?token= shape; both are GET-only."),
         InputField("param", "Query parameter when location=query", "text", False, "token", ""),
     ],
     "jwt-weak-secret-probe": [
@@ -8024,7 +8046,7 @@ INPUT_SPECS: dict[str, list[InputField]] = {
         InputField("data", "POST body (optional — required for POST-only forms)",
                    "text", False, "",
                    "e.g. ip=127.0.0.1&Submit=Submit. commix then injects into "
-                   "'param' inside this body; DVWA exec only executes on a "
+                   "'param' inside this body; PracticeA exec only executes on a "
                    "POST submit, so a GET URL alone never reaches the code."),
         InputField("cookie", "Session cookie (optional — authenticated targets)",
                    "text", False, "",
@@ -8374,7 +8396,7 @@ def prefill_fields(finding: dict, fields: list[InputField]) -> list[InputField]:
     # parameterised probe (`sqlmap -p postId`, `dalfox -p postId`) cannot run
     # against a request line without that parameter — sqlmap answers "no
     # parameter", dalfox exits on a URL that does not contain it (measured
-    # 2026-10-26 on ginandjuice's bridge suggestions). For a GET observation,
+    # 2026-10-26 on PracticeC's bridge suggestions). For a GET observation,
     # append `param=` when the URL does not already carry it; a POST carries
     # its parameter in the body built below.
     raw_method = str(raw.get("method") or raw.get("form_method") or "").strip().upper()

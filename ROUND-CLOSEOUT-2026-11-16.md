@@ -1,10 +1,10 @@
 # Round closeout — browser_discovery to 22 suggestions
 
 Date: 2026-11-16  
-Target: WebGoat 2025.3 at `http://127.0.0.1:8080/WebGoat/`  
+Target: PracticeD 2025.3 at `http://127.0.0.1:8080/PracticeD/`
 Branch: `precision-review-2026-11-15`  
 Scope: the whole precision round, from the first opt-in
-`browser_discovery` crawl to the final `webgoat-rescan-20261115-v5`
+`browser_discovery` crawl to the final `PracticeD-rescan-20261115-v5`
 measurement. `main` is not part of this round and is untouched.
 
 ## One-line result
@@ -21,10 +21,10 @@ destructive SQL, and no lesson solution was used.
 
 | Stage | Measurement | Total | What changed |
 |---|---|---:|---|
-| Baseline | `webgoat-clean-20261115`, clean `browser_discovery` scan | **118** | Raw queue: dalfox 64, SQLmap 18, login-throttle 15, second-order 11, file-upload 4, forged-feedback 2, opencode4 2, CSRF 1, open-redirect 1 |
-| First fixes | `webgoat-clean-20261115-fixed` | **47** | Removed 64 dalfox suggestions that had no observed raw reflection and 8 profile-upload/login suggestions; restored `column` as a SQLmap lead via the bound session |
-| False-family cleanup | `webgoat-rescan-20261115-v2` | **31** | Removed 11 login-SQLmap, 2 forged-feedback, 2 opencode4, 1 open-redirect; retained all 4 real SQLmap leads |
-| Precision narrowing | `webgoat-rescan-20261115-v5` | **22** | Second-order 11 → 2; SQLmap 4, login-throttle 11, file-upload 4 and CSRF 1 unchanged |
+| Baseline | `PracticeD-clean-20261115`, clean `browser_discovery` scan | **118** | Raw queue: dalfox 64, SQLmap 18, login-throttle 15, second-order 11, file-upload 4, forged-feedback 2, opencode4 2, CSRF 1, open-redirect 1 |
+| First fixes | `PracticeD-clean-20261115-fixed` | **47** | Removed 64 dalfox suggestions that had no observed raw reflection and 8 profile-upload/login suggestions; restored `column` as a SQLmap lead via the bound session |
+| False-family cleanup | `PracticeD-rescan-20261115-v2` | **31** | Removed 11 login-SQLmap, 2 forged-feedback, 2 opencode4, 1 open-redirect; retained all 4 real SQLmap leads |
+| Precision narrowing | `PracticeD-rescan-20261115-v5` | **22** | Second-order 11 → 2; SQLmap 4, login-throttle 11, file-upload 4 and CSRF 1 unchanged |
 
 The first scan reported **4 strict true** suggestions out of 118 (3.4%);
 `column` was emitted as a dalfox XSS suggestion but is a real SQLi, so the
@@ -38,13 +38,13 @@ are inconclusive by policy rather than false.
 
 ### SQL injection — four surfaces
 
-- `/WebGoat/SqlInjection/attack2`, field `query` — a single quote produces a
+- `/PracticeD/SqlInjection/attack2`, field `query` — a single quote produces a
   real SQL parser error; the benign query does not.
-- `/WebGoat/SqlInjection/attack3`, field `query` — same reproducible parser
+- `/PracticeD/SqlInjection/attack3`, field `query` — same reproducible parser
   error.
-- `/WebGoat/SqlInjection/attack4`, field `query` — same reproducible parser
+- `/PracticeD/SqlInjection/attack4`, field `query` — same reproducible parser
   error.
-- `/WebGoat/SqlInjectionMitigations/servers?column=` — **ORDER BY injection**:
+- `/PracticeD/SqlInjectionMitigations/servers?column=` — **ORDER BY injection**:
   `column=id desc` reverses the row order, and `column=id'` returns HTTP 500
   with `malformed string: ' in statement`. The authenticated quote probe is
   what exposes the error; the anonymous response was 200 and initially hid it.
@@ -56,8 +56,8 @@ assignment was solved.
 
 ### CSRF — one surface
 
-- `/WebGoat/SecurePasswords/assignment`, field `password`.
-- A fresh `JSESSIONID` had `Path=/WebGoat; HttpOnly` and **no SameSite**; the
+- `/PracticeD/SecurePasswords/assignment`, field `password`.
+- A fresh `JSESSIONID` had `Path=/PracticeD; HttpOnly` and **no SameSite**; the
   form had no token. A POST with the placeholder `password=udjat` was accepted
   with HTTP 200. This is a structural CSRF lead, not a solved lesson and not a
   credential change.
@@ -68,15 +68,15 @@ password-only form would hide a real CSRF class.
 
 ### Second-order storage — confirmed for `reviewText`
 
-- Endpoint/form: `/WebGoat/csrf/review`, field `reviewText`.
+- Endpoint/form: `/PracticeD/csrf/review`, field `reviewText`.
 - The effective attempt stored `udjat-so-41826ad2c30f`; a read-only GET of the
   same page returned the exact value in the stored JSON.
 - This proves **storage**, not execution: the canary carried no markup and no
   script was executed.
-- Evidence: `labs/webgoat/evidence/second-order-canary-2026-11-15-v5.txt`.
+- Evidence: `labs/PracticeD/evidence/second-order-canary-2026-11-15-v5.txt`.
 
 The earlier manual canary `udjat-so-manual-1794778121-5889d032` on
-`/WebGoat/csrf/review` is also still present in the earlier disposable lab
+`/PracticeD/csrf/review` is also still present in the earlier disposable lab
 account. Both accounts are disposable lab state; there is no review-delete
 endpoint.
 
@@ -100,22 +100,22 @@ required, and the lab does not offer both on more than one safe field:
    A read-only sweep of the CSRF lesson, review, feedback, start, welcome and
    lesson-info pages found only the reviewText canary.
 
-The anonymous 302s are also explained at code level: WebGoat 2025.3's
+The anonymous 302s are also explained at code level: PracticeD 2025.3's
 `WebSecurityConfig` permits only nine static/registration/actuator matchers,
 then applies `.anyRequest().authenticated()`. `/csrf/review` and
 `/csrf/feedback/message` are not permitted, so Spring Security redirects
 **before** the lesson controller and the anonymous POST has no application
 effect. Proof:
-`labs/webgoat/evidence/webgoat-302-security-proof-2026-11-16.txt`.
+`labs/PracticeD/evidence/PracticeD-302-security-proof-2026-11-16.txt`.
 
 ## Final 22-row classification
 
 | Class | Rows | Detail |
 |---|---:|---|
 | Confirmed vulnerability finding | **5** | 4 SQLi (`attack2/3/4`, `column`) + 1 CSRF (`SecurePasswords/assignment`) |
-| Confirmed storage | **1** | `reviewText` on `/WebGoat/csrf/review` |
+| Confirmed storage | **1** | `reviewText` on `/PracticeD/csrf/review` |
 | Inconclusive by design | **15** | 11 login-throttle + 4 file-upload |
-| Wrong context | **1** | `message` on `/WebGoat/csrf/feedback/message` |
+| Wrong context | **1** | `message` on `/PracticeD/csrf/feedback/message` |
 | **Total** | **22** | |
 
 The automation still carries both second-order rows as candidates until a
@@ -145,13 +145,13 @@ these stay **inconclusive**, not "clean" and not "vulnerable".
 The 118- and 47-row runs are `partial` on the collector's parameter-coverage
 gate (3 recorded parameters < 10) even though browser discovery opened 39
 pages. The 22-row rescan v5 recorded 39 routes, 137 endpoints, 3 parameters and
-219 captures. Counts describe the recorded surface, not complete WebGoat
+219 captures. Counts describe the recorded surface, not complete PracticeD
 coverage.
 
 ### Safety boundary
 
 No RCE, no destructive SQL, no data extraction, no valid known credentials,
-and no WebGoat-specific solver. Manual requests used placeholders; the only
+and no PracticeD-specific solver. Manual requests used placeholders; the only
 real account writes were the two documented inert review canaries. The
 `column` finding is read-only ORDER BY injection.
 

@@ -215,7 +215,7 @@ class UploadBridgeTests(ProjectCase):
                           [r["finding_value"] for r in self._matches()])
 
     def test_static_asset_file_is_not_an_upload_surface(self):
-        # Measured on ginandjuice (2026-10-26): the word `image` in
+        # Measured on PracticeC (2026-10-26): the word `image` in
         # /image/scanme/blog/posts/1.jpg queued a file-upload probe against a
         # plain JPEG GET. A URL whose last segment names a static asset is a
         # read surface.

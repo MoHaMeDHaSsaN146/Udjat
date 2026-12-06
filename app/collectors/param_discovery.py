@@ -31,7 +31,7 @@ log = logging.getLogger(__name__)
 
 UA = "Mozilla/5.0 (Udjat gapfill)"
 TIMEOUT = 12
-#: Endpoints this collector will touch per run. bWAPP's menu enumeration took
+#: Endpoints this collector will touch per run. PracticeB's menu enumeration took
 #: the recorded surface from 46 to 264 endpoints, so a 120 cut left more than
 #: half the routes (including whole POST-form pages) unread. The real bounds
 #: are RUN_DEADLINE, the per-host probe budget and the shared request budget.
@@ -46,7 +46,7 @@ MAX_PROBES_PER_HOST = 600
 # It gets its own per-host allowance; the run deadline and the shared request
 # budget (paid by every urlopen) still bound the total.
 PAGE_READS_PER_HOST = 200
-#: Wall-clock bound for the whole collector. bWAPP's enumerated surface is
+#: Wall-clock bound for the whole collector. PracticeB's enumerated surface is
 #: 204 routes on one host; at 300s the run died at route 100 and left the rest
 #: unread. Bounded, but sized to actually finish a single-host sweep.
 RUN_DEADLINE = 900.0
@@ -54,7 +54,7 @@ SLEEP = 0.1
 CANARY = "UdjatProbe9371"
 
 #: netloc -> session headers for this run. A probe without the operator
-#: session reads the login page, not the route: on bWAPP every path
+#: session reads the login page, not the route: on PracticeB every path
 #: redirects to login.php, so 600 probes confirmed 0 parameters
 #: (measured 2026-11-09) while the same URLs reflected immediately with
 #: the cookie. Host-locked by construction: one entry per netloc.
@@ -63,15 +63,29 @@ _AUTH: dict[str, dict[str, str]] = {}
 # Probing is parallel only as far as the TARGET allows. PHP's default file
 # session handler serialises every request that carries the same session id, so
 # on an authenticated crawl 16 workers buy no throughput and cost the rest of
-# the scan its HTTP budget: measured on DVWA 2026-10-26, a 16-way flood left the
+# the scan its HTTP budget: measured on PracticeA 2026-10-26, a 16-way flood left the
 # registration-capture worker unable to finish (35/59 endpoints pending when
 # matching started, 0 forms parsed). Four workers still parallelise an anonymous
 # target and stop starving the evidence pipeline.
 PROBE_WORKERS = 4
 
+#: x8 is metered (it has a proxy flag), so it replaces arjun as the primary
+#: engine whenever arjun's unmetered transport is refused. It is expensive
+#: (learning requests + one request per wordlist entry), so only the first few
+#: routes per host use it; the built-in miner reads the rest.
+X8_MAX_RUNS_PER_HOST = 3
+X8_MAX_WORDS = 120
+
+#: paramspider is passive (it queries web.archive.org only, never the target),
+#: so it has no gateway requirement. One call per host, capped, and its
+#: query-bearing URLs become extra routes for the miner/x8 to test.
+PARAMSPIDER_MAX_HOSTS = 3
+PARAMSPIDER_TIMEOUT = 120
+PARAMSPIDER_MAX_PATHS = 40
+
 # Static assets carry no parameters and cannot be mined; spending the first
-# MAX_ENDPOINTS slots on them is how DVWA's 17 vulnerability pages never got
-# probed at all (the crawl returns /README.*.md and /dvwa/css/* first).
+# MAX_ENDPOINTS slots on them is how PracticeA's 17 vulnerability pages never got
+# probed at all (the crawl returns /README.*.md and /PracticeA/css/* first).
 _STATIC_SUFFIXES = (
     ".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".ico", ".bmp",
     ".css", ".js", ".map", ".woff", ".woff2", ".ttf", ".eot", ".otf",
@@ -112,7 +126,7 @@ def _get(url: str) -> tuple[int, str, str]:
 
     PermissionError is an OSError, so a budget refusal used to look exactly
     like a dead connection, and both looked exactly like "the parameter is not
-    reflected". Measured 2026-11-01 on demo.testfire.net: 0 findings from 600
+    reflected". Measured 2026-11-01 on demo.example.test: 0 findings from 600
     probes and no way to tell which of the three it was.
     """
     parts = urllib.parse.urlsplit(url)
@@ -186,6 +200,122 @@ def _arjun(url: str, workdir: Path, tag: str,
     return sorted(set(found))
 
 
+def parse_x8_report(text: str) -> list[str]:
+    """Pure parser: x8 JSON (one object or an array) -> parameter names.
+
+    Measured 2026-12-06 against a local reflecting server: x8 writes
+    ``[{"method":"GET","url":...,"found_params":[...]}]``. Tolerant on key
+    names and on dict-shaped entries because the JSON writer is not a stable
+    contract.
+    """
+    try:
+        data = json.loads(text)
+    except (TypeError, ValueError):
+        return []
+    if isinstance(data, dict):
+        data = [data]
+    if not isinstance(data, list):
+        return []
+    found: list[str] = []
+    for item in data:
+        if not isinstance(item, dict):
+            continue
+        params = item.get("found_params")
+        if params is None:
+            params = item.get("params")
+        if not isinstance(params, list):
+            continue
+        for param in params:
+            name = ""
+            if isinstance(param, str):
+                name = param
+            elif isinstance(param, dict):
+                name = str(param.get("name") or param.get("param")
+                           or param.get("key") or "")
+            name = name.strip()
+            if name and name not in found:
+                found.append(name)
+    return sorted(found)
+
+
+def parse_paramspider_urls(text: str, host: str) -> list[str]:
+    """Pure parser: paramspider streamed URLs -> same-host path?query rows.
+
+    The archive returns URLs for the whole domain, including subdomains; a
+    collector running for `host` must not hand another host's route to the
+    target-facing probe loop.
+    """
+    paths: list[str] = []
+    for line in (text or "").splitlines():
+        line = line.strip()
+        if not line.startswith(("http://", "https://")):
+            continue
+        parts = urllib.parse.urlsplit(line)
+        if (parts.hostname or "").lower() != host.lower() or not parts.query:
+            continue
+        path = (parts.path or "/") + "?" + parts.query
+        if path not in paths:
+            paths.append(path)
+        if len(paths) >= PARAMSPIDER_MAX_PATHS:
+            break
+    return paths
+
+
+def _paramspider(host: str, workdir: Path) -> list[str]:
+    """Passive archive seed; no target request is made by this call."""
+    res = _shell.run(["paramspider", "-d", host, "-s"],
+                     timeout=PARAMSPIDER_TIMEOUT, cwd=workdir)
+    if res.returncode in (126, 127) or res.timed_out:
+        log.debug("paramspider unusable for %s (rc=%d): %s", host,
+                  res.returncode, (res.stderr or "")[:160])
+        return []
+    paths = parse_paramspider_urls(res.stdout, host)
+    if not paths:
+        for candidate in (workdir / "results").glob(f"{host}.txt"):
+            try:
+                paths = parse_paramspider_urls(
+                    candidate.read_text(encoding="utf-8", errors="replace"),
+                    host)
+            except OSError:
+                paths = []
+            break
+    return paths
+
+
+def _x8(url: str, workdir: Path, tag: str,
+        timeout: float = 300) -> list[str] | None:
+    """Returns confirmed names, None when x8 cannot run metered here.
+
+    The shell spine attaches the run's gateway as ``-x``: the profile in
+    ``_shell.BOUNDED_PROFILES`` has no other admission path. Outside a scan
+    (no gateway) the command is refused, which is why this returns None and
+    the miner takes over.
+    """
+    names = _param_names()[:X8_MAX_WORDS]
+    if not names:
+        return None
+    words = workdir / "x8-params.txt"
+    try:
+        words.write_text("\n".join(names) + "\n", encoding="utf-8")
+    except OSError:
+        return None
+    out = workdir / f"x8-{tag}.json"
+    argv = ["x8", "-u", url, "-w", str(words), "-X", "GET",
+            "-O", "json", "-o", str(out), "--disable-colors",
+            "--disable-progress-bar", "-c", "1", "-W", "1",
+            "--learn-requests", "4", "--timeout", "10"]
+    res = _shell.run(argv, timeout=timeout)
+    if res.returncode in (126, 127) or res.timed_out:
+        log.debug("x8 unusable for %s (rc=%d): %s", url, res.returncode,
+                  (res.stderr or "")[:160])
+        return None
+    try:
+        text = out.read_text(encoding="utf-8")
+    except OSError:
+        return None
+    return parse_x8_report(text)
+
+
 _FIELD_RE = re.compile(
     r"""<(?:input|select|textarea)\b[^>]*\bname\s*=\s*["\']([^"\']+)["\']""",
     re.I)
@@ -203,7 +333,7 @@ def declared_form(base: str, path: str,
     """(field names, control pairs) the page declares for its own form.
 
     Both halves matter. A field name alone is not a request the app acts on:
-    bWAPP's sqli_1.php answers 200 and echoes nothing unless the form's own
+    PracticeB's sqli_1.php answers 200 and echoes nothing unless the form's own
     submit control (`action=search`) is in the query, which is why 600
     wordlist probes confirmed zero parameters while the page declared `title`
     in plain sight (measured 2026-11-09). Declared controls are static,
@@ -349,6 +479,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     names = _param_names()
     findings: list[Finding] = []
     base_cache: dict[str, str | None] = {}
+    paramspider_hosts = 0
     started = time.monotonic()
     deadline = started + RUN_DEADLINE
     lock = threading.Lock()
@@ -386,6 +517,13 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         base = base_for(host)
         if base is None:
             continue
+        if paramspider_hosts < PARAMSPIDER_MAX_HOSTS:
+            paramspider_hosts += 1
+            archive_paths = _paramspider(host, workdir)
+            if archive_paths:
+                paths = list(dict.fromkeys(archive_paths + paths))
+                log.info("param_discovery: paramspider added %d archived "
+                         "route(s) for %s", len(archive_paths), host)
         netloc = urllib.parse.urlsplit(base).netloc
         if netloc not in _AUTH:
             for scheme in ("http", "https"):
@@ -402,6 +540,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                          netloc)
         budget = [MAX_PROBES_PER_HOST]
         page_reads = [0]
+        x8_runs = 0
         for i, path in enumerate(paths[:MAX_ENDPOINTS]):
             if budget[0] <= 0:
                 log.info("param_discovery: per-host probe budget exhausted for %s",
@@ -431,6 +570,14 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                 declared, controls = declared_form(base, path)
             params = _arjun(url, workdir, f"{len(findings)}-{i}",
                             timeout=max(10.0, min(600.0, remaining)))
+            if params is None and x8_runs < X8_MAX_RUNS_PER_HOST:
+                x8_runs += 1
+                x8_params = _x8(url, workdir, f"{len(findings)}-{i}",
+                                timeout=max(10.0, min(300.0, remaining)))
+                if x8_params:
+                    params = x8_params
+                    log.info("param_discovery: x8 confirmed %d param(s) "
+                             "on %s", len(x8_params), path)
             if params is None:
                 # Declared names outrank a guessed wordlist: when the page
                 # names its own fields, probing 120 guesses over it spends
@@ -451,7 +598,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                                          "param": param,
                                          "source": "param_discovery"})))
             # A parameter the page declares for itself is a real input even
-            # when the app never echoes it (bWAPP's sqli_1.php queries with
+            # when the app never echoes it (PracticeB's sqli_1.php queries with
             # `title` and prints a table, never the value). Its own kind on
             # purpose: declared, NOT reflection-confirmed.
             for param in declared:
@@ -465,7 +612,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                                          "controls": [k for k, _v in controls]})))
     # A probe that never reached the target is not evidence that the parameter
     # is absent. Report it, so "0 confirmed" can never again mean "0 responses"
-    # without saying so (measured 2026-11-01: demo.testfire.net returned 0 on
+    # without saying so (measured 2026-11-01: demo.example.test returned 0 on
     # three scans and the scan said nothing about why).
     if probes_failed:
         from app.runtime import mark_outcome

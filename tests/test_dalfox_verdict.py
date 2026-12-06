@@ -12,7 +12,7 @@ builds keep working.
 import unittest
 from unittest.mock import patch
 
-from app import checks
+from app import checks, db
 from app.collectors import _shell
 from test_regressions import ProjectCase
 
@@ -49,7 +49,7 @@ class DalfoxVerdictTests(ProjectCase):
         self.assertEqual(result.verdict, "not_found")
 
     def test_a_reflection_without_verification_is_inconclusive(self):
-        # The exact shape WebGoat produced on 2026-11-15.
+        # The exact shape PracticeD produced on 2026-11-15.
         out = ("10:31AM INF found reflected 1 params\n"
                "  field1 valid_specials=\"/\\'{`<>\"();=|}[.:]+,$-\" invalid_specials=\"\"\n"
                "10:31AM WRN XSS found 0 XSS\n")
@@ -61,6 +61,46 @@ class DalfoxVerdictTests(ProjectCase):
     def test_zero_xss_without_a_reflection_stays_not_found(self):
         result = self._run("10:31AM WRN XSS found 0 XSS\n")
         self.assertEqual(result.verdict, "not_found", result.summary)
+
+
+class DalfoxWafPacingTests(ProjectCase):
+    """A known WAF turns on dalfox's adaptive pacing without a re-probe."""
+
+    def _run(self, with_waf: bool):
+        scan_id = db.create_scan(self.project.db_path)
+        host_id = db.upsert_host(self.project.db_path, "example.test",
+                                 "example.test", scan_id, is_root=True,
+                                 status="alive")
+        if with_waf:
+            db.add_finding(self.project.db_path, scan_id, host_id, None,
+                           "CONFIG", "waf", "Cloudflare", "{}")
+        finding = {"id": 1, "hostname": "example.test",
+                   "kind": "discovered_param",
+                   "value": "example.test/search ? q", "raw_json": "{}",
+                   "category": "INFO"}
+        inputs = {"url": "http://example.test/search?q=x", "param": "q"}
+        seen = {}
+
+        def fake_run(cmd, **kwargs):
+            seen["cmd"] = list(cmd)
+            return _shell.ShellResult(0, "XSS found 0 XSS", "", False)
+
+        with patch.object(_shell, "run", side_effect=fake_run), \
+                patch.object(checks, "fetch_form_state", return_value=({}, {})):
+            result = checks.check_dalfox_xss(finding, inputs, self.project)
+        return seen["cmd"], result
+
+    def test_known_waf_adds_adaptive_pacing(self):
+        cmd, result = self._run(with_waf=True)
+        self.assertIn("--waf-evasion", cmd)
+        self.assertIn("--rate-limit", cmd)
+        self.assertIn("waf-evasion=on (Cloudflare)", result.evidence)
+
+    def test_no_waf_keeps_the_bounded_default_shape(self):
+        cmd, result = self._run(with_waf=False)
+        self.assertNotIn("--waf-evasion", cmd)
+        self.assertNotIn("--rate-limit", cmd)
+        self.assertNotIn("waf-evasion=on", result.evidence)
 
 
 if __name__ == "__main__":

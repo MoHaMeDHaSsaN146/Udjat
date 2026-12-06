@@ -36,7 +36,7 @@ class CapabilityCollectorTests(unittest.TestCase):
         self.assertTrue(collector._needs_peer("does_not_exist"))
 
     def test_crapi_profile_matches_the_lab_host(self):
-        # Several lab profiles share 127.0.0.1 (crAPI, DVWA).  A bare host
+        # Several lab profiles share 127.0.0.1 (crAPI, PracticeA).  A bare host
         # cannot disambiguate them; the operator's explicit profile override
         # is the supported selector.  Keep the host-match assertion by
         # pointing the override at crAPI's own file.

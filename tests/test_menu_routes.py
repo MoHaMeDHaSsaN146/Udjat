@@ -1,6 +1,6 @@
 """menu_routes: a POST <select> menu declares routes the crawler cannot see.
 
-bWAPP's 127 vulnerability scripts are reachable only through portal.php's
+PracticeB's 127 vulnerability scripts are reachable only through portal.php's
 `bug=` select, so the crawl recorded 46 asset/portal endpoints and zero
 vulnerability pages. The collector must read those declared options, submit
 them (no payload), and record the route each one redirects to.
@@ -129,7 +129,7 @@ class MenuRoutesRunTests(ProjectCase):
         self.assertEqual(len([c for c in calls if c[1] is not None]), 3)
 
     def test_submit_control_is_sent_with_each_option(self):
-        """bWAPP answers the portal page unless `form=submit` is posted; that
+        """PracticeB answers the portal page unless `form=submit` is posted; that
         control is what the server keys on, so it must travel with every
         option."""
         self._seed()
@@ -178,7 +178,7 @@ class MenuRoutesRunTests(ProjectCase):
         self.assertEqual(calls, [])
 
     def test_inline_page_routes_are_harvested(self):
-        """bWAPP answers 200 on portal.php for every option; the rendered page
+        """PracticeB answers 200 on portal.php for every option; the rendered page
         names /sqli_1.php etc. Those are the routes the crawl never saw."""
         self._seed()
         rendered = ('<html><body><a href="/sqli_1.php?title=search">SQLi</a>'
@@ -206,7 +206,7 @@ class MenuRoutesRunTests(ProjectCase):
         self.assertEqual(len(routes), 40)
 
     def test_new_route_after_known_navigation_links_is_recorded(self):
-        """Measured on bWAPP: the rendered page names /secret_html.php after 27
+        """Measured on PracticeB: the rendered page names /secret_html.php after 27
         navigation links. They were already recorded, so they must not consume
         the per-page allowance and hide the route the option renders."""
         scan_id = self._seed()
@@ -234,8 +234,8 @@ class MenuRoutesRunTests(ProjectCase):
             found = menu_routes.run(self.project, self.project.project_dir)
         self.assertEqual(found, [])
 
-    def test_default_cap_covers_the_full_bwapp_menu(self):
-        """The 40-option default stopped at a quarter of bWAPP's 159 routes."""
+    def test_default_cap_covers_the_full_PracticeB_menu(self):
+        """The 40-option default stopped at a quarter of PracticeB's 159 routes."""
         self._seed()
         options = [str(index) for index in range(159)]
         menus = ([{"name": "bug", "options": options}],

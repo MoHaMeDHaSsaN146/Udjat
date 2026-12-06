@@ -1,6 +1,6 @@
 """The capture may contradict a draft's own confirmation rule.
 
-Measured on ginandjuice (2026-10-30): `broad-trace-method-enabled` fired on
+Measured on PracticeC (2026-10-30): `broad-trace-method-enabled` fired on
 `Allow: POST` with no TRACE anywhere, and `clickjacking-frame-protection-missing`
 fired BECAUSE `X-Frame-Options` was present. Both drafts state the opposite
 rule in their own steps; the matcher only saw the header name. These tests pin
@@ -157,7 +157,7 @@ def page(path: str, query: str = '', content_type: str = 'text/html') -> dict:
 class ReflectionClaimTest(unittest.TestCase):
     """`response-file-download-json`: confirm needs a reflected canary.
 
-    On ginandjuice it fired on `/blog`'s search FORM FIELD (0.463) while the
+    On PracticeC it fired on `/blog`'s search FORM FIELD (0.463) while the
     page was never asked to reflect anything. Measured 2026-10-26: four
     suggestions, two drafts; this closes one of the two.
     """

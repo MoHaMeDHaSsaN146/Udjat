@@ -1,4 +1,4 @@
-"""Regressions from the 2026-11-12 bWAPP mapping run.
+"""Regressions from the 2026-11-12 PracticeB mapping run.
 
 Three defects were measured live and are pinned here:
 

@@ -84,7 +84,7 @@ class DetectionProbeTests(ProjectCase):
         self.assertEqual(output.verdict,'inconclusive')
 
     def test_weak_ids_server_clock_is_confirmed(self):
-        # DVWA at `medium` sets the identifier to time(): every sample is the
+        # PracticeA at `medium` sets the identifier to time(): every sample is the
         # current second, so the series is not a counter but IS derivable.
         now=int(time.time())
         def http(method,url,kw,index):
@@ -96,7 +96,7 @@ class DetectionProbeTests(ProjectCase):
         self.assertEqual(len(calls),7)
 
     def test_weak_ids_hash_of_a_counter_is_confirmed(self):
-        # DVWA at `high` sets the identifier to md5(n) for consecutive n.
+        # PracticeA at `high` sets the identifier to md5(n) for consecutive n.
         def http(method,url,kw,index):
             value=hashlib.md5(str(index).encode()).hexdigest()
             return (200,{'set-cookie':f'generated={value}; Path=/'},'')
@@ -106,7 +106,7 @@ class DetectionProbeTests(ProjectCase):
         self.assertEqual(len(calls),7)
 
     def test_weak_ids_random_hex_is_never_confirmed(self):
-        # MANDATORY acceptance case: DVWA at `impossible` issues a random
+        # MANDATORY acceptance case: PracticeA at `impossible` issues a random
         # 40-hex identifier. A detector that confirms here is worse than no
         # detector, because it would report a strong target as broken.
         values=[hashlib.sha1(f'salt-{i}'.encode()).hexdigest() for i in range(1,7)]
@@ -210,7 +210,7 @@ class DetectionProbeTests(ProjectCase):
         self.assertLessEqual(len(seen),checks.SQLI_IN_HOUSE_BUDGET)
 
     def test_sqli_context_sweep_finds_a_parenthesised_close(self):
-        # Juice Shop closes as `'))`: a bare `'` probe returns a page with no
+        # PracticeC closes as `'))`: a bare `'` probe returns a page with no
         # SQL error, so the old single-shape probe reported "not injectable"
         # on a value a hand test proved injectable.
         sent=[]

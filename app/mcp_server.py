@@ -89,6 +89,30 @@ def get_diff(project: str, scan_a: Optional[int] = None,
     return _call(tools.get_diff, project, scan_a=scan_a, scan_b=scan_b)
 
 
+@mcp.tool()
+def list_techniques() -> dict:
+    """Technique cards with tier, oracle, output kind and capability coverage."""
+    return _call(tools.list_techniques)
+
+
+@mcp.tool()
+def get_technique_plan(project: str, limit: int = 50) -> dict:
+    """Read-only planner: applicable cards for this project's endpoints."""
+    return _call(tools.get_technique_plan, project, limit=limit)
+
+
+@mcp.tool()
+def query_fuzz_jobs(project: str, limit: int = 20) -> list[dict]:
+    """Recent fuzz jobs with target, engine, status, hits and suggestions."""
+    return _call(tools.query_fuzz_jobs, project, limit=limit)
+
+
+@mcp.tool()
+def list_playbook_drafts(limit: int = 50) -> list[dict]:
+    """Draft playbooks awaiting review (read-only; promotes nothing)."""
+    return _call(tools.list_playbook_drafts, limit=limit)
+
+
 # Every MCP tool must delegate to the same function the Chat page uses.
 TOOL_FUNCS = tools.TOOL_FUNCS
 

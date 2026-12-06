@@ -3,7 +3,7 @@
 `reflected-script-xss` has advertised a `cookie` input since the check existed,
 but the function read only `_bound_session_cookie`. On any login-gated target
 the probe therefore went out anonymously: baseline 302, verdict `inconclusive`,
-with a valid session cookie sitting unused in the form. Measured on WebGoat
+with a valid session cookie sitting unused in the form. Measured on PracticeD
 2026-11-15 (`baseline=302` while a working JSESSIONID was supplied).
 
 These tests pin the precedence: operator cookie, then the scan's bound session,
