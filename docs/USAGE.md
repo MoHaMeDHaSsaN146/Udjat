@@ -2,7 +2,7 @@
 
 **Language:** English | [العربية](USAGE.ar.md)
 
-Last updated: 2026-12-06
+Last updated: 2026-12-07
 
 This is the practical guide for running Udjat. The architecture and file maps are
 in `PROJECT_PROFILE.md`, `PROGRAM_MAP.md` and `CODE_MAP.md`; this page is about
@@ -48,9 +48,8 @@ python -m pip install -r requirements-dev.txt   # tests only
 ```
 
 `requirements.txt` contains the runtime packages. `requirements.lock` is a
-pinned environment recorded from the verified Kali setup. The latest P1–P12d
-changes did **not** add a Python package. Install the browser only if you need
-the browser layer:
+pinned environment recorded from the verified Kali setup. Install the browser
+only if you need the browser layer:
 
 ```bash
 python -m playwright install --with-deps chromium
@@ -193,24 +192,15 @@ which contract is actually accepted.
 | Windows test failure | move execution to Kali; Windows is edit-only |
 | repeated tech request | inspect `live_hosts`/`tech_fingerprint` tiers and the run log |
 
-## 11. Known limits (2026-12-06)
+## 11. Known limits
 
-- **P10 cloud-storage provider bypass is deferred.** The collector remains
-  fail-closed: candidates outside the explicit scope are skipped and counted.
-  Do not read that skip as “no storage exposure”.
-- **P12d live measurement is pending.** Dependency order and duplicate-`-td`
-  suppression are covered by tests; the actual request count on a real
-  authorized site still needs a measured run.
-- **Takeover HTTP verification can be skipped** for provider CNAMEs; the skip is
-  recorded and is not a confirmed takeover.
 - External adapters are not certified by unit tests. Validate versions and
-  behavior on a local or explicitly authorized lab first.
+  behavior on a local or explicitly authorized target first.
+- A missing external binary makes its collector skip or report `partial`; that
+  is reduced coverage, not a clean negative result.
 - Critical findings remain human-reviewed dossiers. Udjat does not exploit them.
 
-## 12. Local-only material
+## 12. Contact
 
-`Agent Talk/`, `agent work/`, `Deep Training/`, `Deep Seek Test/`, `Lab Prep
-Talk/`, `Play Book Talk/` and `framework training talk/` are local discussion,
-evidence or training material. They are not program code, are not runtime
-dependencies, and are excluded from Git. Do not present them as part of the
-application.
+- LinkedIn: [mohamed-hassan-540b58256](https://www.linkedin.com/in/mohamed-hassan-540b58256)
+- Medium: [@mmohameddhhassann146](https://medium.com/@mmohameddhhassann146)

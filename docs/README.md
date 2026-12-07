@@ -20,7 +20,7 @@ when you need its evidence.
 
 ## Running and operating
 
-- `KALI-SETUP.md` — host packages, SecLists, ffuf, and the local run directory.
+- `KALI-SETUP.md` — Python environment, external scanners, browser dependencies and local verification.
 - `SERVICE_MIGRATION.md` — moving the dashboard / DB without losing history.
 - `ADAPTERS.md` — external tool contracts and the local acceptance gate.
 - `GATEWAY-ADMISSION.md` — how commands are admitted and rate-limited.

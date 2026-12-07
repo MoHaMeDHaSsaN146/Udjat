@@ -2,7 +2,7 @@
 
 **اللغة:** [English](USAGE.md) | العربية
 
-آخر تحديث: 2026-12-06
+آخر تحديث: 2026-12-07
 
 ده الدليل العملي لتشغيل Udjat. الخرائط المعمارية والملفات في
 `PROJECT_PROFILE.md` و`PROGRAM_MAP.md` و`CODE_MAP.md`. الصفحة دي للاستخدام
@@ -48,8 +48,7 @@ python -m pip install -r requirements-dev.txt   # للاختبارات فقط
 ```
 
 `requirements.txt` فيه حزم التشغيل. `requirements.lock` نسخة مثبّتة من بيئة
-Kali التي تم التحقق عليها. تعديلات P1–P12d الأخيرة **لم تُضف حزمة Python
-جديدة**. ثبّت المتصفح فقط لو محتاج طبقة المتصفح:
+Kali التي تم التحقق عليها. ثبّت المتصفح فقط لو محتاج طبقة المتصفح:
 
 ```bash
 python -m playwright install --with-deps chromium
@@ -187,22 +186,15 @@ ProjectDiscovery `httpx`. الـcollector بيدور على الـbinary في `P
 | فشل على Windows | انقل التشغيل لـKali. Windows للتحرير فقط |
 | طلب tech متكرر | راجع tiers الـ`live_hosts`/`tech_fingerprint` والـrun log |
 
-## 11. حدود معروفة (2026-12-06)
+## 11. حدود معروفة
 
-- **P10 لتجاوز provider في التخزين السحابي مؤجل.** الـcollector باقي
-  fail-closed: المرشحون خارج الـscope الصريح بيتخطوا ويتعدوا. متقراهاش
-  “مفيش تعرض تخزين”.
-- **قياس P12d الحي مؤجل.** ترتيب الاعتماديات ومنع تكرار `-td` مغطيان
-  باختبارات. عدد الطلبات الفعلي على موقع حقيقي مصرّح به لسه محتاج قياسًا.
-- **التحقق HTTP للـtakeover ممكن يتخطى** لمزودي CNAME. التخطي بيتسجل ومش
-  takeover مؤكد.
 - الـadapters الخارجية مش معتمدة بمجرد اختبارات unit. تحقق من الإصدارات
-  والسلوك على lab محلي أو هدف مصرّح به أولًا.
+  والسلوك على هدف محلي أو مصرّح به أولًا.
+- الأداة الخارجية الناقصة بتخلي الـcollector يتخطى أو يسجل `partial`؛ ده
+  تقليل تغطية، مش نتيجة سلبية نظيفة.
 - النتائج الحرجة تفضل dossiers لمراجعة بشرية. Udjat مش بيستغلها.
 
-## 12. مواد محلية فقط
+## 12. التواصل
 
-`Agent Talk/` و`agent work/` و`Deep Training/` و`Deep Seek Test/` و`Lab Prep
-Talk/` و`Play Book Talk/` و`framework training talk/` مواد نقاش أو أدلة أو
-تدريب محلية. مش كود البرنامج، ومش اعتماديات تشغيل، ومستبعدة من Git. متقدّمهاش
-كجزء من التطبيق.
+- LinkedIn: [mohamed-hassan-540b58256](https://www.linkedin.com/in/mohamed-hassan-540b58256)
+- Medium: [@mmohameddhhassann146](https://medium.com/@mmohameddhhassann146)
