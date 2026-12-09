@@ -9,6 +9,11 @@
 <br><br>
 <label class="muted">Project name (optional): <input name="name" value="{{ name }}" placeholder="defaults to target"></label>
 <br><br>
+<label class="muted">Request headers: <select name="header_profile">
+<option value="">— none —</option>
+{% for p in header_profiles %}<option value="{{ p.id }}" {% if p.id == header_profile %}selected{% endif %}>{{ p.name }}{% if p.required %} · required{% endif %}</option>{% endfor %}
+</select></label>
+<p class="muted">Applied to every request this project sends; a required profile skips tools that cannot carry it. <a href="/headers">Create or edit header profiles</a>.</p>
 <button type="submit" class="primary">Continue →</button>
 </form>
 {% if error %}<p><b>Couldn't use that:</b> {{ error }}</p>{% endif %}

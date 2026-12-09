@@ -1,11 +1,10 @@
 """screenshot: gowitness renders each live host (Active -> scope-checked).
 
 gowitness was a declared Prerequisite since Phase 1 and is only wired up
-here — verified by grep before writing a line. Missing binary ->
-warn-and-skip with the exact install hint. There is deliberately NO
-Python-rendering fallback: a headless-Chromium path would drag a browser
-engine into a tool whose principle is "free and light" — documented gap,
-not silent omission. Screenshots land under
+here — verified by grep before writing a line. Missing binary -> the
+declared Playwright fallback (operator-approved 2026-12-09; Playwright is
+already installed on Kali). The fallback receives the same header profile
+and one bounded page load. Screenshots land under
 projects/<name>/runs/<ts>/screenshots/<host>.png; the gallery page serves
 them back via a traversal-guarded FileResponse (never a static mount over
 runs/, which would also expose project.db files).
@@ -39,6 +38,28 @@ def _shot_flags(url: str, dest: Path) -> list[str] | None:
     if "destination" in text:
         return ["gowitness", "single", "--url", url, "--destination", str(dest)]
     return ["gowitness", "single", "-u", url, "-P", str(dest)]
+
+
+def _playwright_shot(url: str, dest: Path, headers: dict[str, str]) -> bool:
+    """One headless page load. False when Playwright/chromium is unavailable."""
+    try:
+        from playwright.sync_api import Error as PlaywrightError, sync_playwright
+    except ImportError:
+        log.warning("screenshot: Playwright is not importable on this host")
+        return False
+    try:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(headless=True)
+            try:
+                page = browser.new_page(extra_http_headers=headers or {})
+                page.goto(url, timeout=30_000, wait_until="domcontentloaded")
+                page.screenshot(path=str(dest))
+            finally:
+                browser.close()
+    except PlaywrightError as exc:
+        log.warning("screenshot: Playwright failed for %s: %s", url, exc)
+        return False
+    return dest.exists() and dest.stat().st_size > 0
 
 
 def run(project: Project, workdir: Path) -> list[Finding]:
@@ -75,14 +96,20 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         dest = shot_dir / (SAFE_NAME.sub("-", host.lower()) + ".png")
         flags = _shot_flags(base, dest)
         if flags is None:
-            log.warning("screenshot skipped: gowitness not on PATH "
-                        "(go install github.com/sensepost/gowitness@latest)")
-            return findings
-        res = _shell.run(flags, timeout=300)
-        if res.returncode != 0 or not dest.exists() or dest.stat().st_size == 0:
-            log.warning("screenshot: gowitness failed for %s (rc=%d): %s",
-                        host, res.returncode, (res.stderr or "")[:200])
-            continue
+            log.warning("screenshot: gowitness not on PATH — Playwright fallback")
+            try:
+                from app import headers as header_profiles
+                profile = header_profiles.project_headers(project)
+            except (OSError, ValueError):
+                profile = {}
+            if not _playwright_shot(base, dest, profile):
+                continue
+        else:
+            res = _shell.run(flags, timeout=300)
+            if res.returncode != 0 or not dest.exists() or dest.stat().st_size == 0:
+                log.warning("screenshot: gowitness failed for %s (rc=%d): %s",
+                            host, res.returncode, (res.stderr or "")[:200])
+                continue
         rel = f"{rel_base}/{dest.name}"
         findings.append(Finding(
             hostname=host, category="INFO", kind="screenshot",

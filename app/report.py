@@ -13,7 +13,7 @@ import logging
 import sqlite3
 from datetime import datetime, timezone
 
-from app import db
+from app import db, evidence_class
 from app.config import WSTG_CATEGORIES
 from app.nvd_feed import ATTRIBUTION as NVD_ATTRIBUTION
 
@@ -55,6 +55,9 @@ def build_report(project) -> dict:
         states, assessments, retests = {}, {}, []
     for f in findings:
         f["state"] = states.get(f["id"], "open")
+        # One class per finding: confirmed / lead / unverified / static /
+        # noise.  Grouping only; no finding is dropped and no verdict moves.
+        f["evidence_class"] = evidence_class.classify(f, f["state"])
         a = assessments.get(f["id"])
         f["assessed"] = a is not None
         for k in ASSESSMENT_KEYS:
@@ -69,6 +72,10 @@ def build_report(project) -> dict:
     lifecycle_counts: dict[str, int] = {}
     for f in findings:
         lifecycle_counts[f["state"]] = lifecycle_counts.get(f["state"], 0) + 1
+    evidence_counts: dict[str, int] = {name: 0 for name in evidence_class.ORDER}
+    for f in findings:
+        evidence_counts[f["evidence_class"]] = (
+            evidence_counts.get(f["evidence_class"], 0) + 1)
     by_id = {f["id"]: f for f in findings}
     retest_groups: dict[int, list[dict]] = {}
     for r in retests:
@@ -120,6 +127,7 @@ def build_report(project) -> dict:
         "watchlist_alerts": watchlist,
         "nvd_attribution": NVD_ATTRIBUTION,
         "lifecycle_counts": lifecycle_counts,
+        "evidence_classes": evidence_counts,
         "retest_findings": retest_findings,
     }
 
@@ -139,19 +147,28 @@ def to_markdown(rep: dict) -> str:
     ]
     if rep.get("truncated"):
         L.append("WARNING: finding detail is limited to the newest 5000 rows; counts cover all rows.")
+    ec = rep.get("evidence_classes") or {}
+    if ec:
+        L.append("## Evidence classes")
+        for name in evidence_class.ORDER:
+            L.append(f"- {evidence_class.LABELS.get(name, name)}: "
+                     f"{ec.get(name, 0)}")
+        L.append("")
     for check in rep.get("executed_checks", []):
         L.append(f"- Executed check {check['playbook_id']}: "
                  f"{_redact_cell(check.get('result') or 'no evidence')}")
     for cat, rows in rep["by_category"].items():
         L.append(f"## {cat} ({len(rows)})")
         for f in rows:
-            L.append(f"- `{f['hostname']}` [{f['kind']}] "
+            L.append(f"- [{f.get('evidence_class', evidence_class.STATIC)}] "
+                     f"`{f['hostname']}` [{f['kind']}] "
                      f"{_redact_cell(f['value'])[:200]}")
         L.append("")
     if rep["uncategorized"]:
         L.append(f"## UNCLASSIFIED ({len(rep['uncategorized'])})")
         for f in rep["uncategorized"]:
-            L.append(f"- `{f['hostname']}` [{f['kind']}] "
+            L.append(f"- [{f.get('evidence_class', evidence_class.STATIC)}] "
+                     f"`{f['hostname']}` [{f['kind']}] "
                      f"{_redact_cell(f['value'])[:200]}")
         L.append("")
     L.append("## Suggestions queue")
@@ -217,7 +234,7 @@ def _latest_retest_by_finding(rep: dict) -> dict[int, dict]:
 
 CSV_COLUMNS = [
     "finding_id", "hostname", "category", "kind", "value", "state",
-    *ASSESSMENT_KEYS, "latest_retest",
+    "evidence_class", *ASSESSMENT_KEYS, "latest_retest",
 ]
 
 
@@ -239,7 +256,7 @@ def export_csv(rep: dict) -> str:
         rt = latest.get(f["id"])
         writer.writerow([_csv_safe(f.get(c)) for c in (
             "id", "hostname", "category", "kind", "value", "state",
-            *ASSESSMENT_KEYS)]
+            "evidence_class", *ASSESSMENT_KEYS)]
             + [_csv_safe(f"#{rt['id']} {rt['status']}") if rt else ""])
     return buf.getvalue()
 

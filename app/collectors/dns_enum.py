@@ -24,6 +24,13 @@ def _via_dnsx(hosts: list[str], workdir: Path) -> list[Finding] | None:
     if res.missing_binary:
         log.warning("dnsx not on PATH — %s", res.stderr)
         return None
+    if res.timed_out or res.returncode != 0:
+        # A blocked/failed dnsx writes an empty stdout.  Returning [] here
+        # disabled the stdlib fallback for every scan (the TrueLayer round got
+        # zero records and no fallback); None is the "unavailable" signal.
+        log.warning("dnsx unusable (exit %d): %s", res.returncode,
+                    (res.stderr or "").strip()[:200])
+        return None
     findings: list[Finding] = []
     for line in res.stdout.splitlines():
         if not line.strip():
@@ -69,5 +76,11 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     findings = _via_dnsx(hosts, workdir)
     if findings is None:
         findings = _via_python(hosts)
+        if not findings:
+            # Say it explicitly: the stdlib tier answered NXDOMAIN for every
+            # name, so "0 records" is not silently a clean result.
+            from app.runtime import mark_outcome
+            mark_outcome("note", "dns_enum: dnsx unavailable and the stdlib "
+                                 "resolver returned no record for any host")
     log.info("dns_enum: %d records", len(findings))
     return findings

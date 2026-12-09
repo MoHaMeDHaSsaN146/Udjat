@@ -41,12 +41,14 @@ OK_CODES = {200, 401, 403}
 TOOLS: dict[str, dict] = {
     "Jenkins": {
         "paths": ["/login"], "markers": ["jenkins", "jenkins.io"],
+        "strong": ["jenkins"],
         "min_markers": 2, "version_res": [],
         "header_version": "x-jenkins",
     },
     "Jira": {
         "paths": ["/rest/api/2/serverInfo", "/login.jsp"],
         "markers": ["versionnumber", "jira"],
+        "strong": ["jira", "versionnumber"],
         "min_markers": 1,
         "version_res": [r'"version"\s*:\s*"([^"]+)"'],
         "header_version": None,
@@ -54,39 +56,47 @@ TOOLS: dict[str, dict] = {
     "Confluence": {
         "paths": ["/rest/api/space", "/login.action"],
         "markers": ["confluence"],
+        "strong": ["confluence"],
         "min_markers": 1,
         "version_res": [r'"version"\s*:\s*"([^"]+)"'],
         "header_version": None,
     },
     "GitLab": {
         "paths": ["/users/sign_in"], "markers": ["gitlab", "gitlab.com"],
+        "strong": ["gitlab"],
         "min_markers": 2, "version_res": [],
         "header_version": None,
     },
     "Grafana": {
         "paths": ["/login"], "markers": ["grafana"],
+        "strong": ["grafana"],
         "min_markers": 1,
         "version_res": [r'"version"\s*:\s*"([^"]+)"'],
         "header_version": None,
     },
     "Kibana": {
         "paths": ["/login"], "markers": ["kibana", "elastic"],
+        "strong": ["kibana"],
         "min_markers": 2, "version_res": [],
         "header_version": None,
     },
     "phpMyAdmin": {
         "paths": ["/phpmyadmin/", "/"], "markers": ["phpmyadmin"],
+        "strong": ["phpmyadmin"],
         "min_markers": 1,
         "version_res": [r"phpMyAdmin\s+([0-9][\w.~-]*)"],
         "header_version": None,
     },
     "pgAdmin": {
         "paths": ["/login"], "markers": ["pgadmin"],
+        "strong": ["pgadmin"],
         "min_markers": 1, "version_res": [],
         "header_version": None,
     },
     "Portainer": {
         "paths": ["/api/status", "/"], "markers": ["portainer", "version"],
+        "strong": ["portainer"],
+        "json_keys": ("Edition", "Version"),
         "min_markers": 1,
         "version_res": [r'"Version"\s*:\s*"([^"]+)"'],
         "header_version": None,
@@ -108,11 +118,31 @@ def _get(url: str) -> tuple[int, dict[str, str], bytes]:
 
 def detect_tool(body: str, headers: dict[str, str], code: int,
                 tool: str) -> tuple[bool, str | None]:
-    """Pure matcher (unit-testable): (matched, version?)."""
+    """Pure matcher (unit-testable): (matched, version?).
+
+    A response code is never evidence by itself.  The body must contain a
+    product-identifying marker (``strong``), and a JSON API path must carry
+    the tool's own JSON keys.  This is what turned 6/6 Portainer hits into
+    false positives in the TrueLayer round.
+    """
     cfg = TOOLS[tool]
     if code not in OK_CODES:
         return False, None
     low = body.lower()
+    json_keys = cfg.get("json_keys")
+    looks_json = body.lstrip().startswith(("{", "["))
+    if json_keys and looks_json:
+        # A JSON API path is proven by its own keys; the product name may not
+        # appear in the payload at all.
+        try:
+            payload = json.loads(body)
+        except ValueError:
+            return False, None
+        if not isinstance(payload, dict) or not any(
+                key in payload for key in json_keys):
+            return False, None
+    elif not any(m.lower() in low for m in cfg.get("strong", cfg["markers"])):
+        return False, None
     hits = sum(1 for m in cfg["markers"] if m.lower() in low)
     if hits < cfg["min_markers"]:
         return False, None
@@ -169,6 +199,14 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                                 "saas_tool_detect")
                 except (OSError, ValueError) as exc:
                     log.debug("saas_tool_detect tech write failed: %s", exc)
+                # Recorded claim: verify_claims re-requests this exact URL
+                # once and must re-observe the same evidence (item [11]).  A
+                # status code alone is never a claim.
+                if cfg.get("json_keys"):
+                    evidence = {"json_keys": list(cfg["json_keys"])}
+                else:
+                    evidence = {"signature":
+                                ((cfg.get("strong") or cfg["markers"])[0])}
                 findings.append(Finding(
                     hostname=host, category="CONFIG", kind="saas_tool",
                     value=(f"reachable {tool} on {host}{path}"
@@ -176,7 +214,12 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                               else " (version unknown)")),
                     raw_json=json.dumps({"tool": tool, "path": path,
                                          "version": version,
-                                         "status": code})))
+                                         "status": code,
+                                         "claim": {
+                                             "url": base + path,
+                                             "method": "GET",
+                                             "status": code,
+                                             **evidence}})))
                 break
     (workdir / "saas_tool_detect.txt").write_text(
         f"hosts={len(hosts)} tools_found={len(findings)}\n", encoding="utf-8")

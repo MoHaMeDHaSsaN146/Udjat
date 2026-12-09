@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import re
 import shutil
 import subprocess
@@ -12,6 +13,8 @@ from pathlib import Path
 from typing import Callable
 
 from app import adapters
+
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -249,6 +252,45 @@ BOUNDED_PROFILES: dict[str, dict] = {
               'forbidden': ('-update', '-dbcheck', '-Cg')},
 }
 
+#: Target-facing tools whose CLI accepts a custom request header, and the
+#: flag that carries it.  Each flag was checked against the installed binary's
+#: own help output on Kali (2026-12-07).  A tool that is not listed still runs;
+#: the missing header is reported instead of silently dropping it.
+HEADER_FLAGS = {
+    'httpx': '-H',
+    'katana': '-H',
+    'nuclei': '-H',
+    'ffuf': '-H',
+    'whatweb': '--header',
+    # Added 2026-12-09 from the installed binaries' own help output.  Only a
+    # flag that takes "Name: value" belongs here; wpscan's --headers takes a
+    # JSON document, so it is deliberately absent and stays fail-closed.
+    'sqlmap': '--headers',
+    'arjun': '--headers',
+    'commix': '--headers',
+    'hakrawler': '-h',          # -h is "custom headers" here, not help
+    'gobuster': '-H',
+    'dirsearch': '-H',
+    'feroxbuster': '-H',
+    'x8': '-H',
+    'dalfox': '--header',
+}
+
+#: Binaries that never send an HTTP request to the target: DNS, port, TLS and
+#: local parsers.  The RoE header is an HTTP-header rule, so these are the
+#: documented exception rather than a silent gap.
+NO_HTTP_TOOLS = frozenset({
+    'subfinder', 'dnsx', 'naabu', 'nmap', 'massdns', 'amass',
+    'testssl', 'testssl.sh', 'sslyze', 'tlsx', 'cdncheck',
+    'paramspider', 'waymore', 'waybackurls', 'gau', 'searchsploit',
+    'jsluice', 'exiftool',
+})
+
+#: Backwards-compatible union.  The gate below does NOT use this as an
+#: allow-list any more: an unlisted binary is refused when the profile is
+#: required (fail-closed), because "not in the list" was the silent gap.
+HTTP_TOOLS = frozenset(HEADER_FLAGS) | NO_HTTP_TOOLS
+
 _LOOPBACK_PROXY = re.compile(r'^http://(?:127\.0\.0\.1|localhost|\[::1\]):\d{1,5}$')
 _LOOPBACK_HOSTPORT = re.compile(r'^(?:127\.0\.0\.1|localhost|\[::1\]):\d{1,5}$')
 
@@ -325,6 +367,58 @@ def _bounded_profile(cmd, env=None) -> bool:
     if tokens & set(profile.get('forbidden', ())):
         return False
     return True
+
+
+def _project_header_flags(cmd):
+    """Attach this project's header profile to a target-facing command.
+
+    Returns ``(cmd, warning, level)``.  Admission is fail-closed: a
+    target-facing binary is admitted only when its header flag is known, or
+    when it is declared ``NO_HTTP_TOOLS``.  Anything else is refused when the
+    selected profile is required; with an optional profile it runs and the
+    warning says the header was not applied.  Values never appear in the
+    warning.
+    """
+    if not cmd or adapters.is_introspection(cmd):
+        return cmd, None, None
+    ctx = _run_ctx() or {}
+    project = ctx.get('project')
+    if project is None:
+        return cmd, None, None
+    try:
+        from app import headers as header_store
+        problem = header_store.project_problem(project)
+        pairs = {} if problem else header_store.project_headers(project)
+        required = header_store.project_required(project)
+    except (OSError, ValueError) as exc:
+        return cmd, f'HEADER PROFILE: could not resolve the selected profile: {exc}', 'partial'
+    name = Path(cmd[0]).stem.lower()
+    if name in NO_HTTP_TOOLS:
+        # The rule is about HTTP headers; a DNS/TLS/local tool never sends one.
+        return cmd, None, None
+    if problem:
+        if required:
+            return None, (f'HEADER PROFILE: {problem}; {name} was not run because '
+                          'the selected profile is required'), 'blocked'
+        return cmd, (f'HEADER PROFILE: {problem} (optional profile; running '
+                     'without it)'), 'note'
+    if not pairs:
+        return cmd, None, None
+    flag = HEADER_FLAGS.get(name)
+    if flag:
+        if flag in cmd:
+            return cmd, None, None
+        cmd = list(cmd)
+        for header_name, value in pairs.items():
+            cmd += [flag, f'{header_name}: {value}']
+        return cmd, None, None
+    listed = ', '.join(pairs)
+    if required:
+        return None, (f'HEADER NOT APPLIED: {name} has no verified header flag '
+                      f'for the required header(s) {listed}; it was not run '
+                      '(fail-closed)'), 'blocked'
+    return cmd, (f'HEADER NOT APPLIED: {name} cannot carry the optional '
+                 f'header(s) {listed}; its requests run without them'), 'note'
 
 
 def _run_ctx():
@@ -585,6 +679,23 @@ def run(
     except TransportUnavailable as exc:
         return ShellResult(126, '', f'BUDGET BLOCKED: {exc}; coverage incomplete'
                            + _blocked_note(cmd))
+    cmd, header_warning, header_level = _project_header_flags(cmd)
+    if header_level == 'blocked':
+        log.warning("%s", header_warning)
+        try:
+            from app.runtime import mark_outcome
+            mark_outcome('partial', header_warning)
+        except (ImportError, ValueError):
+            pass
+        return ShellResult(126, '', header_warning)
+    if header_warning:
+        log.warning("%s", header_warning)
+        if header_level:
+            try:
+                from app.runtime import mark_outcome
+                mark_outcome(header_level, header_warning)
+            except (ImportError, ValueError):
+                pass
     try:
         if budget_blocked(cmd, env):
             return ShellResult(126, '', 'BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete' + _blocked_note(cmd))
@@ -673,6 +784,23 @@ def run_streaming(
     except TransportUnavailable as exc:
         return ShellResult(126, '', f'BUDGET BLOCKED: {exc}; coverage incomplete'
                            + _blocked_note(cmd))
+    cmd, header_warning, header_level = _project_header_flags(cmd)
+    if header_level == 'blocked':
+        log.warning("%s", header_warning)
+        try:
+            from app.runtime import mark_outcome
+            mark_outcome('partial', header_warning)
+        except (ImportError, ValueError):
+            pass
+        return ShellResult(126, '', header_warning)
+    if header_warning:
+        log.warning("%s", header_warning)
+        if header_level:
+            try:
+                from app.runtime import mark_outcome
+                mark_outcome(header_level, header_warning)
+            except (ImportError, ValueError):
+                pass
     try:
         if budget_blocked(cmd, env):
             return ShellResult(126, '', 'BUDGET BLOCKED: adapter has no enforceable shared per-request transport; coverage incomplete' + _blocked_note(cmd))

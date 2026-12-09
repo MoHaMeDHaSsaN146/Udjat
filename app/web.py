@@ -296,10 +296,14 @@ def _record_event(name: str, scan_id: int, collector: str, state: str,
 
 
 def _run_scan_bg(name: str, scan_id: int, collectors: list[str],
-                 fuzz: dict | None = None, workers: int = 4, options: dict | None = None) -> None:
+                 fuzz: dict | None = None, workers: int = 4, options: dict | None = None,
+                 target: str | None = None) -> None:
     """Thread body: serialize per project, run, mark state. Never raises out."""
     try:
         project = get_project_or_404(name)
+        if target and target != project.root_target:
+            from app.scan import target_project
+            project = target_project(project, target)
     except HTTPException as exc:
         log.warning("background scan %d aborted: %s", scan_id, exc.detail)
         with _SCAN_LOCK:
@@ -363,6 +367,20 @@ def _run_scan_bg(name: str, scan_id: int, collectors: list[str],
             with _SCAN_LOCK:
                 _SCAN_STATE[(name, scan_id)]["done"] = True
                 _SCAN_STATE[(name, scan_id)]["error"] = str(exc)
+
+
+def _run_multi_scan_bg(name: str, jobs: list[tuple[str, int]], collectors: list[str],
+                      fuzz: dict | None = None, workers: int = 4,
+                      options: dict | None = None) -> None:
+    """Run one scan per target sequentially; each has its own live state."""
+    for target, scan_id in jobs:
+        try:
+            _run_scan_bg(name, scan_id, collectors, fuzz, workers, options, target)
+        except Exception as exc:  # one target must not cancel the rest
+            log.exception("target %s (scan %d) failed", target, scan_id)
+            with _SCAN_LOCK:
+                _SCAN_STATE[(name, scan_id)] = {
+                    "events": [], "done": True, "error": str(exc)}
 
 
 def _run_scan_fuzz(name: str, scan_id: int, project: Project, fuzz: dict) -> None:
@@ -899,6 +917,40 @@ def create_app() -> FastAPI:
     def index():
         return RedirectResponse("/projects", status_code=302)
 
+    # ---- Header profiles (one library, selected per project) ----
+
+    @app.get("/headers", response_class=HTMLResponse)
+    def header_profiles_page(request: Request, error: str = ""):
+        from app import headers as header_store
+        from app.collectors import _shell
+        return templates.TemplateResponse(request, "headers.html", {
+            "request": request, "profiles": header_store.list_profiles(),
+            "presets": header_store.PRESETS, "error": error,
+            "header_tools": sorted(_shell.HEADER_FLAGS),
+        })
+
+    @app.post("/headers")
+    def header_profile_save(name: str = Form(""), header_name: str = Form(""),
+                            header_value: str = Form(""),
+                            profile_id: str = Form(""),
+                            required: str = Form("")):
+        from app import headers as header_store
+        try:
+            header_store.create(name, {header_name: header_value},
+                                profile_id=profile_id.strip() or None,
+                                required=required.strip().lower() in
+                                ("on", "1", "true", "yes"))
+        except ValueError as exc:
+            return RedirectResponse(
+                "/headers?error=" + urllib.parse.quote(str(exc)), status_code=303)
+        return RedirectResponse("/headers", status_code=303)
+
+    @app.post("/headers/{profile_id}/delete")
+    def header_profile_delete(profile_id: str):
+        from app import headers as header_store
+        header_store.delete(profile_id)
+        return RedirectResponse("/headers", status_code=303)
+
     # ---- Projects ----
 
     @app.get("/projects", response_class=HTMLResponse)
@@ -911,19 +963,47 @@ def create_app() -> FastAPI:
              "page": page, "pages": pages})
 
     @app.post("/projects")
-    def create_project(name: str = Form(""), target: str = Form("")):
-        target = target.strip()
-        if not target:
+    def create_project(name: str = Form(""), target: str = Form(""),
+                       targets: str = Form(""), header_profile: str = Form("")):
+        from app.scan import set_project_targets
+
+        raw = targets.strip() or target.strip()
+        values = [part.strip() for line in raw.splitlines()
+                  for part in line.split(",") if part.strip()]
+        if not values:
             raise HTTPException(400, "target is required")
         try:
-            project = ensure_project(target, name.strip() or None)
+            project = ensure_project(values[0], name.strip() or None)
+            set_project_targets(project, values)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc))
+        from app import headers as header_store
+        try:
+            header_store.set_project_profile(project, header_profile)
         except ValueError as exc:
             raise HTTPException(400, str(exc))
         return RedirectResponse(f"/projects/{project.name}", status_code=302)
 
+    @app.post("/projects/{name}/targets")
+    def add_project_targets(name: str, targets: str = Form("")):
+        from app.scan import project_targets, set_project_targets
+
+        project = get_project_or_404(name)
+        values = [part.strip() for line in targets.splitlines()
+                  for part in line.split(",") if part.strip()]
+        if not values:
+            raise HTTPException(400, "add at least one target")
+        try:
+            set_project_targets(project, project_targets(project) + values)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc))
+        return RedirectResponse(f"/projects/{name}", status_code=303)
+
     @app.get("/projects/{name}", response_class=HTMLResponse)
     def project_detail(request: Request, name: str):
         from app import scheduler
+
+        from app.scan import project_targets
 
         project = get_project_or_404(name)
         scans = db.list_scans(project.db_path, 10)
@@ -932,11 +1012,18 @@ def create_app() -> FastAPI:
                   for t in ("hosts", "endpoints", "tech_stack", "findings")}
         suggested = len(db.list_matches(project.db_path, "suggested"))
         scope_lines = scope.load_scope_lines(project.project_dir)
+        targets = project_targets(project)
+        breakdown = db.target_breakdown(project.db_path)
+        from app import headers as header_store
+        header_id = header_store.project_profile_id(project)
         return templates.TemplateResponse(request, "project_detail.html", {
             "request": request, "project_name": name,
             "target": project.root_target, "scans": scans, "recent": recent,
             "counts": counts, "suggested": suggested, "scope_lines": scope_lines,
+            "targets": targets, "breakdown": breakdown,
             "schedule": scheduler.get_schedule(project.db_path),
+            "header_profile": header_store.get(header_id) if header_id else None,
+            "header_problem": header_store.project_problem(project),
         })
 
     @app.get("/projects/{name}/scope/import", response_class=HTMLResponse)
@@ -992,14 +1079,18 @@ def create_app() -> FastAPI:
 
     @app.get("/start", response_class=HTMLResponse)
     def start_form(request: Request):
+        from app import headers as header_store
         return templates.TemplateResponse(request, "start.html", {
             "request": request, "project_name": "", "error": "",
             "target": "", "name": "",
+            "header_profiles": header_store.list_profiles(), "header_profile": "",
         })
 
     @app.post("/start")
-    def start_parse(request: Request, target: str = Form(""), name: str = Form("")):
+    def start_parse(request: Request, target: str = Form(""), name: str = Form(""),
+                    header_profile: str = Form("")):
         from app.scan import parse_target_input, sanitize_name
+        from app import headers as header_store
 
         try:
             parse_target_input(target)
@@ -1007,31 +1098,44 @@ def create_app() -> FastAPI:
             return templates.TemplateResponse(request, "start.html", {
                 "request": request, "project_name": "", "error": str(exc),
                 "target": target, "name": name,
+                "header_profiles": header_store.list_profiles(),
+                "header_profile": header_profile,
             })
         project_name = name.strip() or sanitize_name(target)
         if not project_name:
             return templates.TemplateResponse(request, "start.html", {
                 "request": request, "project_name": "", "error": "no usable name",
                 "target": target, "name": name,
+                "header_profiles": header_store.list_profiles(),
+                "header_profile": header_profile,
             })
+        query = "input=" + urllib.parse.quote(target.strip())
+        if header_profile.strip():
+            query += "&header_profile=" + urllib.parse.quote(header_profile.strip())
         return RedirectResponse(
-            f"/projects/{project_name}/scan?input={urllib.parse.quote(target.strip())}",
-            status_code=302)
+            f"/projects/{project_name}/scan?{query}", status_code=302)
 
     # ---- New scan (exact scope flow from AGENTS.md) ----
 
     @app.get("/projects/{name}/scan", response_class=HTMLResponse)
-    def new_scan_form(request: Request, name: str, target: str = "", input: str = ""):
+    def new_scan_form(request: Request, name: str, target: str = "", input: str = "",
+                      header_profile: str = ""):
         from app.scan import parse_target_input
+        from app import headers as header_store
 
         known = name if _known_project_name(name) else ""
         pre_target = target
         scope_lines: list[str] = []
+        targets: list[str] = []
         parsed: dict | None = None
         if known:
+            from app.scan import project_targets
             project = get_project_or_404(name)
             pre_target = project.root_target
             scope_lines = scope.load_scope_lines(project.project_dir)
+            targets = project_targets(project)
+            if not header_profile:
+                header_profile = header_store.project_profile_id(project)
         if input.strip():
             try:
                 parsed = parse_target_input(input)
@@ -1064,9 +1168,12 @@ def create_app() -> FastAPI:
         return templates.TemplateResponse(request, "new_scan.html", {
             "request": request, "project_name": name, "known": bool(known),
             "pre_target": pre_target, "scope_lines": scope_lines,
+            "targets": targets,
             "collectors": sorted(COLLECTORS), "defaults": DEFAULT_ORDER,
             "parsed": parsed, "show_subdomains": show_subdomains,
             "presets": presets, "sessions": saved_sessions,
+            "header_profiles": header_store.list_profiles(),
+            "header_profile": header_profile,
             "nuclei_dast": nuclei_flags["nuclei_dast"],
             "nuclei_headless": nuclei_flags["nuclei_headless"],
             "budget": budget_cfg,
@@ -1094,6 +1201,7 @@ def create_app() -> FastAPI:
         budget_inflight_raw = str(form.get("budget_inflight", "") or "").strip()
         budget_reset = str(form.get("budget_reset", "") or "").lower() == "on"
         auto_checks_raw = str(form.get("auto_checks", "") or "")
+        header_profile = str(form.get("header_profile", "") or "").strip()
         from app.scan import PERF_PROFILES as _PROFILES
 
         if perf_profile not in _PROFILES:
@@ -1107,8 +1215,17 @@ def create_app() -> FastAPI:
                 project = await asyncio.to_thread(ensure_project, target, name)
             except ValueError as exc:
                 raise HTTPException(400, str(exc))
+        from app.scan import project_targets
+        targets = project_targets(project)
         from app import auto_checks as _auto_checks
+        from app import headers as header_store
         from app import target_budget
+        if "header_profile" in form:
+            try:
+                await asyncio.to_thread(
+                    header_store.set_project_profile, project, header_profile)
+            except ValueError as exc:
+                raise HTTPException(400, str(exc))
         try:
             current_budget = await asyncio.to_thread(target_budget.get, project)
             await asyncio.to_thread(
@@ -1129,18 +1246,13 @@ def create_app() -> FastAPI:
             except sessions.SessionError as exc:
                 raise HTTPException(400, str(exc))
         if scope_mode == "auto":
-            # The declared origin (scheme + explicit port) is project state.
-            # Rebuilding the rule from the bare host dropped :3000, so every
-            # capture and header check fell back to 443 (measured 2026-11-03).
-            from app.scan import auto_scope_lines, project_base_url
+            # Every target gets its own auto rule; explicit deny rules survive.
+            from app.scan import auto_scope_lines_many
             try:
                 existing = scope.load_scope_lines(project.project_dir)
             except (OSError, ValueError) as exc:
                 raise HTTPException(400, f"existing scope is unreadable: {exc}")
-            # Auto may choose the allow rule, but it must never erase explicit
-            # deny rules from a curated project scope.
-            lines = auto_scope_lines(project.root_target, project_base_url(project),
-                                     subdomains_on, existing)
+            lines = auto_scope_lines_many(targets, subdomains_on, existing)
         else:
             lines = [l.strip() for l in scope_text.splitlines()
                      if l.strip() and not l.strip().startswith("#")]
@@ -1150,6 +1262,15 @@ def create_app() -> FastAPI:
             lines = scope.validate_lines(lines)
         except ValueError as exc:
             raise HTTPException(400, str(exc))
+        from app.scan import parse_target_input
+        for scan_target in targets:
+            parsed_target = parse_target_input(scan_target)
+            probe = parsed_target.get("scope_url") or f"https://{parsed_target['host']}/"
+            if not probe.endswith("/"):
+                probe += "/"
+            if not scope.is_in_scope(probe, lines):
+                raise HTTPException(
+                    400, f"target {scan_target} is outside the chosen scope")
         wanted = [c for c in collectors if c in COLLECTORS] or list(DEFAULT_ORDER)
         if not subdomains_on:
             wanted = [c for c in wanted if c not in ("subdomain_enum", "dns_enum")]
@@ -1172,14 +1293,21 @@ def create_app() -> FastAPI:
                    "nuclei_dast": "1" if "nuclei_dast" in form else "0",
                    "nuclei_headless": "1" if "nuclei_headless" in form else "0",
                    "budget_reset": budget_reset}
-        scan_id = await asyncio.to_thread(db.create_scan, project.db_path)
+        jobs: list[tuple[str, int]] = []
+        for scan_target in targets:
+            target_scan_id = await asyncio.to_thread(
+                db.create_scan, project.db_path, scan_target)
+            jobs.append((scan_target, target_scan_id))
         thread = threading.Thread(
-            target=_run_scan_bg,
-            args=(project.name, scan_id, wanted, fuzz, _PROFILES[perf_profile], options),
+            target=_run_multi_scan_bg,
+            args=(project.name, jobs, wanted, fuzz, _PROFILES[perf_profile], options),
             daemon=True)
         thread.start()
-        return RedirectResponse(
-            f"/projects/{project.name}/scans/{scan_id}/live", status_code=302)
+        if len(jobs) == 1:
+            return RedirectResponse(
+                f"/projects/{project.name}/scans/{jobs[0][1]}/live",
+                status_code=302)
+        return RedirectResponse(f"/projects/{project.name}", status_code=302)
 
     @app.post("/projects/{name}/preview", response_class=HTMLResponse)
     async def scan_preview(request: Request, name: str):
@@ -1606,13 +1734,29 @@ def create_app() -> FastAPI:
 
     @app.get("/projects/{name}/findings", response_class=HTMLResponse)
     def findings(request: Request, name: str, category: str = "",
-                 kind: str = "", scan_id: str = "", q: str = ""):
+                 kind: str = "", scan_id: str = "", q: str = "",
+                 evidence: str = ""):
+        from app import evidence_class, third_party
+
         project = get_project_or_404(name)
         sid = int(scan_id) if scan_id.strip().isdigit() else None
         rows = db.query_findings(
             project.db_path,
             category=category or None, kind=kind or None,
             scan_id=sid, q=q or None, limit=500)
+        try:
+            states = db.latest_lifecycle_states(project.db_path)
+        except (OSError, ValueError, sqlite3.Error):
+            states = {}
+        for row in rows:
+            row["evidence_class"] = evidence_class.classify(
+                row, states.get(row["id"], "open"))
+        if evidence:
+            rows = [r for r in rows if r["evidence_class"] == evidence]
+        pending_third_party = [
+            {"host": host, **(meta if isinstance(meta, dict) else {})}
+            for host, meta in sorted(
+                third_party.load(project.project_dir).items())[:50]]
         grouped: OrderedDict[str, dict] = OrderedDict()
         for r in rows:
             g = grouped.setdefault(r["hostname"], {"endpoints": None, "rows": []})
@@ -1625,9 +1769,43 @@ def create_app() -> FastAPI:
         return templates.TemplateResponse(request, "findings.html", {
             "request": request, "project_name": name, "grouped": grouped,
             "categories": WSTG_CATEGORIES, "scans": db.list_scans(project.db_path, 50),
-            "f": {"category": category, "kind": kind, "scan_id": scan_id, "q": q},
+            "f": {"category": category, "kind": kind, "scan_id": scan_id,
+                  "q": q, "evidence": evidence},
             "total": len(rows),
+            "evidence_order": evidence_class.ORDER,
+            "evidence_labels": evidence_class.LABELS,
+            "third_party": pending_third_party,
         })
+
+    @app.post("/projects/{name}/third-party/{host}/decision")
+    async def third_party_decision(request: Request, name: str, host: str):
+        """Operator decision for one third-party CNAME host ([7]).
+
+        deny = append `!host` to .scope (third party, never test it).
+        own  = append `host` to .scope (the host is the target's own asset).
+        Either line is written only after this click; the collector never
+        writes .scope on its own.  The host leaves the unverified list, so
+        the scope gate stops refusing it.
+        """
+        from app import third_party
+
+        project = get_project_or_404(name)
+        form = await request.form()
+        action = str(form.get("action") or "")
+        if action not in ("deny", "own"):
+            raise HTTPException(400, "action must be deny or own")
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.-]{0,252}", host):
+            raise HTTPException(400, "bad host")
+        line = ("!" if action == "deny" else "") + host
+        path = Path(project.scope_path)
+        existing = scope.load_scope_lines(project.project_dir)
+        if line not in existing:
+            needs_newline = path.is_file() and path.stat().st_size > 0
+            with path.open("a", encoding="utf-8") as handle:
+                handle.write(("\n" if needs_newline else "") + line + "\n")
+        third_party.remove(project.project_dir, host)
+        return RedirectResponse(f"/projects/{name}/findings",
+                                status_code=303)
 
     @app.get("/projects/{name}/findings.csv")
     def findings_csv(name: str, category: str = "", kind: str = "",
@@ -1647,13 +1825,21 @@ def create_app() -> FastAPI:
                                  q=q or None, limit=5000)
         buf = io.StringIO()
         writer = csv.writer(buf)
+        from app import evidence_class as _ec
+
+        try:
+            states = db.latest_lifecycle_states(project.db_path)
+        except (OSError, ValueError, sqlite3.Error):
+            states = {}
         writer.writerow(["finding_id", "hostname", "category", "kind",
-                         "value", "endpoint", "scan_id", "created_at"])
+                         "value", "endpoint", "scan_id", "created_at",
+                         "evidence_class"])
         for row in rows:
             values = [row.get("id"), row.get("hostname"), row.get("category"),
                       row.get("kind"), row.get("value"),
                       row.get("endpoint_path"), row.get("scan_id"),
-                      row.get("created_at")]
+                      row.get("created_at"),
+                      _ec.classify(row, states.get(row.get("id"), "open"))]
             safe = []
             for value in values:
                 text = _report._redact_cell(value)

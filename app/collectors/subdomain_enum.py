@@ -12,6 +12,7 @@ import logging
 import os
 import random
 import socket
+import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -97,6 +98,15 @@ def _via_subfinder(root: str, workdir: Path, on_item=None) -> list[str] | None:
     if res.missing_binary:
         log.warning("subfinder not on PATH — %s", res.stderr)
         return None
+    if res.returncode == 126:
+        # 126 is a policy refusal (adapter contract or budget transport), so
+        # subfinder never queried a single source. Treating it as "ran, found
+        # nothing" skipped the free crt.sh fallback and collapsed the whole
+        # scan to one host: measured 2026-12-08 on a live program, 1 hostname
+        # enumerated where the passive sources knew 108.
+        log.warning("subfinder refused by policy — passive fallback: %s",
+                    res.stderr[:200])
+        return None
     if res.timed_out:
         log.warning("subfinder timed out for %s", root)
     names = [l.strip().lower().rstrip(".") for l in res.stdout.splitlines() if l.strip()]
@@ -105,17 +115,78 @@ def _via_subfinder(root: str, workdir: Path, on_item=None) -> list[str] | None:
     return sorted(set(names) | seen)
 
 
-def _via_crtsh(root: str) -> list[str]:
-    """Free passive fallback — Certificate Transparency, no key, no cost."""
-    q = urllib.parse.quote(f"%.{root}", safe="")
-    url = f"https://crt.sh/?q={q}&output=json"
+#: A wildcard certificate publishes only ``*.root`` in CT, so the names it
+#: covers are invisible.  A bounded label list is the cheapest way to find
+#: them; resolution is the check.  Measured 2026-12-08: 7 live hosts missed.
+COMMON_LABELS = (
+    "www", "api", "app", "auth", "login", "checkout", "pay", "payments",
+    "admin", "portal", "dashboard", "staging", "sandbox", "dev", "test",
+    "uat", "preprod", "docs", "status", "support", "help", "mail", "smtp",
+    "vpn", "git", "gitlab", "jenkins", "ci", "assets", "static", "cdn",
+    "m", "mobile", "grafana", "kibana",
+)
+MAX_LABEL_BRUTE = 40
+
+
+def _brute_labels(root: str, wildcard_ips: set[str] | None = None) -> list[str]:
+    """Resolve a small common-label list; drop wildcard-only fabrications."""
+    hits: list[str] = []
+    for label in COMMON_LABELS[:MAX_LABEL_BRUTE]:
+        name = f"{label}.{root}"
+        ips = _resolve_ips(name)
+        if not ips:
+            continue
+        if wildcard_ips and ips <= wildcard_ips:
+            continue
+        hits.append(name)
+    return sorted(hits)
+
+
+def _via_otx(root: str) -> list[str] | None:
+    """Second passive source (AlienVault OTX). None = unusable."""
+    url = ("https://otx.alienvault.com/api/v1/indicators/domain/"
+           f"{urllib.parse.quote(root, safe='')}/passive_dns")
     req = urllib.request.Request(url, headers={"User-Agent": "Udjat/phase1"})
     try:
         with provider_urlopen(req, timeout=30) as resp:
             data = json.loads(resp.read().decode("utf-8", "replace"))
     except (OSError, ValueError, TimeoutError) as exc:
-        log.warning("crt.sh fallback failed for %s: %s", root, exc)
-        return []
+        log.warning("OTX fallback failed for %s: %s", root, exc)
+        return None
+    rows = data.get("passive_dns") if isinstance(data, dict) else None
+    if not isinstance(rows, list):
+        return None
+    out: set[str] = set()
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        name = str(row.get("hostname") or "").strip().lower().rstrip(".")
+        if name and (name == root or name.endswith("." + root)):
+            out.add(name)
+    return sorted(out)
+
+
+def _via_crtsh(root: str) -> list[str] | None:
+    """Free passive fallback — Certificate Transparency, no key, no cost.
+
+    None means the source failed after one retry; [] means it answered with
+    no names.  Returning [] on a timeout silently erased a whole source.
+    """
+    q = urllib.parse.quote(f"%.{root}", safe="")
+    url = f"https://crt.sh/?q={q}&output=json"
+    data = None
+    for attempt in (1, 2):
+        req = urllib.request.Request(url, headers={"User-Agent": "Udjat/phase1"})
+        try:
+            with provider_urlopen(req, timeout=30) as resp:
+                data = json.loads(resp.read().decode("utf-8", "replace"))
+            break
+        except (OSError, ValueError, TimeoutError) as exc:
+            log.warning("crt.sh attempt %d failed for %s: %s", attempt, root, exc)
+            if attempt == 1:
+                time.sleep(2)
+    if data is None:
+        return None
     out: set[str] = set()
     if isinstance(data, list):
         for row in data:
@@ -223,12 +294,29 @@ def run(project: Project, workdir: Path, on_item=None) -> list[Finding]:
     if sub is None:
         log.info("falling back to crt.sh for %s", root)
         crt = _via_crtsh(root)
+        if crt is None:
+            log.warning("crt.sh unavailable for %s — OTX passive fallback", root)
+            crt = _via_otx(root) or []
         for h in crt:
             if on_item:
                 on_item({"type": "subdomain", "host": h})
         names = sorted(set([root] + crt))
     else:
         names = sorted(set([root] + sub))
+
+    # A wildcard certificate publishes only *.root, so CT can see one name
+    # while the app serves many.  Brute a bounded label list only on the
+    # passive fallback path (subfinder refused/missing); a working subfinder
+    # already aggregates several sources, and extra DNS on every scan is not
+    # free.
+    if sub is None and len(names) <= 2:
+        extra = _brute_labels(root, wild)
+        if extra:
+            log.info("label brute added %d host(s) for %s", len(extra), root)
+            for h in extra:
+                if on_item:
+                    on_item({"type": "subdomain", "host": h})
+            names = sorted(set(names + extra))
 
     if wild:
         # Filter the fabrication out: drop names that resolve ONLY to the
@@ -266,7 +354,7 @@ def run(project: Project, workdir: Path, on_item=None) -> list[Finding]:
         # Recursive discovery (subdomains of subdomains) via crt.sh: passive,
         # real CT data — safe even under a wildcard.
         for sub in [n for n in names if n != root][:MAX_RECURSIVE_SUBS]:
-            for h in _via_crtsh(sub):
+            for h in (_via_crtsh(sub) or []):
                 if h not in names:
                     names.append(h)
                     if on_item:

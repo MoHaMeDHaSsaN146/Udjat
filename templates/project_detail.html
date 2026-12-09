@@ -11,11 +11,29 @@ tech <b>{{ counts.tech_stack }}</b> · findings <b>{{ counts.findings }}</b> ·
 <a href="/projects/{{ project_name }}/suggestions">suggestions ({{ suggested }})</a>
 </div>
 <div class="card">
+<h3>Targets <span class="muted">({{ targets|length }} — each runs as its own scan)</span></h3>
+<table>
+<tr><th>target</th><th>hosts</th><th>findings</th></tr>
+{% for row in breakdown %}
+<tr><td><code>{{ row.target }}</code></td><td>{{ row.hosts }}</td><td>{{ row.findings }}</td></tr>
+{% else %}<tr><td colspan="3" class="muted">no target data yet</td></tr>
+{% endfor %}
+</table>
+<form method="post" action="/projects/{{ project_name }}/targets">
+<textarea name="targets" rows="2" cols="50" placeholder="one domain or URL per line"></textarea>
+<button type="submit">Add targets</button>
+</form>
+<p class="muted">Adding a target authorizes its host in <code>.scope</code>. A scan creates one run per target, so findings, checkpoints and live progress stay separate.</p>
+</div>
+<div class="card">
 <p><a href="/projects/{{ project_name }}/scope/import">Review or import scope policy</a></p>
 <h3>Scope <span class="muted">(.scope — active tests are refused outside it)</span></h3>
 <pre>{% for l in scope_lines %}{{ l }}
 {% else %}(empty — passive recon only){% endfor %}</pre>
 <p><a href="/projects/{{ project_name }}/scan">New scan (change scope / collectors)</a></p>
+<p class="muted">Request headers: {% if header_profile %}<b>{{ header_profile.name }}</b> (<code>{{ header_profile.id }}</code>, {{ "required" if header_profile.required else "optional" }}){% else %}none{% endif %}
+{% if header_problem %} — <b style="color:var(--red)">{{ header_problem }}</b>{% endif %}
+· <a href="/headers">manage profiles</a></p>
 </div>
 <div class="card">
 <h3>Scheduled re-scanning <span class="muted">(current: {{ schedule }})</span></h3>
@@ -29,12 +47,12 @@ tech <b>{{ counts.tech_stack }}</b> · findings <b>{{ counts.findings }}</b> ·
 </div>
 <h3>Scans</h3>
 <table>
-<tr><th>id</th><th>started</th><th>finished</th><th>status</th><th></th></tr>
+<tr><th>id</th><th>target</th><th>started</th><th>finished</th><th>status</th><th></th></tr>
 {% for s in scans %}
-<tr><td>{{ s.id }}</td><td class="muted">{{ s.started_at }}</td><td class="muted">{{ s.finished_at or "—" }}</td>
+<tr><td>{{ s.id }}</td><td><code>{{ s.target or "—" }}</code></td><td class="muted">{{ s.started_at }}</td><td class="muted">{{ s.finished_at or "—" }}</td>
 <td>{{ s.status }}</td>
 <td>{% if s.status == "running" %}<a href="/projects/{{ project_name }}/scans/{{ s.id }}/live">watch live</a>{% endif %}</td></tr>
-{% else %}<tr><td colspan="5" class="muted">no scans yet</td></tr>
+{% else %}<tr><td colspan="6" class="muted">no scans yet</td></tr>
 {% endfor %}
 </table>
 <h3>Recent findings</h3>

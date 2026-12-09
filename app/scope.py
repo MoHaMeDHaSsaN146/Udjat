@@ -3,12 +3,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 from functools import lru_cache
 import ipaddress
+import logging
 import os
 from pathlib import Path
 import re
 import tempfile
 import urllib.parse
 import urllib.request
+
+log = logging.getLogger(__name__)
 
 
 def target_host(target: str) -> str:
@@ -285,6 +288,18 @@ def check_or_raise(target: str, project_dir: Path) -> None:
             origin = None
         if origin:
             candidate = origin
+    if project is not None:
+        # Third-party CNAME policy (round item [7], 2026-12-09): a host whose
+        # CNAME points at a SaaS provider is not the target's asset.  The
+        # collector records it; until .scope names it affirmatively, every
+        # target request is refused.  A host that was never recorded is not
+        # affected, so this changes no other rule.
+        from app.third_party import blocks as third_party_blocks
+
+        if third_party_blocks(project.project_dir, candidate, lines):
+            raise PermissionError(
+                f'target {target!r} has a third-party CNAME and is '
+                'unverified; approve a deny rule or confirm ownership first')
     if not is_in_scope(candidate, lines):
         raise PermissionError(f'target {target!r} is NOT in scope; active request refused')
 
@@ -429,10 +444,35 @@ def urlopen(url, *args, **kwargs):
     else:
         url = target
     check_or_raise(target, ctx['project'].project_dir)
+    # A project may select a named header profile (Intigriti's researcher
+    # header is the motivating case).  It is applied here, at the single
+    # target-request gate, so every Python HTTP path carries it.  A dangling
+    # selection is reported as partial coverage, not refused: the operator may
+    # have decided the header is optional.
+    from app import headers as header_profiles
+    header_problem = header_profiles.project_problem(ctx['project'])
+    if header_problem:
+        if header_profiles.project_required(ctx['project']):
+            raise PermissionError(
+                header_problem + ' (required header profile; request refused)')
+        log.warning("%s", header_problem)
+        try:
+            from app.runtime import mark_outcome
+            mark_outcome("note", header_problem)
+        except (ImportError, ValueError, PermissionError):
+            pass
+    profile_headers = header_profiles.project_headers(ctx['project'])
+    if profile_headers and not isinstance(url, urllib.request.Request):
+        url = urllib.request.Request(target, headers=profile_headers)
     # One gate for every target request.  Modules that already asked the
     # operator mark the Request "approved"; a caller-owned fixed query marks
     # it "readonly" (audited, never silently skipped).
     request = url if isinstance(url, urllib.request.Request) else None
+    if request is not None and profile_headers:
+        present = {str(name).lower() for name in request.headers}
+        for name, value in profile_headers.items():
+            if name.lower() not in present:
+                request.add_header(name, value)
     method = (request.get_method() if request is not None else "GET").upper()
     # RFC 9110 lists TRACE as safe and idempotent: it changes no target state
     # and the response is the request echoed back.  It is the only method

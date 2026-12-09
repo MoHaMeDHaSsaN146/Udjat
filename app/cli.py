@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import os
 import re
@@ -11,7 +12,9 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from app import db
-from app.scan import COLLECTORS, DEFAULT_ORDER, ensure_project, run_scan
+from app.scan import (COLLECTORS, DEFAULT_ORDER, ensure_project,
+                      project_targets, run_scan, set_project_targets,
+                      target_project)
 
 logging.basicConfig(
     level=logging.INFO, format="%(levelname)s %(name)s: %(message)s", stream=sys.stdout
@@ -22,6 +25,9 @@ log = logging.getLogger("udjat")
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="udjat", description="Udjat recon CLI (Phase 2)")
     p.add_argument("--target", help="domain to scan, e.g. example.com")
+    p.add_argument("--targets", default=None, metavar="HOST[,HOST]",
+                   help="additional scan roots for one project (comma or newline "
+                        "separated); the first --target remains the project root")
     p.add_argument("--project", default=None, help="project name (default: from target)")
     p.add_argument(
         "--collectors", default=",".join(DEFAULT_ORDER),
@@ -29,6 +35,9 @@ def build_parser() -> argparse.ArgumentParser:
              "(nuclei_scan is active/opt-in, not a default)",
     )
     p.add_argument("--doctor", action="store_true", help="local tool-contract help probes only; no target requests")
+    p.add_argument("--verify-headers", action="store_true",
+                   help="send one loopback echo request to prove the selected "
+                        "header profile is applied; no target traffic")
     p.add_argument("--list-collectors", action="store_true")
     p.add_argument("--list-playbooks", action="store_true",
                    help="validate + list playbooks/*.yaml without scanning")
@@ -439,6 +448,20 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[+] live acceptance recorded for {', '.join(names)}")
         print(adapters.live_claim())
         return 0
+    if args.verify_headers:
+        if not args.project:
+            print("--verify-headers needs --project", file=sys.stderr)
+            return 2
+        from app import headers as header_profiles
+        from app.scheduler import resolve_project
+        try:
+            project = resolve_project(args.project)
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        result = header_profiles.verify_transport(project)
+        print(json.dumps(result, indent=2))
+        return 0 if result.get("ok") else 1
     if args.doctor:
         from app import adapters
         verdicts = adapters.verify(adapters.CONTRACTS, force=True)
@@ -533,11 +556,24 @@ def main(argv: list[str] | None = None) -> int:
             if not db.get_meta(project.db_path, f"scan_config:{args.resume}"):
                 print("legacy scan has no saved plan; provide --collectors explicitly", file=sys.stderr)
                 return 2
-        scan_id = run_scan(project, resume_collectors, scan_id=args.resume,
+        scan_target = scan.get("target") or project.root_target
+        scan_id = run_scan(target_project(project, scan_target),
+                           resume_collectors, scan_id=args.resume,
                            max_workers=workers)
         _print_suggestions(project, scan_id)
         return 0
-    if not args.target:
+    if not args.target and not args.targets:
+        print("--target is required (passive recon still needs an operator target)",
+              file=sys.stderr)
+        return 2
+    raw_targets: list[str] = []
+    if args.target:
+        raw_targets.append(args.target)
+    if args.targets:
+        for line in args.targets.splitlines():
+            raw_targets.extend(part for part in line.split(",") if part.strip())
+    targets = [part.strip() for part in raw_targets if part.strip()]
+    if not targets:
         print("--target is required (passive recon still needs an operator target)",
               file=sys.stderr)
         return 2
@@ -568,17 +604,20 @@ def main(argv: list[str] | None = None) -> int:
         _print_dry_run(preview)
         return 0
     try:
-        project = ensure_project(args.target, args.project)
+        project = ensure_project(targets[0], args.project)
+        targets = set_project_targets(project, targets)
     except ValueError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     print(f"[+] project : {project.name} ({project.project_dir})")
     print(f"[+] target  : {project.root_target}")
+    print(f"[+] targets : {', '.join(targets)}")
     print(f"[+] scope   : {project.scope_path} (passive recon — no match needed to run)")
     print(f"[+] profile : {args.perf_profile}")
     if args.signup_url:
         return _signup_account(project, args)
     from app.runtime import project_lock
+    scan_ids: list[tuple[str, int]] = []
     with project_lock(project.project_dir):
         # Inside the lock: the login writes the session store, which is project
         # state, and the scan that consumes it must not start before it lands.
@@ -592,8 +631,12 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[+] post   : {', '.join(targets)} (saved in settings.json)")
         try:
             with localdb.local_scan(project, enabled=getattr(args, "local_db", False)):
-                scan_id = run_scan(project, collectors, max_workers=workers,
-                                   session=args.session or login_session)
+                for target in project_targets(project):
+                    target_scan_id = db.create_scan(project.db_path, target=target)
+                    run_scan(target_project(project, target), collectors,
+                             scan_id=target_scan_id, max_workers=workers,
+                             session=args.session or login_session)
+                    scan_ids.append((target, target_scan_id))
         except ValueError as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 2
@@ -601,11 +644,14 @@ def main(argv: list[str] | None = None) -> int:
     n_eps = db.count_table(project.db_path, "endpoints")
     n_tech = db.count_table(project.db_path, "tech_stack")
     n_find = db.count_table(project.db_path, "findings")
-    status = db.get_scan(project.db_path, scan_id)['status']
-    print(f"[+] scan {scan_id} {status} — hosts={n_hosts} endpoints={n_eps} "
+    for target, target_scan_id in scan_ids:
+        target_status = db.get_scan(project.db_path, target_scan_id)["status"]
+        print(f"[+] target {target}: scan {target_scan_id} {target_status}")
+    print(f"[+] totals — hosts={n_hosts} endpoints={n_eps} "
           f"tech={n_tech} findings={n_find}")
     print(f"[+] db: {project.db_path}")
-    _print_suggestions(project, scan_id)
+    if scan_ids:
+        _print_suggestions(project, scan_ids[-1][1])
     return 0
 
 

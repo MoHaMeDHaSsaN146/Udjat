@@ -1,0 +1,12 @@
+# Copy to projects/<name>/program.yaml and edit.  The scan reads this file
+# once and logs the rules it found; no header value belongs here.
+platform: intigriti
+handle: anubis_x
+rate_cap: 10
+required_headers:
+  - X-Intigriti-Username
+out_of_scope_classes:
+  - CONFIG          # missing security headers / banner disclosure
+  - CLIENT          # clickjacking without proven impact
+third_party_policy: deny_unverified
+notes_url: ""

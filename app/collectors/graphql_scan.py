@@ -34,9 +34,13 @@ def _confirmed_endpoints(project: Project) -> list[tuple[str, str]]:
     try:
         conn = db.get_conn(project.db_path)
         try:
+            # findings has no hostname column (host_id -> hosts.hostname).
+            # The old query raised "no such column: hostname" and the whole
+            # collector disappeared from every scan.
             cursor = conn.execute(
-                "SELECT hostname, value, raw_json FROM findings "
-                "WHERE kind = 'graphql' ORDER BY id DESC")
+                "SELECT h.hostname, f.value, f.raw_json FROM findings f "
+                "JOIN hosts h ON h.id = f.host_id "
+                "WHERE f.kind = 'graphql' ORDER BY f.id DESC")
             for hostname, value, raw in cursor.fetchall():
                 url = ""
                 try:

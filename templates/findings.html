@@ -9,9 +9,27 @@
 <label>Scan: <select name="scan_id"><option value="">all</option>
 {% for s in scans %}<option value="{{ s.id }}" {% if f.scan_id == s.id|string %}selected{% endif %}>#{{ s.id }} {{ s.started_at[:16] }}</option>{% endfor %}</select></label>
 <label>Search: <input name="q" value="{{ f.q }}" size="18"></label>
+<label>Evidence: <select name="evidence"><option value="">all</option>
+{% for e in evidence_order %}<option value="{{ e }}" {% if f.evidence == e %}selected{% endif %}>{{ evidence_labels[e] }}</option>{% endfor %}</select></label>
 <button type="submit">Filter</button>
 <a href="/projects/{{ project_name }}/findings.csv?category={{ f.category|urlencode }}&kind={{ f.kind|urlencode }}&scan_id={{ f.scan_id|urlencode }}&q={{ f.q|urlencode }}">download CSV of this view</a>
 </form>
+{% if third_party %}
+<div class="card">
+<h3>Third-party CNAME hosts — no active tests</h3>
+<p class="muted">These hosts point at an external SaaS provider. Until you decide, the scope gate refuses target requests to them.</p>
+<table>
+<tr><th>host</th><th>CNAME</th><th>provider</th><th>decision</th></tr>
+{% for t in third_party %}
+<tr><td><code>{{ t.host }}</code></td><td><code>{{ t.cname }}</code></td><td>{{ t.provider }}</td>
+<td><form method="post" action="/projects/{{ project_name }}/third-party/{{ t.host }}/decision" style="display:inline">
+<button name="action" value="deny">deny (third party)</button>
+<button name="action" value="own">confirm ours</button>
+</form></td></tr>
+{% endfor %}
+</table>
+</div>
+{% endif %}
 {% for host, g in grouped.items() %}
 <div class="card">
 <h3><code>{{ host }}</code></h3>
@@ -19,9 +37,9 @@
 <p class="muted">endpoints ({{ g.endpoints|length }}): {% for e in g.endpoints[:30] %}<code>{{ e.method or "?" }} {{ e.path }}{% if e.query %}?{{ e.query }}{% endif %} [service {{ e.service_id or "unresolved" }}]</code>{% if not loop.last %}, {% endif %}{% endfor %}{% if g.endpoints|length > 30 %}…{% endif %}</p>
 {% endif %}
 <table>
-<tr><th>scan</th><th>kind</th><th>category</th><th>value</th></tr>
+<tr><th>scan</th><th>kind</th><th>category</th><th>evidence</th><th>value</th></tr>
 {% for r in g.rows %}
-<tr><td>{{ r.scan_id }}</td><td>{{ r.kind }}</td><td>{{ r.category }}</td><td><a href="/projects/{{ project_name }}/findings/{{ r.id }}">{{ r.value[:220] }}</a>{% if r.endpoint_path %} <span class="muted">({{ r.endpoint_path }})</span>{% endif %}</td></tr>
+<tr><td>{{ r.scan_id }}</td><td>{{ r.kind }}</td><td>{{ r.category }}</td><td><span class="badge">{{ evidence_labels.get(r.evidence_class, r.evidence_class) }}</span></td><td><a href="/projects/{{ project_name }}/findings/{{ r.id }}">{{ r.value[:220] }}</a>{% if r.endpoint_path %} <span class="muted">({{ r.endpoint_path }})</span>{% endif %}</td></tr>
 {% endfor %}
 </table>
 </div>

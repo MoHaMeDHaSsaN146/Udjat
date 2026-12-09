@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %} — Live scan {{ scan_id }}{% endblock %}
 {% block body %}
-<h1>Live scan {{ scan_id }} <span class="muted">{{ project_name }}</span></h1>
+<h1>Live scan {{ scan_id }} <span class="muted">{{ project_name }}</span>{% if snap.scan.target %} <span class="muted">— {{ snap.scan.target }}</span>{% endif %}</h1>
 <div class="card" id="runningbox">
 <div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap">
 {% if not snap.done %}

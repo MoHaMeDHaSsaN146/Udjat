@@ -103,8 +103,8 @@ def _via_waybackurls(host: str) -> list[str] | None:
     return [l.strip() for l in res.stdout.splitlines() if l.strip().startswith("http")]
 
 
-def _via_cdx(host: str) -> list[str]:
-    """Direct CDX API (stdlib). [] on any failure — the always-works tier."""
+def _via_cdx(host: str) -> list[str] | None:
+    """Direct CDX API (stdlib). None on failure, [] for a real empty answer."""
     qs = urllib.parse.urlencode({"url": host + "/*", "output": "json",
                                  "fl": "original", "collapse": "urlkey",
                                  "limit": 5000})
@@ -115,10 +115,10 @@ def _via_cdx(host: str) -> list[str]:
         with provider_urlopen(req, timeout=CDX_TIMEOUT) as resp:
             data = json.loads(resp.read(5_000_000).decode("utf-8", "replace"))
     except (OSError, ValueError, TimeoutError) as exc:
-        log.warning("CDX query failed for %s: %s", host, exc)
-        return []
+        log.debug("CDX query failed for %s: %s", host, exc)
+        return None
     if not isinstance(data, list):
-        return []
+        return None
     urls = [row[0] for row in data[1:] if isinstance(row, list) and row
             and isinstance(row[0], str)]
     return urls
@@ -129,6 +129,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     hosts = db.list_hostnames(project.db_path) or [root]
     findings: list[Finding] = []
     seen: set[tuple[str, str]] = set()
+    failed_hosts = 0
     for host in hosts:
         urls = _via_waymore(host, workdir)
         source = "waymore"
@@ -138,6 +139,9 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         if urls is None:
             urls = _via_cdx(host)
             source = "cdx-api"
+            if urls is None:
+                failed_hosts += 1
+                urls = []
         kept = 0
         skipped_foreign = 0
         skipped_origin = 0
@@ -175,5 +179,10 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         if skipped_origin:
             log.info("wayback_urls: %s skipped %d URLs outside declared origin",
                      host, skipped_origin)
+    if failed_hosts:
+        from app.runtime import mark_outcome
+        mark_outcome("partial",
+                     f"wayback_urls: every archive source failed for "
+                     f"{failed_hosts} of {len(hosts)} host(s)")
     log.info("wayback_urls: %d archived endpoints", len(findings))
     return findings

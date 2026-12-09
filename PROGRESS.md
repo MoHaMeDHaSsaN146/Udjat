@@ -1,5 +1,305 @@
 # PROGRESS.md — Udjat build log
 
+## 2026-12-08 — تشغيل حي على TrueLayer VDP (Intigriti) + إصلاح انهيار التغطية
+
+**الطلب:** تشغيل Udjat على هدف حقيقي (برنامج TrueLayer VDP على Intigriti) من Kali
+`192.168.211.128`، بمشروع مستقل `truelayer-qoder`، لمقارنة نموذجين. قيد من المشغل:
+**ممنوع فتح مشروع النموذج الآخر** — المقارنة عمياء، وكل الأرقام هنا من تشغيلي أنا.
+
+**إصلاح كود واحد (السبب الجذري لانهيار التغطية):**
+- `app/collectors/subdomain_enum.py` — `_via_subfinder` كان يرجّع `None`
+  (⇒ مسار crt.sh الاحتياطي) عند `missing_binary` فقط. أما **رفض السياسة (exit 126)**
+  من بوابة الميزانية/عقد الـadapter فكان يرجّع `[]`، أي «اشتغل وما لقاش حاجة»،
+  فلا يعمل الاحتياطي المجاني. النتيجة المُقاسة حيًا: **مضيف واحد** بدل 137.
+  أُضيف فرع `returncode == 126` ⇒ `return None` مع تحذير.
+  بعد الإصلاح: `subfinder refused by policy — passive fallback: BUDGET BLOCKED…`
+  ⇒ `falling back to crt.sh` ⇒ `subdomain_enum: 137 hostnames`.
+- `tests/test_subdomain_enum_policy_fallback.py` (جديد، 6 اختبارات): رفض الميزانية،
+  رفض عقد الـadapter، غياب الأداة، وضابطان سلبيان — تشغيل ناجح فارغ **لا** يستدعي
+  الاحتياطي، وأسماء خارج النطاق ما زالت تُسقط (Hard Rule 6).
+  الاختباران الجديدان **يفشلان على الكود القديم** (`AssertionError: [] is not None`)
+  وينجحان على المُصلح — مُتحقق منه بمقارنة `git show HEAD:` تحت `trap restore EXIT`.
+
+**بوابة الامتثال لـRoE (مثبتة حيًا، لا بالنية):**
+- `app/headers.py` + البوابة الوحيدة في `scope.py`: كل طلب Python يحمل
+  `X-Intigriti-Username: anubis_x`، ويرفض التشغيل إذا كان الملف الشخصي المطلوب ناقصًا.
+- مسار الـsubprocess يرفض (126) أي أداة في `HTTP_TOOLS` لا تستطيع حمل الهيدر:
+  `HEADER NOT APPLIED: hakrawler cannot carry the required header(s)…` و`feroxbustor`
+  كذلك ⇒ **الأداة لم تُشغَّل أصلًا**، لا أنها اشتغلت بلا هيدر.
+- **فجوة مكتشفة:** `_shell.py:378` — `if name not in HTTP_TOOLS: return cmd, None, None`.
+  إذن **sqlmap وarjun وgowitness وcommix ترسل للهدف بلا هيدر وبلا تحذير**. لذلك لم
+  أعتمد أي عمل sqlmap/arjun/screenshot في هذا التشغيل؛ العلاج المقترح إضافة الأربعة
+  إلى `HTTP_TOOLS` (قرار مشغل، لم يُنفَّذ هنا).
+- الميزانية `rate=2.0, burst=2, inflight=2` مع `--perf-profile low` (عاملان) ⇒
+  ≤4 طلب/ثانية مقابل حد البرنامج 10.
+
+**نطاق مبني من صفحة البرنامج وحدها (22 قاعدة، deny-first):**
+مسموح: `truelayer.com`, `*.truelayer.com`, `*.truelayer-sandbox.com`, `*.zimpler.net`,
+`*.sandbox.zimpler.net`, `*.staging.zimpler.net` + 6 أصول URL بـ`=exact`
+(`checkout-playground/devdocs/identify/okta-oauth2/swish-playground/zimpler-merchant.zimpler.com`).
+مرفوض: `!truelayer.com/contact(/*)` (خارج النطاق بنص البرنامج) + 8 مضيفات CNAME
+لطرف ثالث (`docs.`→readmessl، `docs.houston.`→github.io، `info.`→hubspot،
+`status.`→incident.io، `support.`→zendesk، `mail.`→googlehosted،
+`signin.`/`mcp-auth.`→auth0) تنفيذًا لقاعدة «ممنوع اختبار subdomain مُوجَّه لطرف ثالث».
+تحقق: `blog.zimpler.com`=**False** (باقي `*.zimpler.com` خارج النطاق، fail-closed)،
+`api.mtls.truelayer.com`=True (CNAME إلى ELB خاص بـTrueLayer نفسه).
+
+**النتيجة المُقاسة (مشروعي أنا، لم يُقرأ مشروع غيره):**
+204 مضيفًا، 1952 endpoint (wayback 1248 + crawler 430 + katana 136)، 2500 finding،
+17 مضيفًا حيًا كلها خلف Cloudflare، و**12 اقتراح playbook** — كلها `suggested`،
+لا واحد نُفِّذ.
+
+**مراجعة مستقلة لأخطر الادعاءات الآلية (أدلة خام، لا ادعاء الأداة):**
+- `saas_tool` «Portainer reachable» على 6 مضيفين ⇒ **إيجابي كاذب 6/6**:
+  `truelayer.com/api/status`=**404** HTML (247KB)، `blog.`=**301** Cloudflare،
+  `prisma.truelayer.com/`=**Gatsby 5.15.0**. Portainer الحقيقي يرجّع JSON
+  فيه `Edition`/`Version`؛ الكاشف يكتفي بكود الاستجابة ⇒ يحتاج توقيع JSON إلزاميًا.
+- `cors_policy` «CORS *» على 13 ⇒ **مختلط**: `payment.` و`shopify-admin.` فعلًا
+  `access-control-allow-origin: *`، لكن `auth.` و`console.` **بلا الهيدر أصلًا**.
+  ولا `access-control-allow-credentials: true` في أي رد ⇒ المتصفح يمنع القراءة
+  المصادَقة ⇒ **بلا أثر مُثبت**، والبرنامج يُخرج CORS على endpoint غير حساس من النطاق.
+- `pii_exposure` «labeled PII (account/iban)» على 4 ⇒ **إيجابي كاذب**: الملف
+  `17mwksyjefn89.js` (HTTP 200، 42,836 بايت) **لا يحوي** بريدًا ولا هاتفًا ولا IBAN
+  ولا سلسلة أرقام طويلة؛ إنه **مخطط نموذج PSU** (`id:"psu-account-number"`,
+  `regex:"^\d{7}$"`) — أي توقيع حقل مُسمّى، لا بيانات شخصية.
+- 42 `js_sink` (postMessage/innerHTML/eval/proto-pollution/web-storage-token) ⇒
+  **بصمات ساكنة في bundles، leads لا ثغرات**؛ 3 من المضيفين `pay-mock-*`/`embedded-demo`
+  تجريبية، وpostMessage عابر للأصل **تصميم مقصود** في SDK دفع مدمج. إثباتها يحتاج
+  متصفحًا وجلسة ⇒ محجوب.
+
+**ما هو محجوب صراحة لا مُتجاهَل:** IDOR/BOLA (أسوأ سيناريو #1 عندهم) يحتاج جلستين
+مصادَقتين بدور/tenant مختلفين ولا توجد بيانات اعتماد؛ `authz_matrix` و`capabilities`
+و`form_probe` و`post_probe` لم تُختَر أصلًا لأن هدفها إنتاج مالي حقيقي.
+`port_scan` (~200k مسبار ≈ مجاور لـDoS) و`nuclei_scan` (صاخب ومعظم مخرجاته فئات
+خارج النطاق) قرارا مشغل مؤجَّلان. `mail_hygiene`/`tech_fingerprint`/`cms_scan`/
+`nikto_scan`/`wpscan`/`param_discovery`/`screenshot` مستبعدة إما لفئة خارج النطاق
+أو لعجزها عن حمل الهيدر.
+
+**ثغرة تغطية تشغيلية:** `wayback_urls: CDX query failed … Connection refused` متكرر،
+وhttpx معطّل لأن `~/udjat-venv/bin/httpx` هو **Python httpx CLI** يحجب Go httpx
+(غير المثبت). `live_hosts` سقط سقوطًا صحيحًا إلى مسبار Python.
+
+**الدوسيه:** `agent work/Qoder/dossiers/TRUELAYER_VDP_2026-12-08.md` —
+الـ12 اقتراحًا، أول سطر فيه `MANUAL VERIFICATION REQUIRED — DO NOT AUTO-RUN`،
+مع أوامر curl جاهزة تحمل الهيدر، ومعيار «ضعيف مقابل إيجابي كاذب» لكل بند،
+وتمييز 3 اقتراحات كضجيج matcher يُرفض، و`http-smuggling-probe` يُرفض لأن
+البرنامج يُخرجه من النطاق بلا أثر مُثبت ولأنه يمس حافة Cloudflare مشتركة.
+
+**البوابة:** `scripts/update_docs.py` ثم `--check` ⇒ `Documentation is current`،
+و6/6 اختبارات مُركّزة ناجحة. المجموعة الكاملة شغّالة على Kali وقت الكتابة.
+
+**ملاحظة أمانة:** `PROGRESS.md` يحوي أدلة سابقة لوكيل آخر (Buffy، 2026-12-07) على
+أصول Zimpler من نفس العائلة. **لم أستعملها في أي حكم هنا** — كل الأرقام أعلاه من
+تشغيل `truelayer-qoder` أنا، التزامًا بقيد المقارنة العمياء.
+
+## 2026-12-07 — السيناريوهات 2/4/6: تأكيد بالمتصفح وسحب سلبي على مضيفات CT
+
+**الطلب:** تجربة السيناريو 2 (تحميل الصفحة داخل iframe)، والسيناريو 4 (تسريب
+`s` إلى الـanalytics/الأطراف الثالثة)، والسيناريو 6 (تعرض مضيفات CT الداخلية).
+
+**ما نُفّذ (قراءة فقط، على Kali):**
+- `agent work/Buffy/scenario-2-4-6.sh` و`...-followup.sh`؛ الأدلة في
+  `/home/kali/udjat-run/scenario-checks/20261207-211122/` و
+  `followup-20261207-211355/` ونسخة على المشاركة في `agent work/Buffy/`.
+- S2: غياب `X-Frame-Options` و`CSP` و`CSP-Report-Only` و`nosniff`
+  و`Referrer-Policy` وHSTS على `checkout-v2` و`checkout-v2.sandbox`
+  و`identify`. Chromium/Playwright حمّل `checkout-v2/?udjat_frame_probe=2`
+  داخل iframe عابر للأصل: العنوان `Zimpler`، 55 عنصرًا، 59,141 بايت DOM،
+  بلا `chrome-error` ⇒ الصفحة قابلة للتأطير فعليًا.
+- S4: canary في `?s=` ظهر في أجسام POST إلى
+  `browser-intake-datadoghq.eu/api/v2/rum` (4 طلبات)،
+  `rs.eu1.fullstory.com/rec/page`، `api-v2.zimpler.net/api/checkout/analytics`،
+  و`api-v2.zimpler.net/api/checkout/messages`. الكود يرسل
+  `{fs_id, session_id, url, user_flow}` إلى `/checkout/analytics` ويضبط
+  FullStory `broker_session_id`. الـReferer لم يحمل التوكن (سياسة المتصفح
+  الافتراضية `strict-origin-when-cross-origin`)، فالتسريب في جسم الطلب لا الرأس.
+- S6: معظم أسماء CT لا تُحل علنًا (`argocd-*`، `minio`، `registry`، `nats`،
+  `vpn`، `intra`، `card-api`، `cards`، `elevator`، `support`، `tooling`،
+  `kroki`، `production`، `staging`، `sandbox`، `laserblast`) ⇒ DNS داخلي فقط.
+  `psd2` 404 (19B) ويكشف `public-jwks-service.certificate-service` عبر
+  `x-envoy-decorator-operation`؛ `aws-elevation` 403 من API Gateway
+  (`MissingAuthenticationTokenException`)؛ `okta-oauth2.tooling` و
+  `okta-oauth2.zimpler.com` 302 إلى Okta (تدفق OAuth متوقع)؛
+  `gitlab.tooling` يُحل (63.185.220.181) لكن 443 timeout ⇒ مفلتر.
+- لا POST جديد، ولا محاولة auth، ولا DoS. لا تغيير كود.
+
+**الأثر:** السلسلة صارت مدعومة بدليل تنفيذ لا بهيدرز فقط: جلسة bearer في
+الـURL + صفحة قابلة للتأطير + توكن يُرسل إلى Datadog/FullStory. قراءة PII بعد
+الإرسال ما زالت غير مثبتة وتحتاج test BankID؛ وتسريب التوكن للـanalytics finding
+مستقل مؤكد.
+
+## 2026-12-07 — توسيع المسارات + open redirect مؤكد على `bank-app-redirect`
+
+**الطلب:** توسيع البحث ضمن الـscope على باقي الدايركتوريز/المسارات.
+
+**ما نُفِّذ (قراءة فقط، ~210 GET/HEAD، 0.45s بين الطلبات، بدون متابعة redirects):**
+- `agent work/Buffy/path-discovery.sh`: 12 مضيفًا داخل الـscope، ومقارنة كل مسار
+  بـsha1 للـshell بتاع نفس المضيف (ممنوع catch-all يبان كمسار).
+- `checkout-v2` و`.sandbox`: كل `/v4/{country}/{step}` يرجّع نفس الـshell
+  (الحجم = baseline + طول المسار) ⇒ catch-all، وليست مسارات حقيقية.
+- `identify`: كل المسارات المجسّبة 404؛ `/api/identify` GET → 405 (POST فقط).
+- `api-v2`: الكل 405/400 ما عدا `/api/checkout/bank-app-redirect` → 200 HTML.
+- `checkout-v2/robots.txt` (60B): `User-agent: FullStoryBot Allow: /` و
+  `User-agent: * Disallow: /`.
+- فحص HEAD لملفات حساسة على 4 مضيفات (`.env`, `.git/*`, `config.json`,
+  `server-status`, `actuator/*`, `metrics`): **كلها 404**.
+- `zimpler.net` apex 301 → `zimpler.com` (خارج الـscope، لم يُتابع)؛ `www` لا DNS؛
+  `checkout-playground`/`devdocs`/`swish-playground`/`merchant` → 302 إلى Okta
+  (SSO متوقع)؛ `swish-proxy`/sandbox كلها 404.
+
+**Open redirect مؤكد (client-side):**
+- `GET /api/checkout/bank-app-redirect?url=<https URL>` يرجّع صفحة تنفّذ
+  `window.location.href = target.href` بعد فحص `protocol === "https:"` فقط،
+  بدون allowlist للـhost. `isAllowedOrigin` (substring `indexOf("zimpler")`)
+  يخص `postMessage` فقط وليس باراميتر `url`.
+- إثبات Chromium: `https://zimpler.example.org/udjat` و`https://example.com/udjat`
+  بدآ navigation (اعتُرض وأُلغي قبل الخروج)؛ `http://example.com/udjat` لم يبدأ
+  (الفحص scheme فقط). صفر requests وصلت للخارج.
+- التصنيف: CWE-601، severity low–medium؛ التأثير phishing من مضيف API موثوق.
+  لا يسرّب `s`. الـcoverage card الموجودة (`open-redirect`, `bounded_probe`)
+  تغطي الفئة؛ هذا تأكيد يدوي بالمتصفح وليس automated finding جديدًا.
+
+## 2026-12-07 — POST مجهول واحد: عقد جلسة checkout-v2 ومصدر `s`
+
+**الطلب:** المستخدم سمح بـPOST بشرط عدم الحذف/التوقيع. نُفِّذ POST واحد فقط
+لإنشاء جلسة مجهولة (بدون PII)، ثم قراءة جلستنا من عميلين.
+
+**ما نُفِّذ:**
+- `POST https://identify.zimpler.com/api/identify` بجسم `{"country_code":"SE"}`
+  → 200 و`user_form_url`. قيمة `s`: **20 خانة، غير رقمية** (ليست ID متسلسل؛
+  لا ادعاء enumerability).
+- متصفح نضيف (بلا كوكيز) فتح الرابط: العنوان `Logga in med BankID – Zimpler`،
+  والصفحة نادت:
+  - `POST /api/checkout/messages` بجسم
+    `{"broker_session_id":"<s>","payload":{...},"payload_type":"cmd.start"}`
+    → 204.
+  - `GET /api/checkout/messages?afterId=…&brokerSessionId=<s>` → 200
+    `{"messages":[…]}` (~3.3KB لكل رد).
+  - `POST /api/checkout/analytics` بجسم فيه `session_id:<s>` والـURL كامل.
+- الكوكيز (`csrf_token`, `_z_usid`, `_z_bucket`, `fs_*`, `_dd_s`) تُنشأ بعد
+  تحميل الصفحة؛ طلب الصفحة نفسه بلا `Set-Cookie`.
+- curl خام بنفس `s` بدون bootstrap → 403
+  `{"error":"Invalid or missing CSRF token"}`؛ بدون توكن → 400
+  `{"error":"brokerSessionId missing"}`. الهيدرز: `access-control-allow-origin: *`،
+  `allow-methods: GET,POST,PUT,DELETE`، و`hal-9000`.
+- POST ثانٍ مجهول (للمقارنة فقط): 200، والتوكن الجديد 20 خانة غير رقمي أيضًا.
+- لا PII، ولا موافقة/توقيع، ولا حذف، ولا enumeration. POSTان فقط هذه الجولة.
+
+**الأثر:** أي شخص يملك `s` يفتح الجلسة في متصفح نضيف ويقرأ رسائلها عبر الـAPI
+(token + CSRF bootstrap تلقائي)؛ الـCSRF ليس حاجزًا لمن يملك التوكن. تبقى
+قراءة هوية/PII بعد إتمام BankID غير مثبتة.
+
+## 2026-12-07 — مكتبة هيدرات لكل مشروع + preset Intigriti + إعادة تسمية مشروع TrueLayer
+
+**الطلب:** إضافة هيدر مخصص يكتب المشغّل اسمه وقيمته بنفسه، واختياره عند إنشاء
+المشروع، مع preset لـIntigriti؛ وألا يُرفض الطلب عند تعذّر الهيدر بل يُعلَن
+النقص؛ وإعادة تسمية المشروع إلى اسم البرنامج + «deepseek».
+
+**ما نُفّذ:**
+- `app/headers.py` (جديد): مكتبة عالمية واحدة في
+  `~/.local/share/udjat/header_profiles.json` (override `UDJAT_HEADER_PROFILES`)،
+  ملف بصلاحيات 0600، CRUD، تحقق صارم من اسم الرأس/القيمة (CRLF مرفوض)،
+  `PRESETS` لـIntigriti، وربط المشروع بالبروفايل في `settings.json`
+  (`header_profile`) مع علم `required` (إلزامي/اختياري).
+- `app/scope.py`: حقن هيدرات البروفايل في كل طلب هدف عبر البوابة الواحدة؛
+  الهيدر الصريح في الطلب يفوز. بروفايل **required** مفقود ⇒ `PermissionError`
+  ولا يُرسل الطلب؛ بروفايل **optional** مفقود ⇒ تحذير و`note` والطلب يمرّ.
+- `app/collectors/_shell.py`: `HEADER_FLAGS` للأدوات المتحققة الأعلام على Kali
+  (`httpx`, `katana`, `nuclei`, `ffuf`, `whatweb`). مع بروفايل **required**،
+  أداة HTTP لا تدعم الهيدر **لا تُشغَّل** (`ShellResult 126` + `partial` +
+  `HEADER NOT APPLIED`)؛ ومع **optional** تكمل ويُسجَّل `note`. القيمة لا تظهر
+  في السجل، وأدوات DNS/TLS لا تُحذَّر أصلًا.
+- `app/web.py` والقوالب: صفحة `/headers` (إنشاء/تعديل/حذف + preset + شرح قدرات
+  الأدوات)، اختيار البروفايل في `/start` و`/projects` وصفحة المسح، وعرضه في
+  صفحة المشروع.
+- المشروع أُعيد تسميته `deepseek` → `truelayer-deepseek` في شجرة التشغيل وعلى
+  المشاركة مع `project_meta.name`. أُنشئ بروفايل `intigriti`
+  (`X-Intigriti-Username: anubis_x`، required) ورُبط بالمشروع.
+- `tests/test_header_profiles.py` (جديد): 18 اختبارًا (المخزن/التحقق/الربط/
+  الحقن في `urlopen` و`_shell`/البروفايل المحذوف required وoptional/حجب
+  الأداة غير الداعمة عند required/عدم تحذير أدوات DNS لأنها لا ترسل HTTP).
+
+**التحقق على Kali:** `python3 -m unittest discover -s tests -p
+"test_header_profiles.py"` → 18 tests OK. `update_docs.py` ثم `--check` →
+rc=0 «Documentation is current». الفحص الكامل: 4893 اختبارًا في 1892.7s،
+skipped=2، وفشل واحد غير متعلق بالهيدرات: `test_phase16` كان بيطالب README
+بسطر `openrouter.ai/api/v1` الذي حُذف في إعادة كتابة README السابقة؛ أُعيد
+السطر (مع `function-calling`) وأُعيد الاختبار المتأثر → OK. لم يُعَد الفحص
+الكامل بعد تعديل README النصي فقط. **تحديث required/optional:** أُعيد الفحص الكامل: **4894 اختبارًا في 1825.055s، OK (skipped=2)**؛ focused = 18 OK؛ update_docs.py --check rc=0.
+
+**نطاق VDP (تأكيد المشغّل 2026-12-07):** البرنامج هو **TrueLayer VDP**؛
+الصفحة العامة تسمح بـ`*.truelayer.com` (Tier 1) و`*.truelayer-sandbox.com`
+(Tier 3) وأصول Zimpler، بينما برنامج الـBug Bounty يستثني
+`api.truelayer[-sandbox].com` صراحةً. الـ`.scope` الحالي بقي على
+`api.truelayer-sandbox.com` (مجموعة فرعية صالحة) حتى قرار التوسيع.
+
+**التالي:** بعد وصول credentials من Intigriti: إنشاء sandbox app على
+`api.truelayer-sandbox.com` واختبار auth flows read-only مع الهيدر.
+
+## 2026-12-07 — مشاريع متعددة الأهداف: سكان لكل دومين ونتايج متقسّمة
+
+**الطلب:** مشروع واحد يقبل أكثر من دومين، دورة الكشف تلف على كل الأهداف،
+والنتايج تبان متقسّمة لكل دومين.
+
+**ما نُفّذ:**
+- `app/scan.py`: `project_targets()` (JSON في `project_meta.targets` مع
+  fallback إلى `root_target`)، `set_project_targets()` (تطبيع/dedup، إبقاء
+  الـroot أولًا، رفض CIDR، وإضافة سطر scope لكل هدف جديد)، `target_project()`
+  (نسخة من نفس المشروع بـroot مختلف)، و`auto_scope_lines_many()` (Auto
+  يغطي كل الأهداف ويحافظ على قواعد `!`).
+- `app/db.py`: عمود `scans.target` مع ترقية guarded `ALTER`،
+  `create_scan(db_path, target=...)`، وإرجاع `target` من `get_scan`/
+  `list_scans`، و`target_breakdown()` لتجميع hosts/findings حسب الهدف.
+- `app/cli.py`: `--targets HOST[,HOST]` بجانب `--target` (الـroot)، سكان
+  مستقل لكل هدف مع طباعة scan id/status لكل هدف، و`--resume` يستخدم
+  `scans.target` المحفوظ.
+- `app/web.py` والقوالب: إنشاء مشروع متعدد من `/projects`، إضافة أهداف من
+  صفحة المشروع (`POST /projects/<name>/targets`)، Auto scope لكل الأهداف،
+  فحص أن كل هدف داخل الـscope المختار، إنشاء scan لكل هدف وتشغيلها تتابعيًا
+  في thread واحد (`_run_multi_scan_bg`)، عرض جدول Targets + عمود target في
+  Scans، وعرض الهدف في صفحة live.
+- `tests/test_multi_target.py` (جديد): 9 اختبارات (fallback/تطبيع/dedup/
+  root-first/رفض CIDR/`scans.target`/تجميع findings/Auto scope/ensure_project).
+
+**التحقق:** focused (multi-target + integration + web startup/exports/async +
+DB indexes) كلها OK؛ `update_docs.py --check` → rc=0. الفحص الكامل:
+**4903 اختبارًا في 2168.910s — OK (skipped=2)**.
+
+**سكان 5/6/7 (3 أهداف):** `api.truelayer-sandbox.com` / `www.truelayer.com` /
+`sandbox.zimpler.net`، كلهم `partial` (الأدوات التي لا تحمل الهيدر skipped،
+و`subdomain_enum` budget-blocked). الإجمالي: 100 findings، 21 endpoints،
+16 tech؛ التقسيم 69 / 23 / 8. `www.truelayer.com` بيرجع 301 إلى
+`truelayer.com` (خارج الـscope)، و`tech_fingerprint` رفض الطلب — ده سلوك
+الـscope الصحيح. الترتيب: 33/27/29 findings لكل scan.
+
+**إصلاحان بعد السكان:** `target_budget.hosts` بقى يتخطى قواعد wildcard
+(كانت `Budget.configure` ترفض `*.zimpler.net` وتلغي تطبيق الـbudget كله)،
+و`_persist` بقى يحافظ على `parent_domain` للمضيف الأجنبي بدل ما يحسبه من
+root السكان الحالي ويكتب فوق تجميع الهدف الأصلي (`db.host_parent_domain`).
+صُححت صفوف المشروع الحالي، والـbreakdown بقى 3 أهداف صحيحة.
+**التحقق بعد الإصلاحين:** 11 اختبار multi-target + حزمة focused
+(`test_target_budget`, `test_budget*`, `test_integration`, `test_services`,
+`test_project_index_row`, `test_db_query_indexes`) كلها OK. الفحص الكامل
+4903 كان قبل الإصلاحين الصغيرين، ولم يُعَد بعدهما.
+
+**Zimpler live pivot (scan 8):** الأصول الستة الصريحة في `zimpler.com`
+اتفحصت read-only: خمسة (checkout-playground/devdocs/okta-oauth2/
+swish-playground/zimpler-merchant) بترجع 302 إلى `zimpler.okta.com`
+(طرف ثالث خارج الـscope) مع `redirect_uri` مطابق للمضيف؛
+`identify.zimpler.com` هو الوحيد 200 ("Zimpler Onboarding"، SvelteKit/
+Envoy). اتضاف كهدف واتعمل له scan 8 (partial، 3m18s): 28 endpoints،
+5 js_sink، وfinding `security_headers` ناقص فيه CSP وX-Frame-Options وHSTS
+وX-Content-Type-Options وReferrer-Policy. الهيدرز اليدوية كشفت كمان
+`x-envoy-decorator-operation: ugly-aml.ugly-aml.svc.cluster.local:80/*`
+و`x-served-by: glenn-external` (تسريب بنية داخلية). JS analysis لقي
+`POST /api/identify {country_code}` بيرجع `user_form_url`؛ الـPOST
+state-changing و**لم يُنفَّذ** — dossier في
+`agent work/Buffy/dossiers/identify-api-identify-post.md`.
+`www.truelayer.com` 301 إلى apex خارج الـscope، و`sandbox.zimpler.net`
+DNS ميّت/502 عابر. Scan 8 لمس مضيفين تانيين لأن بعض الـcollectors بتقرأ
+كل hosts المشروع؛ التجميع بالمضيف صحيح لكن عزل الـscan لكل هدف ليس تامًا
+بعد.
+
 ## 2026-12-07 — واجهة عامة ثنائية اللغة وإزالة بوابات المختبر من دليل الإعداد
 
 - `README.md`: صفحة تعريف ثنائية اللغة (عربي أولًا ثم إنجليزي): ما يفعله
@@ -9009,3 +9309,291 @@ target_map + crawl_modes + endpoint_inputs). `update_docs.py` ثم `--check` →
 حسب طلب المشغّل. لا commit/push.
 **التالي:** تشغيل full suite فقط بعد كلمة المشغّل «خلص كله»، ثم عرض الصفحة في
 متصفح على Kali إن طُلب.
+
+**Zimpler checkout-v2 chain (manual, 2026-12-07):** بعد موافقة المشغّل،
+`POST /api/identify` بـ`{"country_code":"SE"}` رجع 200 وسيشن URL على
+`checkout-v2.zimpler.net` مع bearer `s`، بدون `Set-Cookie`. نفس الـURL
+اتفتح من curl بدون كوكيز (200)؛ الصفحة Next.js/BankID identification.
+`checkout-v2` ناقصة CSP/XFO/HSTS/nosniff/Referrer-Policy وبترجع
+`x-envoy-decorator-operation: checkout.checkout.svc.cluster.local:80/*`
+و`x-served-by: glenn-external`. طلب POST تاني بحقول
+`merchant_site`/`merchant_ref`/`product_type` إضافية اتجاهلت (مفيش mass
+assignment)؛ و`merchant_site=https://example.com` على نفس `s` اتعكس في
+RSC/search params فقط، من غير sink مؤكد (مفيش open redirect مؤكد).
+`swish-proxy.sandbox.zimpler.net` 404. الـbundle بيبعت
+`url:window.location.href` (فيه `s`) إلى `/checkout/analytics` وFullStory
+مع `broker_session_id`، وبيحمّل Datadog — دليل static من الـbundle، مش
+ملاحظة من browser. سلسلة impact محتملة: إنشاء سيشن مجهول + bearer token
++ مفيش ربط بالمتصفح + غياب XFO/CSP = session fixation/clickjacking على
+فلو BankID؛ لو صفحة ما بعد الإرسال بتعرض الهوية/الحساب فهي PII exposure.
+الـreadback النهائي **لم يتأكد** لأنه يحتاج test BankID/هوية مضبوطة؛
+مفيش PII حقيقي اتسجل. الهدف `checkout-v2.zimpler.net` اتضاف للمشروع.
+
+**CT + in-scope host sweep (manual, 2026-12-07):** `crt.sh` رجع 49 اسمًا
+لـ`zimpler.net` و137 لـ`truelayer.com` (`zimpler.com` و`truelayer-sandbox.com`
+رجعوا 502). أسماء Zimpler المهمة: `argocd-production/production/sandbox/staging/tooling`،
+`gitlab.tooling`، `minio.tooling`، `registry.tooling`، `vpn`، `intra`،
+`aws-elevation`، `elevator`، `psd2`، `card-api`، `cards`، `www.card-api`،
+`production/staging/sandbox`، `support(.staging/.sandbox)`، `tooling`،
+`laserblast*.tooling`، `kroki.tooling`، `nats-public-*`/`nats-staging-*`،
+`ng-proxy.sandbox`/`sp-proxy.sandbox`، `okta-oauth2.tooling`، `zimpler.net`.
+أسماء TrueLayer المهمة: `grafana`/`graphana`، `devops`، `aqua`، `clearbank-api`،
+`console-backend`، `clients-api`، `connect`، `api.agent-monitoring`، `alertiplex`،
+`hmac`، `banks`، `auth-psu/auth-v2/auth-analytics`، `event-registry`،
+`gitops-watcher-rs`، `frontend-providers-api`، `data-api-test`، `demo-api`،
+`demo-alpha-api`، `ecommerce-demo`، `embedded-demo`، `donate(.api)`، `hello`،
+`availability`، `classification-status`، `chattea`، `docs.houston`، `amazon(.mtls)`،
+`amazon-payments.mtls`، `admin.agent-monitoring`، `agent-monitoring(-admin/-api)`.
+هذه أسماء CT فقط وليست إثبات تعرض؛ لم تُعمل لها GETs بعد.
+Read-only host sweep مؤكد: `docs` 200 (HSTS/nosniff/XFO Deny)، `auth` 200 OIDC
+(issuer/authorize/token/par/ciba)، `auth-sandbox` 200 OIDC، `console` 200
+(CSP/Referrer-Policy/HSTS)، `status` 200 (Vercel)، `api`/`api-sandbox` 401
+`application/problem+json` مع CSP/XFO/HSTS/nosniff/referrer، `app` 404،
+`developers`/`checkout` DNS no. Zimpler: `checkout-v2` 200 بدون هيدرز أمنية
++ `checkout.checkout`، `checkout-v2.sandbox` 200 (بيئة اختبار حية!)،
+`checkout-v2.staging` 503، `api-v2`/`api-v2.sandbox` 404 و`/api` 405
+`hal-9000.hal-9000`، `api-v2.staging` 503، `checkout-assets` 403 S3،
+`swish-proxy`/sandbox 404 `swish-proxy.swish-proxy`، `swish-proxy.staging` 503،
+`identify` 200 `ugly-aml`. الـconsole CSP كشف `pay`/`payment`/`signin`/`login`
+(تحت truelayer) كسطح دفع/auth لم يُفحص بعد.
+Scan 8 DB: 44 endpoint (37 identify/10 www/10 api/6 sandbox)، 5 js_sink،
+1 security_headers، 3 external_ref، 3 http_unreachable، 4 live_host، 5 tech،
+3 relationships فقط (www.w3.org/svelte.dev/localhost). `scan_checkpoints` مفيهاش
+عمود `id` فالاستعلام بـ`order by id` فشل. `run.log` أكد إن `truelayer.com`
+(apex) اترفض scope أثناء redirect `www`. `checkout-v2` في `project_meta.targets`
+لكن مفيش scan له. `session-fixation-check` موجود في playbooks و`coverage.json`
+فيه صف `session-fixation`؛ السلسلة اليدوية مسجلة في dossier/PROGRESS لكن
+مفيش automated_finding جديد.
+## 2026-12-07 — مراجعة JS الـcheckout: source maps عامة + فحص كود العميل
+
+قراءة الـ12 bundle اللي اتسجلوا في `scenario-checks/20261207-211122/s4-js-*.js`
+(1,180,281 بايت، build `17af7bd8`، الأصل `checkout-assets.zimpler.net`).
+
+- كل chunk فيه `sourceMappingURL`، و**الـ12 map كلها ترجع 200 بدون جلسة**
+  (1,035–1,281,718 بايت، `binary/octet-stream`)، وكلها JSON صالح فيه
+  `sources` + **`sourcesContent`**: 971 مدخل، 878 ملف فريد، ~3.5MB سورس أصلي.
+  الشجر: `apps/checkout/src` 84، `packages/ui/src` 99، `packages/utils/src` 17،
+  `packages/themes/src` 1، والباقي node_modules.
+- لا secrets: `sk_live_`/`pk_`/`AIza`/`AKIA`/`ghp_`/`xox`/`BEGIN … PRIVATE KEY`/
+  `client_secret` كلها صفر. توكنات Datadog `pub…` و RUM app id و FullStory org id
+  معرّفات عامة بالتصميم. لا كود سيرفر ولا `.env` في أي map.
+- كود العميل (من الـTS الأصلي، مش minified):
+  - فحص الـorigin في `useEidRedirect.ts:24` و`useAuthRedirect.ts:110` هو
+    `includes("zimpler") || includes("localhost")` — يتجاوز بأي أصل فيه الكلمة
+    (`zimpler.attacker.tld`). في `useAuthRedirect` الرسالة المقبولة بتحقن
+    `return_url` في الجلسة عبر `submitBankAuthRedirect`. **candidate**، لأن
+    تحقق السيرفر من `return_url` لم يُختبر.
+  - `useSwishPayment.ts:32-41`: لو `session.merchant.merchant_site` فاضي/غير
+    صالح، بيتبعت `{swish:{token, url:deep_link}}` لـ`window.parent` بـ`"*"`.
+    الصفحة قابلة للتأطير (سيناريو 2) → تسريب توكن دفع لو الإعداد ناقص.
+    **candidate مشروط**، لم يُثبت وجود merchant بدون `merchant_site`.
+  - `providers/datadog.tsx:85-112` بيعمل postMessage بـ`"*"` بس داخل
+    `ENVIRONMENT === "development"` فقط → **ليس تسريبًا** في prod/sandbox.
+  - `useEidRedirect.ts:58` و`useAuthRedirect.ts:208` بيبنوا
+    `${NEXT_PUBLIC_ZIMPLER_API}/checkout/bank-app-redirect?url=…` للـpopup:
+    ده يفسر خطورة open redirect المسجل — الـstub جزء من مسار الدفع الطبيعي.
+  - `broker_session_id` يتسجل في Datadog logs/RUM global context
+    (`datadog.tsx:67-69,149-151`) وFullStory page property
+    (`useTracking.ts:38`) — تأكيد لسرب السيناريو 4 من المصدر.
+  - `useDatadogStorage.ts` يقرأ `broker_session_id` السابق من
+    `localStorage["_dd_c_logs_2"]` ويبعته `previous_session_id` في `cmd.start` —
+    ربط جلسات في التحليلات، ملاحظة خصوصية فقط.
+- Udjat: `app/capabilities/source_map_probe.py` موجود بالفعل، لكنه يتابع
+  scripts الـ**same-origin** فقط؛ هنا الصفحة على `checkout-v2` والأصول على
+  `checkout-assets`، فالـprobe هيرجع "no same-origin script". فجوة حقيقية
+  تستحق متابعة bounded (سماح بـsame-site asset host مع فحص scope) — **لم يُعدّل كود**.
+- Dossier: `agent work/Buffy/dossiers/js-bundles-sourcemaps-client-review.md`.
+  الأدلة: `/home/kali/udjat-run/maps-audit/` و`maps-src/` و`js-audit*.txt`,
+  `js-maps-audit.txt`.
+- الحدود: بلا جلسة، بلا تحقق من `return_url` أو غياب `merchant_site`،
+  لم تُفحص builds قديمة (تجنبًا للـenumeration).
+
+## 2026-12-07 (جولة 2) — مسح إضافي: bypass لفحص الـorigin + تسريب اسم خدمة داخلية
+
+- **F8 مؤكد**: صفحة `bank-app-redirect` فيها مسار `postMessage`
+  (`{type:"zimpler:bank_app_redirect", url}`) محمي بـ`origin.indexOf("zimpler")`.
+  إثبات Chromium A/B مع إلغاء أي navigation خارجي: من
+  `http://zimpler.127.0.0.1.nip.io:8081` حصلت محاولة navigation إلى
+  `example.com`، ومن `http://127.0.0.1.nip.io:8081` لم تحدث. نفس أثر F3،
+  لكنه يثبت أن الـallowlist ليس ضابطًا؛ إصلاح `?url=` وحده يترك المسار مفتوحًا.
+- **F9 مؤكد**: `POST /api/identify` يرجّع
+  `x-envoy-decorator-operation: ugly-aml.ugly-aml.svc.cluster.local:80/*`
+  و`x-served-by: glenn-external` لأي مجهول — كشف namespace/service داخلي
+  (CWE-200، منخفض).
+- **N1**: `/api/identify` بيصدر جلسة لأي حد (POST `country_code` فقط) ويرجّع
+  `user_form_url` على `/v4/<cc>/identification?...&s=...`. إعادة POST مع
+  `merchant_site`/`merchant_ref`/`product_type` **لم** تعكس قيمنا → merchant_site
+  لا يمكن ضبطه من هنا، وF6 تفضل مشروطة.
+- **مُستبعد (R5–R11)**: Referer للطرف الثالث origin-only بلا `?s=`؛ صفحة `?s=`
+  `no-store`؛ انعكاس `?country=` URL-encoded داخل RSC فقط (لا XSS)؛
+  `js_sink proto-pollution` على identify = false positive (SvelteKit بيرمي على
+  `__proto__`)؛ CORS `*` بلا Allow-Credentials + CSRF → لا قراءة cross-origin؛
+  `checkout-assets` 403 CloudFront بلا listing؛ كل `dangerouslySetInnerHTML`
+  عبر DOMPurify.
+- **حساب مساهمة الأداة**: 8 scans كلها `partial`، 166 finding (89 endpoint،
+  21 tech، 12 live_host، 11 http_unreachable منها false positives على 401،
+  8 waf تكرار، 8 subdomain، 5 js_sink، 4 nikto، 3 mail_hygiene، 3 external_ref،
+  1 security_headers، 1 robots_disclosure)، و115 suggestion كلها `suggested`
+  بلا تنفيذ. الـhosts الممسوحة: api.truelayer-sandbox.com، www.truelayer.com،
+  sandbox.zimpler.net، identify.zimpler.com (+ w3.org/svelte.dev/localhost
+  contamination) — **`checkout-v2`/`api-v2`/`checkout-assets` لم تُمسح أصلًا**.
+  الـsecurity_headers الوحيد على identify (نفس فئة F1 لكن على مضيف تاني)،
+  والـjs_sink الخمسة طلعت FP عند الترياج. لا شيء من F1–F9 جاء من الأداة.
+  التقدير: الأداة ≈15% (بنية وجرد وإشارة واحدة)، والتحليل اليدوي ≈85%.
+- ملفات: `agent work/Buffy/headers-and-surface-probe.sh`,
+  `poc/stub-postmessage-debug.py`, `poc/stub-postmessage-control.py`,
+  `poc/stub-postmessage-ab*.py`, `poc/identify-params.py`،
+  والملحق في `checkout-attack-surface-map.txt`. الأدلة: `headers-probe.txt`,
+  `postmessage-ab.json`, `/tmp/stub.html`.
+
+## 2026-12-08 (جولة 3) — ترياج كامل لكل مخرجات Udjat (281 عنصر)
+
+- راجعت كل الـ166 finding + 115 suggestion من `project.db` وأعدت اختبار كل
+  عائلة اقتراحات ببروبات read-only. التقرير: `agent work/Buffy/tool-findings-triage.txt`،
+  السكربتات: `validate-playbooks.sh` و`verify2.sh`.
+- **النتيجة**: مشكلة أمنية حقيقية فريدة واحدة فقط من الأداة — finding #112
+  (identify.zimpler.com ناقص CSP/XFO/HSTS/XCTO/Referrer-Policy، مؤكد بالبروب).
+  صفر ثغرات قابلة للتقديم.
+- **findings 166**: 143 صحيح/معلوماتي (89 منها جرد URLs مكرر)، 19 غلط،
+  4 ليست findings (3 رفض scope + DKIM غير قابل للتحقق).
+- **suggestions 115**: 4 صالحة فقط وكلها نفس finding #112 (transport-hygiene،
+  hsts-missing، frame-protection، clickjacking)؛ 111 غلط/غير قابل للتطبيق.
+- **أدلة الإسقاط**: SPF/DMARC موجودين فعلاً (p=reject) رغم أن الأداة قالت
+  missing؛ `POST /api/identify` بـform/text-plain → 403 CSRF (فلا content-type
+  confusion)؛ mass-assignment لا يُعكس (N1)؛ js_sink الخمسة FP (proto-pollution
+  = حراسات axios، innerHTML = Svelte template runtime، location-assign =
+  مطابقة `Object.assign`/`assignedSlot`)؛ traversal 307→`/etc/passwd`→404؛
+  robots = `Disallow: /` بلا مسارات؛ "no-waf" يناقض `server: cloudflare`؛
+  sandbox.zimpler.net صار NXDOMAIN.
+- **مقارنة**: لا شيء من F1–F9 جاء من الأداة؛ الأداة ساهمت بجرد أصول identify
+  وإشارة الـheaders فقط.
+
+## 2026-12-08 (جولة 4) — مطابقة النطاق والاستثناءات: ماذا يُقدَّم فعلاً
+
+- المصفوفة الكاملة: `agent work/Buffy/program-scope-and-impact.md`.
+- البرنامج (TrueLayer VDP على Intigriti) يستثني نصًا: missing security headers،
+  clickjacking without proven impact، tokens leaked to third parties، verbose
+  messages without sensitive info، banner/version disclosure، CORS على
+  non-sensitive، session non-invalidation، وكل ما يتعلق بـSPF/DMARC/DKIM.
+  ⇒ **F1 وF4 وF9 لا تُقدَّم**، وأي ملاحظة CORS/headers ميتة.
+- الوحيد القابل للتقديم: **F3/F8** (open redirect في `?url=` + تجاوز
+  `origin.indexOf("zimpler")` في الـstub) — مؤكد A/B، شغال على
+  `api-v2.zimpler.net` و`api-v2.sandbox.zimpler.net` (نفس الـ4,083 B)،
+  وغير مستثنى. الأثر phishing فقط لأن الـstub **لا يمرّر** `s`
+  (بيقرأ `url` وحده) ⇒ تقرير واحد Low.
+- F2/F5/F6/F7 (PII/cross-account) هي اللي تستاهل، لكن كلها محتاجة `s`
+  checkout session أو bank auth state: محجوبة. `checkout-v2.sandbox` شغال
+  (build 42246c00) لكن مفيش merchant/بوابة عامة لإنشاء جلسة.
+- الأكونت: Zimpler مفيش credentials (نص البرنامج)؛ كل `*.zimpler.com`
+  بتروح `zimpler.okta.com` (طرف تالت، خارج النطاق). TrueLayer Console
+  اختياري بـ`@intigriti.me` ويفتح T1 فقط، مش مطلوب لأي F1–F9.
+- إحصائية البرنامج المعلنة: 24 submission / 1 accepted ⇒ لا إرسال بدون أثر.
+- **سطح توسع جديد (نفس الجولة)**: `*.staging.zimpler.net` حي وغير ممسوح —
+  `checkout-v2.staging` (200، نفس build الساندبوكس `42246c00`)،
+  `checkout.staging` (config: `target_env=development`)،
+  `api-v2.staging`، و`mainframe-frontend-proxy.staging` (404 حي)،
+  و`chal.staging/sandbox` و`api.sandbox` (404 حي). source maps لبناء
+  `42246c00` محجوبة (403 S3)، فالمتاح هو diff الـpublic chunks مقابل
+  `17af7bd8`. التفاصيل وخيارات التوسع في `program-scope-and-impact.md`
+  (أقسام 8–9).
+
+## 2026-12-09 (جولة 5) — إصلاحات الدقة والامتثال من مراجعة الوكيلين
+
+**قيد التحقق: Kali رفض مفتاح SSH في نهاية الجولة (`Permission denied
+(publickey,password)`) بعد أن كان يعمل في بدايتها. لم تُشغَّل الاختبارات
+ولا `update_docs.py`. لا يُclaim أي إصلاح كمُتحقق حتى تعود Kali.**
+
+نُفِّذ (بدون تشغيل):
+- `app/collectors/_shell.py`: بوابة الهيدر fail-closed — أي binary غير معروف
+  يُرفض عند profile إلزامي؛ `NO_HTTP_TOOLS` استثناء موثق (DNS/TLS/محلي)؛
+  أُضيفت فلاجات `sqlmap/arjun/commix/hakrawler/gobuster/dirsearch/feroxbuster/x8/dalfox`.
+  `wpscan` بقي مرفوضًا لأن `--headers` عنده JSON وليس `Name: value`.
+- `app/headers.py` + `app/cli.py --verify-headers`: إثبات محلي عبر echo server
+  (127.0.0.1) أن الهيدر يُرسل فعلًا، وتخزين `header_verified_at`؛ الهدف نفسه
+  لا يؤكد الاستلام.
+- `app/collectors/dns_enum.py`: `dnsx` المحجوب/الفاشل يرجع `None` ⇒ fallback
+  الـstdlib يعمل، مع coverage note عند صفر سجلات.
+- `app/collectors/graphql_scan.py`: JOIN `hosts` بدل عمود `hostname` غير موجود.
+- `app/collectors/live_hosts.py` + `app/scan.py`: بصمة الوسيط 502/24B
+  (`upstream exchange failed`) تُسجّل `live_host_unreachable` وتُعلّم المضيف
+  `dead`، لا `alive`.
+- `app/collectors/tech_fingerprint.py`: رفض scope لمضيف واحد يُتخطى مع note،
+  لا يقتل الـcollector؛ رفض الميزانية ما زال يظهر.
+- `app/collectors/saas_tool_detect.py`: توقيع جسم إلزامي (`strong`) + مفاتيح
+  JSON لـPortainer؛ «version» وحدها لم تعد دليلًا.
+- `app/collectors/js_analysis.py`: `ACAO *` بلا credentials → `cors_wildcard`
+  (INFO) وليس `cors_policy`؛ السياسة الحقيقية فقط عند credentials/origin.
+- `app/collectors/wayback_urls.py`: فشل CDX = `None`، وتجميع الفشل في coverage
+  note واحد بدل سطر لكل مضيف.
+- `app/collectors/port_scan.py`: `naabu -rate` (افتراضي 150، قابل للضبط).
+- `app/collectors/screenshot.py`: بديل Playwright عند غياب gowitness، بنفس
+  header profile وجلسة صفحة واحدة.
+- `app/program.py` + `program.yaml.example`: قواعد البرنامج في ملف واحد،
+  تُقرأ وتُسجّل عند بدء السكان.
+- `dossiers/README.md`: الدوسيهات تُتتبع في Git بدل `agent work/`.
+- `app/collectors/subdomain_enum.py`: `crt.sh` يعيد `None` بعد retry واحد،
+  مصدر ثانٍ OTX، وlabel brute (35 اسمًا) عندما تكون النتيجة رقيقة — مع فلتر
+  wildcard حتى لا تُصنع مضيفات وهمية. هذا يعالج السبب المباشر لتفويت 7
+  مضيفين في جولة TrueLayer.
+- بند استيراد HAR: **موجود ومربوط بالفعل** (`app/har_import.py` +
+  `/projects/{name}/sessions`) — لا تغيير كود؛ الادعاء بأنه غير موجود كان غلطًا.
+- `tests/test_round5_fixes.py`: 19 ضابطًا سلبيًا/إيجابيًا للبوابة وDNS وSaaS
+  وWayback وprogram.yaml وإثبات الهيدر.
+- `tests/test_subdomain_label_brute.py`: 11 ضابطًا للـlabel brute وOTX وretry.
+- تعديلان بعد فشل المجموعة: `cors_policy` يبقى للنوع مع `impact=none proven`
+  (والـbridge يتخطاه) بدل نوع جديد؛ والـlabel brute يعمل فقط على مسار
+  الـfallback (subfinder محجوب/غائب) حتى لا يضيف DNS لكل سكان سليم.
+
+**نتيجة المجموعة الكاملة (Kali، من الـshare):** 4935 اختبارًا في 2098.7s،
+**1 فشل** (failures=1, skipped=2):
+`test_technique_oracle_headers.LabFixtureTests.test_every_promoted_card_reaches_its_fixture_verdict`
+على كارت `host-header-injection` — «a negative control fired» بطلب واحد.
+الاختبار **يمر وحده ويمر مع وحدته كاملة (20/20)**، والـcheck لم يُعدَّل في
+هذه الجولة ⇒ فشل ترتيب/حالة سابق، لا علاقة له بالتغييرات. لم يُعتبر أخضر.
+
+الاختبارات المركّزة: 19 + 11 + 86 + 25 + 243 (مرتين) + 26 — كلها خضراء.
+
+~~لم يُنفَّذ بعد~~ (انظر جولة 6 تحت): إعادة التحقق المستقلة (11)،
+`requires_evidence_kind` (12)، وCNAME auto-deny (7) نُفِّذت في 2026-12-09.
+استيراد HAR كان موجودًا أصلًا، وبند 24 مؤجّل بقرار المشغل.
+
+## 2026-12-09 (جولة 6) — البنود 7 و11 و12 و21: بوابات الدليل وCNAME
+
+Kali: `192.168.211.128` (دخول بكلمة المرور عبر SSH_ASKPASS). الـshare
+`/mnt/hgfs/Udjat`. التحرير على Windows، والتشغيل كله على Kali.
+
+- **[7] CNAME auto-deny (fail-closed).** `app/third_party.py` (جدول مزودي
+  SaaS، مخزن `third_party_unverified.json`، `blocks()`)،
+  `app/collectors/cname_policy.py` (DNS فقط، يستثني الـroot)، بوابة في
+  `app/scope.check_or_raise`، ومسار موافقة
+  `POST /projects/<name>/third-party/<host>/decision` + كارت في
+  `templates/findings.html`. الـcollector لا يكتب `.scope`؛ الموافقة وحدها
+  تكتب `!host` أو `host`. **تكلفة مقصودة:** البوابة ترفض الطلبات السلبية
+  أيضًا (live_hosts) حتى الموافقة، لأن `scope` هو البوابة الوحيدة غير
+  القابلة للتجاوز.
+- **[11] إعادة تحقق مستقلة.** `app/verify_claims.py`: بلوك `claim` في
+  `raw_json`، طلب واحد تحت scope+budget، مقارنة signature / JSON keys /
+  header / status. فشل ⇒ `unverified` lifecycle + `raw_json.verification`؛
+  status-only claim = skip (ليس دليلًا). `saas_tool_detect` و`js_analysis`
+  (CORS) يكتبان claim الآن؛ `verify_claims.claim()` متاح لأي collector.
+  المرحلة `verify_claims` تعمل بعد `playbook_engine` وقبل `auto_checks`.
+- **[12] `requires_evidence_kind`.** سبعة أنواع (endpoint, param,
+  response_header, body_format, static_asset, tech, dns) + قاعدة مدمجة:
+  `.asc/.pem/.crt/.cer/.key/.map` لا تُغذي drafts فئتي INPVAL/CRYPST إلا
+  إذا أعلن الdraft `static_asset`. ملكية `playbook_engine.py` كانت لـagent-1؛
+  المشغل أفاد أن agent-1 لم يعد موجودًا، فالتعديل تم هنا.
+- **[21] `evidence_class`.** `app/evidence_class.py`: confirmed /
+  lead_needs_dynamic_test / unverified / static_signature / noise. ظاهر في
+  `templates/findings.html` (عمود + فلتر)، `app/web.py` (CSV)،
+  `app/report.py` (عدّادات + قسم Markdown). لا finding يُحذف ولا حكم يتغير.
+
+التحقق على Kali:
+- الاختبارات الجديدة: `test_third_party_cname`, `test_verify_claims`,
+  `test_evidence_class`, `test_evidence_kind_gate` — **36/36 OK**.
+- regression: scope/playbook/report/db/web/scan — **56/56 OK**؛
+  `test_tech_product_scope` + `test_phase16` + `test_evidence` — OK.
+- `python scripts/update_docs.py` و`--check` — "Documentation is current".
+- **المجموعة الكاملة (Kali، من الـshare): 4971 اختبارًا في 2317.4s،
+  OK (skipped=2)**. الفشل المرتبط بالترتيب في `test_technique_oracle_headers`
+  لم يتكرر هذه المرة. `checks.py` لم يُعدَّل.
+- **لم يُعمل commit**: الشجرة ما زالت غير ملتزمة (25 ملفًا معدّلًا + الجديد).

@@ -57,6 +57,22 @@ Target من المستخدم → التحقق والتخطيط وscope → إن�
 
 نتائج مسار واحد من أدوات مختلفة يجب أن تصبح endpoint واحدة مع حفظ المصادر. لا تحذف اختلافات مهمة مثل case في path أو قيم query أو method. الصفحة تعرض النتائج بعد الدمج؛ البيانات التاريخية تظل قابلة للنسبة إلى scan.
 
+## المشاريع متعددة الأهداف
+
+- `project_meta.targets` يحفظ قائمة JSON بأهداف السكان؛ العنصر الأول هو
+  `root_target` (يبقى للتوافق). المشروعات القديمة بلا المفتاح ترجع إلى
+  `root_target` وحدها. الإضافة عبر الواجهة أو `--targets` هي تفويض صريح،
+  ولذلك يضيف `set_project_targets` سطر scope للهدف إن لم يكن مغطى.
+- كل هدف يُنفَّذ كـscan مستقل: صف في `scans` بعمود `target`، run dir و
+  checkpoints وlive state منفصلة. لا تُشغَّل collectors مرة واحدة على عدة
+  جذور، حتى لا تختلط الـcheckpoints أو الأدلة.
+- `app/scan.py`: `project_targets`، `set_project_targets`، `target_project`،
+  `auto_scope_lines_many`. `app/db.py`: `create_scan(target=...)`،
+  `target_breakdown()` (hosts/findings حسب الهدف).
+- الواجهة: إنشاء متعدد من `/projects`، إضافة أهداف من صفحة المشروع،
+  `new_scan` يسرد الأهداف، وكل scan يعرض هدفه في `live`. CLI:
+  `--targets HOST[,HOST]` مع `--target` كـroot.
+
 ## البيانات الأساسية
 
 - `scans` و`scan_checkpoints`: حالة تشغيل وخطوات الاستئناف.
@@ -220,6 +236,7 @@ Decision15: app/evidence_store.py stores per-project redacted immutable hash blo
 - `app/collectors/interactive_discovery.py`: opt-in one-shot form stage. It opens one page with the saved session, selects only the first visible same-origin form whose editable controls are simple text-like fields, fills generic placeholders, clicks submit once, and records the document/XHR responses that follow. Password/email/file/checkbox/select/token/auth/progress/destructive fields and actions are rejected; POST additionally needs `UDJAT_INTERACTIVE_SUBMIT=allow` and the mutation gate. Nearby generic assignment/result/feedback/progress containers and live regions are reported only as taxonomy tokens; any such form is `needs manual review` and skipped by default. A one-POST guard blocks any off-target or second POST. It never enters `DEFAULT_ORDER`; start URL can be bounded with `UDJAT_INTERACTIVE_START_URL`.
 - `app/authz.py` + `templates/matrix_preview.html`: method displayed and digest-bound for every A/B/anonymous row. GET default; empty-body query POST requires `read_only: true`. Per-row evidence contains status and match flags; failed role baselines identify lost sessions. State-changing matrices remain disabled.
 - `app/web.py` + `app/sessions.py`: stored sessions prefill the separate approval flow without echoing secrets; SPA operators are directed to passive HAR import. UI/AI cannot persist `auto_try: true`; manual YAML remains the deliberate operator path.
+- `app/headers.py`: one named request-header library per machine at `~/.local/share/udjat/header_profiles.json` (override `UDJAT_HEADER_PROFILES`; mode 0600), CRUD with strict header-name/value validation, an Intigriti preset, and a per-project selection stored in `project_meta.header_profile` plus a `required` flag. `scope.urlopen` injects the profile into every target request (an explicit request header wins); `_shell.HEADER_FLAGS` covers `httpx`/`katana`/`nuclei`/`ffuf`/`whatweb`. When the profile is required, a missing profile or a tool that cannot carry the header is not run (the collector records `HEADER NOT APPLIED` and partial); when it is optional the tool runs and the scan records a note. No target request is sent without a required header, and values never enter logs. UI: `/headers`, plus the selector on `/start`, project creation and the scan form.
 - `app/auth_stage.py`: run-scoped authenticated-request stage. It resolves the bound session name from the run context (or an explicit name), asks `sessions.headers_for` for the exact URL host/scheme, and injects the host-locked `Cookie`/`Authorization: Bearer` header into collectors that previously called `urlopen` directly. Explicit per-request headers win; host mismatch and `https_only` cleartext refusal remain refusals, with value-free attached/unattached counters. `active_web` and `js_analysis` use it.
 - `app/security.py`: remote Basic login plants a derived WS-only HttpOnly cookie (Secure on HTTPS); mandatory WS Origin checks and opt-in HTTP write `UDJAT_REQUIRE_ORIGIN=1`; bounded per-peer authentication failures. Cookie rotation follows access-token rotation.
 - `app/adapters.py`: installation-local transactional `data/adapter_disabled.sqlite3` persists disabled contract stems across processes/restarts; unreadable state blocks registered tools. Only a valid safe preflight clears a tool, not a live-acceptance note or an unsafe snapshot approval. Snapshot and help checks are not live acceptance.

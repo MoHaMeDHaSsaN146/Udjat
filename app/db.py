@@ -105,6 +105,7 @@ CREATE TABLE IF NOT EXISTS scans (
   started_at TEXT NOT NULL,
   finished_at TEXT,
   status TEXT NOT NULL,
+  target TEXT,                  -- scan root (multi-target projects)
   owner_pid INTEGER,             -- process that owns this run (liveness)
   heartbeat_at TEXT              -- last proof that owner is still alive
 );
@@ -598,6 +599,7 @@ def init_project_db(db_path: Path) -> None:
     ensure_scan_checkpoints_started(db_path)
     from app.services import migrate
     migrate(db_path)
+    ensure_scan_target_column(db_path)
     ensure_target_model_schema(db_path)
 
 
@@ -949,14 +951,34 @@ def ensure_scan_owner_columns(db_path: Path) -> None:
         conn.close()
 
 
-def create_scan(db_path: Path) -> int:
+def ensure_scan_target_column(db_path: Path) -> None:
+    """Guarded ALTER for project DBs created before multi-target scans."""
+    key = "scantarget:" + str(db_path)
+    if key in _ALTERED:
+        return
+    conn = get_conn(db_path)
+    try:
+        try:
+            conn.execute("ALTER TABLE scans ADD COLUMN target TEXT")
+            conn.commit()
+        except sqlite3.OperationalError as exc:
+            if "duplicate column" not in str(exc).lower():
+                raise
+        _ALTERED.add(key)
+    finally:
+        conn.close()
+
+
+def create_scan(db_path: Path, target: str | None = None) -> int:
     ensure_scan_owner_columns(db_path)
+    ensure_scan_target_column(db_path)
     import os
     conn = get_conn(db_path)
     try:
         cur = conn.execute(
-            "INSERT INTO scans(started_at, status, owner_pid, heartbeat_at) "
-            "VALUES(?, 'running', ?, ?)", (now_iso(), os.getpid(), now_iso())
+            "INSERT INTO scans(started_at, status, target, owner_pid, heartbeat_at) "
+            "VALUES(?, 'running', ?, ?, ?)",
+            (now_iso(), target, os.getpid(), now_iso())
         )
         conn.commit()
         scan_id = int(cur.lastrowid)
@@ -1070,6 +1092,18 @@ def upsert_host(
     raise RuntimeError(f"upsert_host raced twice on {hostname!r}")
 
 
+def host_parent_domain(db_path: Path, hostname: str) -> str | None:
+    """The parent already recorded for a host, if it was seen before."""
+    conn = get_conn(db_path)
+    try:
+        row = conn.execute(
+            "SELECT parent_domain FROM hosts WHERE hostname=?", (hostname,)
+        ).fetchone()
+        return row["parent_domain"] if row else None
+    finally:
+        conn.close()
+
+
 def set_host_status(db_path: Path, hostname: str, status: str, scan_id: int) -> None:
     conn = get_conn(db_path)
     try:
@@ -1179,6 +1213,23 @@ def add_finding(
         )
         conn.commit()
         return int(cur.lastrowid)
+    finally:
+        conn.close()
+
+
+def update_finding_raw_json(db_path: Path, finding_id: int,
+                            raw_json: str) -> None:
+    """Replace one finding's evidence JSON (verify_claims writes here).
+
+    The row itself is never deleted or re-classified: a finding whose
+    evidence no longer reproduces keeps its history and gets an
+    ``unverified`` lifecycle row instead.
+    """
+    conn = get_conn(db_path)
+    try:
+        conn.execute("UPDATE findings SET raw_json=? WHERE id=?",
+                     (raw_json, finding_id))
+        conn.commit()
     finally:
         conn.close()
 
@@ -1503,10 +1554,11 @@ def list_crawl_modes(db_path: Path, scan_id: int | None = None) -> list[dict]:
 
 
 def list_scans(db_path: Path, limit: int = 50) -> list[dict]:
+    ensure_scan_target_column(db_path)
     conn = get_conn(db_path)
     try:
         rows = conn.execute(
-            "SELECT id, started_at, finished_at, status FROM scans "
+            "SELECT id, started_at, finished_at, status, target FROM scans "
             "ORDER BY id DESC LIMIT ?", (limit,)
         ).fetchall()
         return [dict(r) for r in rows]
@@ -1515,13 +1567,30 @@ def list_scans(db_path: Path, limit: int = 50) -> list[dict]:
 
 
 def get_scan(db_path: Path, scan_id: int) -> dict | None:
+    ensure_scan_target_column(db_path)
     conn = get_conn(db_path)
     try:
         row = conn.execute(
-            "SELECT id, started_at, finished_at, status FROM scans WHERE id=?",
+            "SELECT id, started_at, finished_at, status, target FROM scans WHERE id=?",
             (scan_id,),
         ).fetchone()
         return dict(row) if row else None
+    finally:
+        conn.close()
+
+
+def target_breakdown(db_path: Path) -> list[dict]:
+    """Hosts and findings grouped by their scan root (multi-target view)."""
+    conn = get_conn(db_path)
+    try:
+        rows = conn.execute(
+            "SELECT COALESCE(h.parent_domain, h.hostname) AS target, "
+            "COUNT(DISTINCT h.id) AS hosts, COUNT(f.id) AS findings "
+            "FROM hosts h LEFT JOIN findings f ON f.host_id = h.id "
+            "GROUP BY COALESCE(h.parent_domain, h.hostname) "
+            "ORDER BY findings DESC, target"
+        ).fetchall()
+        return [dict(r) for r in rows]
     finally:
         conn.close()
 

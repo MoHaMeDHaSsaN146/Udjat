@@ -6,6 +6,13 @@
 {% if not known %}
 <div class="card"><label>Target (creates the project): <input form="scanform" name="target" value="{{ pre_target }}" size="50" required></label></div>
 {% endif %}
+{% if known and targets|length > 1 %}
+<div class="card">
+<b>This scan runs on {{ targets|length }} targets:</b>
+{% for t in targets %}<code>{{ t }}</code>{% if not loop.last %} · {% endif %}{% endfor %}
+<p class="muted">Each target gets its own scan id, run directory and finding set; the project page groups them.</p>
+</div>
+{% endif %}
 {% if parsed %}
 <div class="card">
 <p><b>Understood as:</b> {{ parsed.kind }} — <code>{{ parsed.display }}</code></p>
@@ -36,6 +43,15 @@ onchange="document.getElementById('subnote').style.display=this.checked?'':'none
 </div>
 {% endif %}
 <h3>Step 3 · Modules</h3>
+{% if header_profiles %}
+<div class="card">
+<label>Request headers: <select name="header_profile">
+<option value="">— none —</option>
+{% for p in header_profiles %}<option value="{{ p.id }}" {% if p.id == header_profile %}selected{% endif %}>{{ p.name }}{% if p.required %} · required{% endif %}</option>{% endfor %}
+</select></label>
+<p class="muted">Applied to every request this project sends where the tool supports it. With a <b>required</b> profile, a tool that cannot carry it is skipped (partial); with an <b>optional</b> profile it runs and the scan records a note. <a href="/headers">Manage profiles</a>.</p>
+</div>
+{% endif %}
 {% if sessions %}
 <div class="card">
 <label>Authenticated crawl: <select name="session_name">

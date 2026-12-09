@@ -1,5 +1,10 @@
 # AGENTS.md
 
+## Language
+
+- Always reply to the user in Arabic (Egyptian dialect), even when the question is in English.
+- Code, file names, commands and technical identifiers stay in English.
+
 ## Execution host — absolute rule for every agent (operator directive 2026-11-07)
 
 **Windows must never be used to execute Udjat, in any form, under any circumstance.**

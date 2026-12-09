@@ -39,6 +39,7 @@ from app.collectors import (
     broken_links_check,
     cdn_bypass,
     cdn_detect,
+    cname_policy,
     cloud_storage_recon,
     cms_scan,
     content_discovery,
@@ -129,6 +130,9 @@ COLLECTORS: dict[str, CollectorFn] = {
     "github_recon": github_recon.run,
     "cloud_storage_recon": cloud_storage_recon.run,
     "takeover_check": takeover_check.run,
+    # Passive CNAME-only policy check: records third-party hosts and refuses
+    # active tests to them until the operator decides (round item [7]).
+    "cname_policy": cname_policy.run,
     "wayback_urls": wayback_urls.run,
     "screenshot": screenshot.run,
     "favicon_cms": favicon_cms.run,
@@ -216,6 +220,7 @@ COLLECTOR_DEPS.update({
 
     # Tier 1 — need subdomain_enum's hosts persisted
     "wayback_urls": {"subdomain_enum"},
+    "cname_policy": {"subdomain_enum"},
 
     # Tier 2 — need live_hosts' alive/dead status, or crawler's endpoints,
     # or dns_enum's A records already persisted
@@ -271,6 +276,7 @@ SEED_ESTIMATES: dict[str, float] = {
     "github_actions_audit": 60,
     "saas_tool_detect": 30,
     "mail_hygiene": 10,
+    "cname_policy": 10,
 }
 
 # Binary each collector shells out to (stdlib-only collectors: []). Used by
@@ -727,6 +733,101 @@ def auto_scope_lines(root_target: str, base_url: str | None,
     return lines
 
 
+def project_targets(project: Project) -> list[str]:
+    """The scan roots for this project, in order; the root is always first.
+
+    Existing single-target projects have no ``targets`` meta and fall back to
+    ``root_target``. A multi-target project stores the list as JSON in
+    project_meta so a scan can create one run per root.
+    """
+    raw = db.get_meta(project.db_path, "targets")
+    values: list[str] = []
+    if raw:
+        try:
+            parsed = json.loads(raw)
+        except (TypeError, ValueError):
+            parsed = []
+        if isinstance(parsed, list):
+            for item in parsed:
+                value = str(item or "").strip()
+                if value and value.lower() not in {v.lower() for v in values}:
+                    values.append(value)
+    root_key = project.root_target.lower()
+    values = [project.root_target] + [v for v in values
+                                      if v.lower() != root_key]
+    return values
+
+
+def set_project_targets(project: Project, targets: list[str]) -> list[str]:
+    """Normalize and store scan roots, adding any missing scope rules.
+
+    Adding a target is an explicit operator action, so the matching scope
+    line is written too; a target the operator did not add is never silently
+    authorized. CIDRs are refused here: a scan needs a concrete host.
+    """
+    values: list[str] = []
+    parsed_by_value: dict[str, dict] = {}
+    for raw in targets:
+        parsed = parse_target_input(str(raw))
+        if parsed["kind"] == "cidr":
+            raise ValueError("scan targets must be a host or URL, not a CIDR")
+        value = str(parsed["value"]).strip()
+        key = value.lower()
+        if key in parsed_by_value:
+            continue
+        parsed_by_value[key] = parsed
+        values.append(value)
+    if not values:
+        raise ValueError("at least one scan target is required")
+    root_key = project.root_target.lower()
+    values = [project.root_target] + [v for v in values
+                                      if v.lower() != root_key]
+    db.set_meta(project.db_path, "targets", json.dumps(values))
+
+    existing = scope.load_scope_lines(project.project_dir)
+    lines = list(existing)
+    for value in values:
+        parsed = parsed_by_value.get(value.lower())
+        if parsed is None:
+            parsed = parse_target_input(value)
+        host = str(parsed["host"])
+        if scope.host_is_candidate(host, lines):
+            continue
+        line = str(parsed.get("scope_url") or host)
+        if line not in lines:
+            lines.append(line)
+    if lines != existing:
+        scope.write_scope(project.project_dir, lines)
+    return values
+
+
+def target_project(project: Project, target: str) -> Project:
+    """The same project state with a different scan root (for one target's run)."""
+    return Project(
+        name=project.name, root_target=target,
+        project_dir=project.project_dir, db_path=project.db_path,
+        scope_path=project.scope_path,
+    )
+
+
+def auto_scope_lines_many(targets: list[str], include_subdomains: bool,
+                          existing_lines: list[str] | tuple[str, ...] = ()) -> list[str]:
+    """Auto scope for every target, preserving explicit deny rules."""
+    lines: list[str] = []
+    for target in targets:
+        parsed = parse_target_input(target)
+        base = parsed.get("scope_url")
+        for line in auto_scope_lines(str(parsed["value"]), base,
+                                     include_subdomains, []):
+            if line not in lines:
+                lines.append(line)
+    for raw in existing_lines:
+        value = str(raw or "").strip()
+        if value.startswith("!") and value not in lines:
+            lines.append(value)
+    return lines
+
+
 def ensure_project(target: str, name: str | None = None) -> Project:
     parsed = parse_target_input(target)
     clean_target = parsed['value']
@@ -748,6 +849,8 @@ def ensure_project(target: str, name: str | None = None) -> Project:
         raise ValueError("project already belongs to a different target")
     if not existing:
         db.set_meta(db_path, "root_target", clean_target)
+    if not db.get_meta(db_path, "targets"):
+        db.set_meta(db_path, "targets", json.dumps([clean_target]))
     if not db.get_meta(db_path, "created_at"):
         db.set_meta(db_path, "created_at", datetime.now(timezone.utc).isoformat())
 
@@ -792,12 +895,23 @@ def ensure_project(target: str, name: str | None = None) -> Project:
 
 def _persist(project: Project, scan_id: int, findings: list[Finding]) -> None:
     for f in findings:
+        hostname = f.hostname.lower()
+        root = project.root_target.lower()
+        if hostname == root or hostname.endswith("." + root):
+            parent = project.root_target
+        else:
+            # A finding can name a foreign host (redirect, asset, link). It
+            # belongs to the scan that owns that host, not to this target;
+            # recomputing from this root collapsed it to a registrable domain
+            # and overwrote the owner's grouping.
+            parent = db.host_parent_domain(project.db_path, f.hostname) or f.hostname
         host_id = db.upsert_host(
             project.db_path, f.hostname,
-            parent_domain_of(f.hostname, project.root_target),
+            parent,
             scan_id,
             is_root=(f.hostname.lower() == project.root_target.lower()),
-            status="alive" if f.kind == "live_host" else None,
+            status=("alive" if f.kind == "live_host"
+                    else "dead" if f.kind == "live_host_unreachable" else None),
         )
         from app import services
         service_url = f.service_url or services.provenance_url(f.value,f.raw_json,f.hostname)
@@ -1018,6 +1132,16 @@ def _bridge_cors_and_hygiene(project, scan_id: int, playbook_engine) -> int:
                 log.debug("cache bridge: no cache header recorded for %s — "
                           "not suggesting cache-poisoning-probe", hostname)
                 continue
+            if kind == "cors_policy":
+                # A wildcard without credentials is recorded for inventory but
+                # has no proven impact (the program excludes non-sensitive
+                # CORS).  Do not spend a suggestion on it.
+                try:
+                    cors_raw = json.loads(row.get("raw_json") or "{}")
+                except (TypeError, ValueError):
+                    cors_raw = {}
+                if str(cors_raw.get("impact") or "") == "none proven":
+                    continue
             if playbook_engine._deduped(project, hostname, pid,
                                         row.get("service_id")):
                 seen.add(key)
@@ -3483,7 +3607,7 @@ def _run_scan(
     stop_event = None
     try:
         if scan_id is None:
-            scan_id = db.create_scan(project.db_path)
+            scan_id = db.create_scan(project.db_path, target=project.root_target)
         stop_event = register_scan_stop(scan_id)
         # Ownership: the row names this process and keeps a heartbeat, so a
         # reconcile pass can tell "died mid-run" from "still working here" or
@@ -3523,6 +3647,7 @@ def _run_scan(
         if ctx is not None:
             ctx["scan_id"] = scan_id
         settings = {"collectors": names, "max_workers": max_workers,
+                    "target": project.root_target,
                     "include_subdomains": include_subdomains,
                     "session": (ctx.get("session") if ctx else None),
                     "scope_lines": list(ctx["scope"] if ctx else scope.load_scope_lines(project.project_dir)),
@@ -3735,6 +3860,21 @@ def _run_scan(
         except (ImportError, OSError, ValueError) as exc:
             log.warning("playbook engine skipped for scan %d: %s", scan_id, exc)
         _emit(on_progress, "playbook_engine", "finished")
+        # Independent re-verification (round item [11]): one bounded
+        # re-request per recorded claim, before the report is built.  A
+        # mismatch appends an `unverified` lifecycle row; the finding is
+        # never deleted and no verdict is silently upgraded.
+        _emit(on_progress, "verify_claims", "started")
+        verify_summary: dict = {}
+        try:
+            from app import verify_claims
+            verify_summary = verify_claims.run(project, scan_id,
+                                               on_progress=on_progress)
+            log.info("verify claims: %s", verify_summary)
+        except (ImportError, OSError, ValueError, sqlite3.Error) as exc:
+            log.warning("verify claims skipped for scan %d: %s", scan_id, exc)
+            verify_summary = {"error": f"{type(exc).__name__}: {exc}"}
+        _emit(on_progress, "verify_claims", "finished", verify_summary)
         # Opt-in automatic checks: only playbooks the project allowlists run
         # here, through the same scope/budget/audit runner as Approve. This is
         # after suggestions so it sees every match, and before finish_scan so
@@ -3886,6 +4026,17 @@ def _run_scan_impl(project, collector_names=None, workdir=None, on_progress=None
     # projects (see app/tls_policy.py).
     with project_lock(project.project_dir):
         db.probe_write(project.db_path)
+        try:
+            from app import program as program_rules
+            rules = program_rules.load(project)
+            log.info("program rules: platform=%s handle=%s rate_cap=%s "
+                     "out_of_scope=%s third_party=%s",
+                     rules.get("platform") or "-", rules.get("handle") or "-",
+                     rules.get("rate_cap"),
+                     ",".join(rules.get("out_of_scope_classes") or []) or "-",
+                     rules.get("third_party_policy") or "-")
+        except (OSError, ValueError) as exc:
+            log.warning("program.yaml unreadable; scan continues: %s", exc)
         if "/" in project.root_target:
             raise ValueError("CIDR is supported in .scope, but scan targets must be individual hosts; subnet enumeration is not implemented")
         if scan_id is not None:

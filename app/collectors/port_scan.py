@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 import socket
 from app.budget_io import tcp_connection
@@ -32,6 +33,15 @@ MAX_HOSTS = 10
 # opt-in via UDYAT_FULL_PORTS=1 — a full sweep is loud and slow, so it must
 # be a deliberate choice, never the default.
 NAABU_TOP_PORTS = 1000
+
+
+def _naabu_rate() -> int:
+    """Requests/second cap for naabu (Hard Rule 4: never unlimited)."""
+    try:
+        value = int(os.environ.get("UDJAT_NAABU_RATE", "150"))
+    except (TypeError, ValueError):
+        value = 150
+    return max(1, min(1000, value))
 
 # Cheap, single-shot NSE scripts run with every nmap pass. The vuln script
 # is an opt-in EXAMPLE (UDYAT_NMAP_VULN=1), not a default — vuln scripts are
@@ -112,11 +122,13 @@ def _naabu(hosts: list[str], workdir: Path) -> dict[str, list[int]] | None:
     infile = workdir / "portscan_targets.txt"
     infile.write_text("\n".join(hosts) + "\n", encoding="utf-8")
     if _full_range():
-        cmd = ["naabu", "-list", str(infile), "-silent", "-json", "-ports", "-"]
+        cmd = ["naabu", "-list", str(infile), "-silent", "-json",
+               "-ports", "-", "-rate", str(_naabu_rate())]
         log.warning("port_scan: FULL port range requested (UDYAT_FULL_PORTS=1)")
     else:
         cmd = ["naabu", "-list", str(infile), "-silent", "-json",
-               "-top-ports", str(NAABU_TOP_PORTS)]
+               "-top-ports", str(NAABU_TOP_PORTS),
+               "-rate", str(_naabu_rate())]
     res = _shell.run(cmd, timeout=3600 if _full_range() else 900)
     if res.missing_binary:
         log.warning("naabu not on PATH — %s", res.stderr)

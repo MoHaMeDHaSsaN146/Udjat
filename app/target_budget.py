@@ -92,7 +92,10 @@ def hosts(project) -> list[str]:
             match = re.search(r"^[a-z][a-z0-9+.-]*://([^/:]+)", value, re.I)
             host = match.group(1) if match else value.split(":", 1)[0]
         host = str(host or "").strip().lower()
-        if not host or "/" in host:
+        # A wildcard scope rule (*.example.com) is not a budget identity;
+        # passing it to Budget.configure raised "invalid target hostname" and
+        # aborted the whole apply. Skip it and keep the concrete hosts.
+        if not host or "/" in host or "*" in host:
             continue
         if host and host not in seen:
             seen.add(host)

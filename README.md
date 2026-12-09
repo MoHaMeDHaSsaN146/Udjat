@@ -83,6 +83,7 @@ python -m app.cli --doctor
 - الناتج بيفتح كـ**draft** للمراجعة، مش بيتحفظ على طول.
 - كل playbook بيبدأ بـ`auto_try: false`؛ المكتبة بتقترح، ومش بتنفّذ لوحدها.
 - الاستخراج بيستخدم LLM اختياري. من غيره تقدر تضيف playbooks يدويًا، وباقي البرنامج شغال عادي.
+- أي endpoint متوافق مع OpenAI ينفع، مثل `https://openrouter.ai/api/v1`؛ الشات بيستخدم function-calling على أدوات القراءة فقط، ونموذج محلي مجاني ينفع برضه.
 - مع الوقت المكتبة بتكبر بأسلوبك أنت، بدل إعادة كتابة نفس الخطوات في كل مهمة.
 
 ## إزاي تستخدمه
@@ -206,6 +207,9 @@ recon, the testing steps, the suggested tool, and confidence.
   not act on its own.
 - Extraction uses an optional LLM. Without one you can add playbooks manually;
   the rest of the program works normally.
+- Any OpenAI-compatible endpoint works, for example
+  `https://openrouter.ai/api/v1`; chat uses function-calling against read-only
+  tools, and a local free model works too.
 - Over time the library grows with your own method instead of repeating the
   same steps on every engagement.
 

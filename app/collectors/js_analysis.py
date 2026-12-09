@@ -705,15 +705,45 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                                         f"on {url[:200]}", scan_id)
                 except (OSError, ValueError) as exc:
                     log.debug("cors relationship failed: %s", exc)
-            findings.append(Finding(
-                hostname=source_host, category="CONFIG", kind="cors_policy",
-                value=f"CORS {acao[:120]} on {source_host}",
-                raw_json=json.dumps({"url": url[:300], "acao": acao[:300]})))
-            # Phase 14.1: ACAO:* alone is recorded above; ACAO:* COMBINED
-            # with Allow-Credentials:true is a distinct, real misconfig —
-            # the browser will send cookies to a wildcard origin.
             acc = headers.get("access-control-allow-credentials", "")
-            if acao.strip() == "*" and acc.strip().lower() == "true":
+            credited = acc.strip().lower() == "true"
+            if acao.strip() == "*" and not credited:
+                # A wildcard on a normal GET is a policy observation, not a
+                # vulnerability: the browser refuses credentialed reads, and
+                # the program excludes CORS on non-sensitive endpoints.  The
+                # old code called every ACAO a cors_policy finding.
+                findings.append(Finding(
+                    hostname=source_host, category="INFO",
+                    kind="cors_policy",
+                    value=f"ACAO * without credentials on {source_host}",
+                    raw_json=json.dumps({
+                        "url": url[:300], "acao": "*",
+                        "credentials": False, "impact": "none proven",
+                        "note": "a browser blocks credentialed reads from a "
+                                "wildcard origin",
+                        "claim": {
+                            "url": url[:1000], "method": "GET",
+                            "header": {
+                                "name": "access-control-allow-origin",
+                                "value": "*"}}})))
+            else:
+                findings.append(Finding(
+                    hostname=source_host, category="CONFIG",
+                    kind="cors_policy",
+                    value=f"CORS {acao[:120]} on {source_host}",
+                    raw_json=json.dumps({"url": url[:300],
+                                         "acao": acao[:300],
+                                         "credentials": credited,
+                                         "claim": {
+                                             "url": url[:1000],
+                                             "method": "GET",
+                                             "header": {
+                                                 "name": "access-control-"
+                                                         "allow-origin",
+                                                 "value": acao[:300]}}})))
+            # ACAO:* COMBINED with Allow-Credentials:true is a distinct,
+            # real misconfig: the browser will send cookies to any origin.
+            if acao.strip() == "*" and credited:
                 findings.append(Finding(
                     hostname=source_host, category="CONFIG",
                     kind="cors_credentialed_wildcard",

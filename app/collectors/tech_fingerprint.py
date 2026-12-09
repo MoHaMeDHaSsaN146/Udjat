@@ -510,6 +510,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                   if not _httpx_tech_recorded(project, h)]
     td = _via_httpx_td(td_targets, workdir) or {}
     ww = _via_whatweb(targets, workdir) or {}
+    skipped_hosts: list[str] = []
     for host in hosts:
         for source, table in (("httpx-td", td), ("whatweb", ww)):
             for tech in table.get(host.lower(), []):
@@ -521,14 +522,15 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                 )
         try:
             headers, body, cookies = _probe(host, start_url or base_url)
-        except PermissionError:
-            # A budget/scope refusal is NOT a dead host. PermissionError is an
-            # OSError subclass, so the catch-all below swallowed it and the
-            # collector reported "0 tech, partial" with no reason at all —
-            # measured 2026-10-31: with the crawler running, tech_fingerprint
-            # dropped from 3 findings to 0 while the control scan without the
-            # crawler still found 3. A refusal must surface, exactly as the
-            # crawler's own Python pass already insists.
+        except PermissionError as exc:
+            # One out-of-scope host in the inventory must not kill the whole
+            # pass (measured: support.<root> raised "NOT in scope" and ended
+            # the collector twice).  A budget refusal still surfaces: only a
+            # scope refusal is a per-host skip.
+            if "NOT in scope" in str(exc):
+                skipped_hosts.append(host)
+                log.warning("tech_fingerprint: skipped out-of-scope host %s", host)
+                continue
             raise
         except (OSError, ValueError, TimeoutError) as exc:
             log.debug("tech probe failed %s: %s", host, exc)
@@ -560,6 +562,10 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                             value=software,
                             raw_json=json.dumps({"software": software, "source": "body-sign"}))
                 )
+    if skipped_hosts:
+        from app.runtime import mark_outcome
+        mark_outcome("note", f"tech_fingerprint: skipped {len(skipped_hosts)} "
+                             "out-of-scope host(s)")
     # dedupe per (host, value)
     seen: set[tuple[str, str]] = set()
     uniq: list[Finding] = []

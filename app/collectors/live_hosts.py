@@ -21,6 +21,20 @@ from app.models import Finding, Project
 
 log = logging.getLogger(__name__)
 _TITLE_RE = re.compile(r"<title[^>]*>(.*?)</title>", re.IGNORECASE | re.DOTALL)
+
+#: A metered gateway / CDN edge answers 502 with this short body when the
+#: upstream cannot be reached.  It is not the target: 243 of 370 rows in the
+#: TrueLayer round were this stub and they inflated the live inventory.
+GATEWAY_STUB = b"upstream exchange failed"
+
+
+class GatewayStub(OSError):
+    """A 502 that is the proxy's placeholder, not a target response."""
+
+    def __init__(self, status: int, size: int):
+        super().__init__(f"gateway stub response: HTTP {status}, {size} bytes")
+        self.status = status
+        self.size = size
 # Cache-relevant response headers captured at collection time so the scan-time
 # cache-poisoning bridge can require a real cache signal instead of guessing.
 CACHE_SIGNAL_HEADERS = frozenset({
@@ -148,6 +162,24 @@ def _via_httpx(hosts: list[str], workdir: Path,
         except ValueError:
             continue
         code = obj.get("status_code", "")
+        # httpx does not keep the body; a 24-byte 502 is the same proxy stub
+        # the Python prober recognises byte-for-byte.
+        try:
+            stub_len = int(obj.get("content_length") or 0)
+        except (TypeError, ValueError):
+            stub_len = 0
+        if code == 502 and stub_len == 24:
+            findings.append(
+                Finding(
+                    hostname=host, category="INFO",
+                    kind="live_host_unreachable",
+                    value=f"{host} [gateway-stub] HTTP 502, 24 bytes",
+                    raw_json=json.dumps({"status": 502, "bytes": 24,
+                                         "signature": "upstream exchange failed",
+                                         "source": "httpx"}),
+                )
+            )
+            continue
         title = str(obj.get("title", "") or "")[:200]
         tech = obj.get("tech", [])
         payload = dict(obj)
@@ -186,7 +218,10 @@ def _fetch(url: str) -> tuple[int, str, str, dict[str, str]]:
         url, headers={"User-Agent": "Mozilla/5.0 (Udjat phase1)"}
     )
     with target_urlopen(req, timeout=12) as resp:
-        body = resp.read(300_000).decode("utf-8", "replace")
+        raw = resp.read(300_000)
+        if resp.status == 502 and len(raw) <= 64 and GATEWAY_STUB in raw:
+            raise GatewayStub(resp.status, len(raw))
+        body = raw.decode("utf-8", "replace")
         server = resp.headers.get("Server", "")
         cache = _cache_headers(resp.headers)
         m = _TITLE_RE.search(body)
@@ -222,6 +257,20 @@ def _via_python(hosts: list[str], base_url: str = "") -> list[Finding]:
         for url in dict.fromkeys(candidates):
             try:
                 code, server, title, cache = _fetch(url)
+            except GatewayStub as stub:
+                findings.append(
+                    Finding(
+                        hostname=host, category="INFO",
+                        kind="live_host_unreachable",
+                        value=f"{host} [gateway-stub] {stub}",
+                        raw_json=json.dumps({"url": url, "status": stub.status,
+                                             "bytes": stub.size,
+                                             "signature": "upstream exchange failed",
+                                             "source": "python"}),
+                    )
+                )
+                probed = True
+                break
             except (OSError, ValueError, TimeoutError) as exc:
                 log.debug("probe %s failed: %s", url, exc)
                 continue

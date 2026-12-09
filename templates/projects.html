@@ -9,6 +9,15 @@
 <button type="submit" class="primary">Continue →</button>
 </form>
 </div>
+<div class="card">
+<h3>Multi-target project</h3>
+<form method="post" action="/projects">
+<input type="text" name="name" placeholder="project name (optional)">
+<textarea name="targets" rows="3" cols="50" placeholder="one domain or URL per line"></textarea>
+<button type="submit">Create project</button>
+</form>
+<p class="muted">Each line becomes its own scan inside the same project; findings and live progress stay separate per target.</p>
+</div>
 <h1>Projects</h1>
 <table>
 <tr><th>Project</th><th>Target</th><th>Scans</th><th>Findings</th><th>Suggested</th><th>Last scan</th></tr>

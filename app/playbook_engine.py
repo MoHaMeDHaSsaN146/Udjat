@@ -351,6 +351,23 @@ class Verification(BaseModel):
     false_positive: Optional[str] = None
 
 
+# Evidence-kind vocabulary for `Playbook.requires_evidence_kind` ([12],
+# 2026-12-09).  `static_asset` is a static document on disk (`.asc`, `.pem`,
+# `.map`); it is never evidence for an injection or crypto-oracle technique.
+EVIDENCE_KIND_NAMES = frozenset({
+    "endpoint", "param", "response_header", "body_format", "static_asset",
+    "tech", "dns",
+})
+
+STATIC_ASSET_SUFFIXES = (".asc", ".pem", ".crt", ".cer", ".key", ".map")
+
+# A static document may never admit these categories unless the draft names
+# `static_asset` itself.  Measured 2026-12-08: `/.well-known/pgp_key.asc`
+# produced three oracle suggestions (LFI wrapper, padding oracle, encoding
+# oracle) because a filename carried the only matched word.
+STATIC_ASSET_BLOCKED_CATEGORIES = frozenset({"INPVAL", "CRYPST"})
+
+
 class Playbook(BaseModel):
     """Fixed schema — field names must never be renamed (see AGENTS.md)."""
 
@@ -430,6 +447,30 @@ class Playbook(BaseModel):
     # because the source material genuinely has none to draft. Such drafts
     # can only ever match Tier A route words and are gated accordingly.
     needs_structural_signal: bool = False
+    # Evidence-kind gate ([12], 2026-12-09).  A draft that names the evidence
+    # class it needs (endpoint, param, response_header, body_format,
+    # static_asset, tech, dns) does not fire on any other class.  Empty keeps
+    # the previous behaviour, except the built-in static-asset rule: a
+    # `.asc`/`.pem`/`.map` document never admits an INPVAL/CRYPST draft
+    # unless that draft declares `static_asset`.
+    requires_evidence_kind: list[str] = []
+
+    @field_validator("requires_evidence_kind")
+    @classmethod
+    def _evidence_kinds_known(cls, v: list[str]) -> list[str]:
+        """Normalise and validate the declared evidence kinds."""
+        cleaned: list[str] = []
+        for item in v or []:
+            name = str(item or "").strip().lower()
+            if not name:
+                continue
+            if name not in EVIDENCE_KIND_NAMES:
+                raise ValueError(
+                    f"unknown evidence kind {item!r}; expected one of "
+                    f"{sorted(EVIDENCE_KIND_NAMES)}")
+            if name not in cleaned:
+                cleaned.append(name)
+        return cleaned
 
     @field_validator("id")
     @classmethod
@@ -2937,6 +2978,77 @@ def exclude_prompt_for(project: Project, match: dict) -> str | None:
     return str(match.get("kind", "")).strip() or None
 
 
+def _static_asset(finding: dict) -> bool:
+    """True when the finding names a static document, not a live endpoint."""
+    hay = (str(finding.get("endpoint_path") or "") + " "
+           + str(finding.get("value") or "")).strip().lower()
+    if "?" in hay:
+        return False
+    return any(hay.rstrip("/").endswith(suffix) or
+               f"{suffix}" in hay.rsplit("/", 1)[-1]
+               for suffix in STATIC_ASSET_SUFFIXES)
+
+
+def evidence_kinds(finding: dict) -> set[str]:
+    """Evidence classes this finding actually carries.  Never raises."""
+    kind = str(finding.get("kind") or "").strip().lower()
+    path = str(finding.get("endpoint_path") or "")
+    kinds: set[str] = set()
+    if _static_asset(finding):
+        kinds.add("static_asset")
+    if kind == "tech":
+        kinds.add("tech")
+    if kind in {"subdomain", "dns_record", "live_host",
+                "live_host_unreachable", "dns"}:
+        kinds.add("dns")
+    if path or kind in {"endpoint", "wayback_url"}:
+        kinds.add("endpoint")
+    if "?" in path or kind in {"param", "parameter"}:
+        kinds.add("param")
+    raw = finding.get("raw_json")
+    payload: dict = {}
+    if isinstance(raw, dict):
+        payload = raw
+    elif raw:
+        try:
+            parsed = json.loads(str(raw))
+            payload = parsed if isinstance(parsed, dict) else {}
+        except (ValueError, TypeError):
+            payload = {}
+    if payload.get("body_formats") or payload.get("formats"):
+        kinds.add("body_format")
+    if (payload.get("headers") or payload.get("response_headers")
+            or payload.get("acao")
+            or kind in {"cors_policy", "cors_credentialed_wildcard",
+                        "header_override"}):
+        kinds.add("response_header")
+    return kinds
+
+
+def evidence_kind_allows(playbook: Playbook, finding: dict) -> bool:
+    """False = this pair may not be suggested.  THE evidence-kind rule.
+
+    Two parts:
+    1. An explicit ``requires_evidence_kind`` list is the WHOLE claim: the
+       finding must carry at least one listed kind.  Empty keeps the previous
+       behaviour, so no existing draft changes unless it opts in.
+    2. Built-in static-asset rule: a document on disk (``.asc``/``.pem``/
+       ``.map``) never admits an INPVAL or CRYPST draft unless that draft
+       declares ``static_asset``.  This is the measured 2026-12-08 failure
+       (pgp_key.asc -> three oracle suggestions) and it is deliberately not
+       opt-in: the tool must not need a per-draft flag to stop it.
+    """
+    wanted = {str(item).strip().lower()
+              for item in (playbook.requires_evidence_kind or [])
+              if str(item).strip()}
+    if wanted:
+        return bool(wanted & evidence_kinds(finding))
+    if (playbook.category in STATIC_ASSET_BLOCKED_CATEGORIES
+            and _static_asset(finding)):
+        return False
+    return True
+
+
 def match_score(playbook: Playbook, finding: dict) -> tuple[float, list[str]]:
     """One pair, scored with a one-playbook corpus (no scan population).
 
@@ -2954,6 +3066,8 @@ def match_score(playbook: Playbook, finding: dict) -> tuple[float, list[str]]:
     if not ind_kws and not ctx_kws:
         return 0.0, []
     if _tech_product_conflict(playbook, str(finding.get("kind", "")), finding):
+        return 0.0, []
+    if not evidence_kind_allows(playbook, finding):
         return 0.0, []
     main_tokens = _main_tokens(finding)
     json_tokens = set(_TOKEN_RE.findall(str(finding.get("raw_json") or "").lower()))
@@ -3912,6 +4026,12 @@ def match_all(
             # This runs before scoring and is not bypassable by a force-list:
             # `apache` in `Apache-Coyote/1.1` is not evidence for Superset.
             if _tech_product_conflict(pb, kind, f):
+                continue
+            # Evidence-kind gate ([12]): a draft that names the kind it needs
+            # never fires on another kind; a static document never admits an
+            # injection/crypto draft.  Runs before scoring and is not
+            # bypassable by a force-list.
+            if not evidence_kind_allows(pb, f):
                 continue
             # An untested draft may not be suggested on generic prose. This is
             # the noise gate measured on PracticeC: without it, 40 of 48
