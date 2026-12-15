@@ -10175,3 +10175,15 @@ Kali `192.168.211.128`، المشروع `truelayer-vdp-anubis`. مشروع من�
   اختبارات `tests.test_web_exports` + `tests.test_a9_a10_a14` = 17 OK؛ `update_docs.py --check`
   = current؛ الـweb اتعمل restart (PID 621768) واتأكد من الـHTML (مثال: `endpoint, katana`
   ثم `scan 2, 3, 4`).
+- 2026-12-15 (بعد ما الأوبريتور غيّر الـIP): الـIP العام بقى `89.222.98.69`،
+  `GET /doc/swagger.json` رجع 200 تاني (الحظر اتشال). بروب **واحد** فقط لـ`confirmIpAddress`
+  (control: الإيميل المعروف + token أصفار) رجع `REQUEST_NEW_VALIDATION` برضه — مفيش pending
+  login request ظاهر. متعمّدتش تكرار البروبات عشان `Attempt limit` ما يتضربش تاني؛ محتاجين
+  اللينك الفعلي (email + token) من إيميل verify-ip من غير ما يتفتح.
+- method matrix (`/tmp/method_matrix.py` → `/tmp/method_matrix.out`): 18 مسار `/v1/exchange/*`
+  × 7 methods بدون DELETE. النتيجة: GET على 12 مسار account = 403
+  `{"code":403,"status":"error","message":"You have to be logged in!"}`؛ POST على 5 مسارات
+  (coin-deposit, coin-withdrawal, fiat-withdrawal, order, cancel-order) = نفس 403؛ GET على
+  الـ5 POST-only = 404 `Page not found`؛ HEAD/OPTIONS/PUT/PATCH على كل المسارات = 404
+  `Page not found` (37 bytes)؛ TRACE على الكل = 405 HTML `405 Not Allowed`؛ مفيش
+  `Allow` header ولا أي رسالة خطأ إضافية. مفيش method confusion؛ البوابة متعاملها موحّد.
