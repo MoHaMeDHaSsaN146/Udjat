@@ -10122,3 +10122,8 @@ Kali `192.168.211.128`، المشروع `truelayer-vdp-anubis`. مشروع من�
 - bitoasis-vdp: `target_budget` rate اترفع من 1.0 إلى 5.0 (program rate_cap=10) وبـburst 2،
   inflight 2. تشغيل `content_discovery` على 6 مضيفات JSON 404 baseline:
   `api`, `api-learn`, `lb`, `r`, `webhook`, `wss` بـchunks 500 كلمة (≈100s/مضيف/سكان).
+- تكملة 2026-12-15: `CHUNK_MAX` اترفع 500→1200 وسلاك الـtimeout 45→60s عشان على rate 10
+  الطلب يشيل chunk 1200 كلمة (~2 دقيقة/مضيف) ويخلص الـwordlist كله في ~4 سكانات على 6
+  مضيفات (≈46 دقيقة). `target_budget` لـbitoasis-vdp اترفع 5.0→10.0 (program rate_cap=10).
+  بروبات verify-ip بعد إصلاح الإيميل لسه بترجع `REQUEST_NEW_VALIDATION` (مفيش pending
+  login request شافه السيرفر).

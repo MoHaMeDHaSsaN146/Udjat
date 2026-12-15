@@ -48,7 +48,7 @@ HOST_CAP_LIMIT = 200
 #: Target seconds of requests per chunk; rate * CHUNK_SECONDS words, clamped.
 CHUNK_SECONDS = 120
 CHUNK_MIN = 20
-CHUNK_MAX = 500
+CHUNK_MAX = 1200
 STATE_NAME = "content_discovery_state.json"
 BASELINE_PATH = "/udjat-404-probe-7f3a"
 UA = "Mozilla/5.0 (Udjat content_discovery)"
@@ -94,7 +94,7 @@ def chunk_size(rate: int, total: int | None = None) -> int:
 
 def _chunk_timeout(count: int, rate: int) -> int:
     """Timeout for one chunk: request time + startup/teardown slack."""
-    needed = int(count / max(1, int(rate))) + 45
+    needed = int(count / max(1, int(rate))) + 60
     return max(60, min(TIMEOUT, needed))
 
 
