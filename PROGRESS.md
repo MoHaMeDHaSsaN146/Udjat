@@ -10045,3 +10045,16 @@ Kali `192.168.211.128`، المشروع `truelayer-vdp-anubis`. مشروع من�
   - متبقي كـdossier (mutation على حساب الأوبريتور — مش اتشغلت): إعادة استخدام التوكن القديم،
     ربط التوكن بالإيميل، رسائل الخطأ (email enumeration)، وتسريب email+token لسكربتات الطرف
     التالت (GTM/analytics) في الصفحة.
+- جربنا 1–3 بعد موافقة الأوبريتور (4 طلبات POST مجهولة على `api.bitoasis.net/graphql` مع
+  `X-HackerOne-Research: anubis_x`، واحدة كل 3 ثواني): إيميل معروف + توكن غلط، إيميل مش موجود +
+  توكن غلط، التوكن القديم المستخدم، والتوكن الجديد + إيميل تاني → كلهم نفس الرد `200`:
+  `key=REQUEST_NEW_VALIDATION, message="There is no login request to be confirmed."`.
+  يعني السيرفر بيشترط وجود login request معلّق قبل ما يتحقق من التوكن؛ مفيش فرق بين إيميل
+  موجود ومش موجود (مفيش email enumeration من الرسالة)، وإعادة الاستخدام/الربط بالإيميل
+  غير حاسمين لحد ما الأوبريتور يبدأ لوجين جديد ويطلّع طلب معلّق.
+- reread للـcoverage على `bitoasis-vdp`: 34 مضيف bitoasis من 55 إجمالي (الباقي طرف تالت)،
+  578 endpoint (401 python-crawler، 128 katana، 42 js_analysis، 5 مشترك، 2 browser_discovery).
+  كل الـcaptures GET: 332×200، 70×403، 18×301، 14×404، 3×503، 3×302؛ مفيش content_discovery/
+  param_discovery/active_web/nuclei ولا أي POST/PUT اتجرب. سكان 5 endpoint_capture: 271
+  `session-not-bound-to-host` (الجلسة مربوطة بـbitoasis.net)، 119 `UnicodeEncodeError` (روابط
+  عربية مش percent-encoded في support.bitoasis.net)، 12 `URLError`.
