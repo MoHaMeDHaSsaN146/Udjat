@@ -42,7 +42,7 @@ MAX_HOSTS = 10
 MAX_ROWS = 200
 TIMEOUT = 300
 RATE = 20
-THREADS = 4
+THREADS = 12
 #: Ceiling on how many hosts one run may scan through UDJAT_CONTENT_MAX_HOSTS.
 HOST_CAP_LIMIT = 200
 #: Target seconds of requests per chunk; rate * CHUNK_SECONDS words, clamped.
@@ -94,7 +94,7 @@ def chunk_size(rate: int, total: int | None = None) -> int:
 
 def _chunk_timeout(count: int, rate: int) -> int:
     """Timeout for one chunk: request time + startup/teardown slack."""
-    needed = int(count / max(1, int(rate))) + 60
+    needed = int(count / max(1, int(rate))) + 90
     return max(60, min(TIMEOUT, needed))
 
 

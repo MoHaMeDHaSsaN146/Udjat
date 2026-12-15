@@ -10133,3 +10133,7 @@ Kali `192.168.211.128`، المشروع `truelayer-vdp-anubis`. مشروع من�
   سقف البرنامج المسجل 10؟ لأ — program.yaml غير موجود فالسقف الافتراضي 10 مش مفروض في الكود).
   scan 9 (PID 616475، `/tmp/content_full.log`) بدأ 15:25 UTC بـ`UDJAT_CONTENT_CHUNKS_PER_HOST=10`
   على الـ6 مضيفات: 4252 كلمة متبقية × 6 = 25,512 طلب ≈ 21–25 دقيقة + المعالجة.
+- scan 9 اتلغى بعد ما أول chunk (1200 كلمة) على api.bitoasis.net خلص timeout 120s لأن
+  feroxbuster كان `-t 4` (4 concurrent بس) فالـthroughput الفعلي < 10/ث؛ اتزود `THREADS=12`
+  (مع gateway inflight=10) والـslack بقى 90s → timeout 1200@20 = 150s. scan 10 بدأ 15:30 UTC
+  (`/tmp/content_full2.log`) من offset 500 على الـ6 مضيفات.
