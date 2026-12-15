@@ -10187,3 +10187,13 @@ Kali `192.168.211.128`، المشروع `truelayer-vdp-anubis`. مشروع من�
   الـ5 POST-only = 404 `Page not found`؛ HEAD/OPTIONS/PUT/PATCH على كل المسارات = 404
   `Page not found` (37 bytes)؛ TRACE على الكل = 405 HTML `405 Not Allowed`؛ مفيش
   `Allow` header ولا أي رسالة خطأ إضافية. مفيش method confusion؛ البوابة متعاملها موحّد.
+- مراجعة "باقي الريكويستات" (2026-12-15): 211 match كلها `suggested` وضوضاء — sqlmap 92
+  كلها على بارام `id` الوهمي (60 على bitoasis.net SPA + 32 على support Zendesk بره النطاق)،
+  transport-hygiene 77 على headers، path-normalization 18 على admin/dr-admin (Cloudflare 403)،
+  والباقي tech-name triggers على Zendesk/PHP/AWS/GTM؛ مفيش lead جديد. فحص سريع للمضيفات
+  اللي مش في content_discovery: `r.bitoasis.net` = short-link API (`GET /` → 404 JSON
+  `{"success":false,"message":"Short link not found"}`؛ `/login` و`/admin` → نفس SPA
+  Angular 200)؛ `link.alerts`/`link.info` → nginx 404؛ `maintenance` → SPA؛
+  `learn`/`www.learn` → 503؛ مفيش CNAME على أي منهم. مفيش أي بروب إضافي على
+  `confirmIpAddress` (حفاظًا على Attempt limit). الفتحة الحقيقية المتبقية الوحيدة = verify-ip
+  replay/binding ومحتاجة لينك الإيميل (email+token) من غير فتحه.
