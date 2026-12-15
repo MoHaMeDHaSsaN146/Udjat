@@ -4090,23 +4090,26 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `ShellResult.__post_init__(self)` | 37 | راجع التنفيذ والـcallers في الملف. |
-| `_flag_values(cmd, flag: str)` | 309 | Every value of `flag`, for both `--flag=value` and `--flag value`. |
-| `_bounded_profile(cmd, env=None)` | 325 | True when cmd is the pinned bounded detection shape for its binary. |
-| `_project_header_flags(cmd)` | 383 | Attach this project's header profile to a target-facing command. |
-| `_run_ctx()` | 435 | The bound run context, or None, without importing app.runtime. |
-| `_declared_gateway()` | 453 | The gateway this run actually started, if it declared one. |
-| `_in_run()` | 464 | True when a scan context is bound (so a budget exists to protect). |
-| `_points_at_gateway(cmd, env, profile, expected: str)` | 469 | Does this command's transport target the gateway the run declared? |
-| `_start_metering(cmd, env)` | 490 | Attach the run's metered gateway to a transport-profile command. |
-| `budget_blocked(cmd, env=None)` | 541 | No installed binary is evidence that its requests share our bucket. |
-| `which(tool: str)` | 630 | راجع التنفيذ والـcallers في الملف. |
-| `_blocked_note(cmd: list[str])` | 634 | Name the missing binary inside a budget refusal. |
-| `_clamp_timeout(value)` | 659 | A positive, bounded timeout for subprocess.run — never None, never 0. |
-| `run(cmd: list[str], timeout: int=180, cwd: Path | None=None, env: dict[str, str] | None=None, input_text: str | None=None, tty: bool=False)` | 670 | Run cmd, capturing output. Missing binary -> structured result, no raise. |
-| `run_streaming(cmd: list[str], on_line: Callable[[str], None] | None=None, timeout: int=180, cwd: Path | None=None, env: dict[str, str] | None=None)` | 778 | Same contract as run(), but calls on_line(line) as each stdout line |
-| `run_streaming._pump_stdout()` | 844 | راجع التنفيذ والـcallers في الملف. |
-| `run_streaming._pump_stderr()` | 856 | راجع التنفيذ والـcallers في الملف. |
+| `ShellResult.__post_init__(self)` | 39 | راجع التنفيذ والـcallers في الملف. |
+| `_write_header_file(pairs)` | 291 | Write the headers to a 0600 temp file, one "Name: value" per line. |
+| `_cleanup_header_files(cmd)` | 321 | Delete any header temp file this command was given. |
+| `_flag_values(cmd, flag: str)` | 366 | Every value of `flag`, for both `--flag=value` and `--flag value`. |
+| `_bounded_profile(cmd, env=None)` | 382 | True when cmd is the pinned bounded detection shape for its binary. |
+| `_project_header_flags(cmd)` | 440 | Attach this project's header profile to a target-facing command. |
+| `_run_ctx()` | 504 | The bound run context, or None, without importing app.runtime. |
+| `_declared_gateway()` | 522 | The gateway this run actually started, if it declared one. |
+| `_in_run()` | 533 | True when a scan context is bound (so a budget exists to protect). |
+| `_points_at_gateway(cmd, env, profile, expected: str)` | 538 | Does this command's transport target the gateway the run declared? |
+| `_start_metering(cmd, env)` | 559 | Attach the run's metered gateway to a transport-profile command. |
+| `budget_blocked(cmd, env=None)` | 610 | No installed binary is evidence that its requests share our bucket. |
+| `which(tool: str)` | 699 | راجع التنفيذ والـcallers في الملف. |
+| `_blocked_note(cmd: list[str])` | 703 | Name the missing binary inside a budget refusal. |
+| `_clamp_timeout(value)` | 728 | A positive, bounded timeout for subprocess.run — never None, never 0. |
+| `_kill_group(proc)` | 739 | Kill the child and every process in its group (POSIX), else the child. |
+| `run(cmd: list[str], timeout: int=180, cwd: Path | None=None, env: dict[str, str] | None=None, input_text: str | None=None, tty: bool=False)` | 757 | Run cmd, capturing output. Missing binary -> structured result, no raise. |
+| `run_streaming(cmd: list[str], on_line: Callable[[str], None] | None=None, timeout: int=180, cwd: Path | None=None, env: dict[str, str] | None=None)` | 876 | Same contract as run(), but calls on_line(line) as each stdout line |
+| `run_streaming._pump_stdout()` | 943 | راجع التنفيذ والـcallers في الملف. |
+| `run_streaming._pump_stderr()` | 955 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/collectors/active_web.py
 
@@ -9352,11 +9355,11 @@
 | `IntrospectionExitCodeTests.test_target_command_exit_two_still_marks_partial(self)` | 75 | The exemption is narrow: real target commands keep their signal. |
 | `IntrospectionExitCodeTests.test_probe_timeout_still_marks_partial(self)` | 81 | A hung help probe is a real problem, not a bad flag spelling. |
 | `IntrospectionExitCodeTests.test_run_sets_introspection_for_the_probe_argv(self)` | 87 | راجع التنفيذ والـcallers في الملف. |
-| `IntrospectionExitCodeTests.test_run_leaves_a_target_command_unmarked(self)` | 100 | راجع التنفيذ والـcallers في الملف. |
-| `UnmeteredAdapterTests.test_arjun_is_not_spawned_when_it_cannot_be_metered(self)` | 122 | راجع التنفيذ والـcallers في الملف. |
-| `UnmeteredAdapterTests.test_arjun_is_not_spawned_when_it_cannot_be_metered.fake_run(cmd, **kwargs)` | 125 | راجع التنفيذ والـcallers في الملف. |
-| `UnmeteredAdapterTests.test_arjun_is_spawned_when_it_can_be_metered(self)` | 135 | راجع التنفيذ والـcallers في الملف. |
-| `UnmeteredAdapterTests.test_arjun_is_spawned_when_it_can_be_metered.fake_run(cmd, **kwargs)` | 138 | راجع التنفيذ والـcallers في الملف. |
+| `IntrospectionExitCodeTests.test_run_leaves_a_target_command_unmarked(self)` | 103 | راجع التنفيذ والـcallers في الملف. |
+| `UnmeteredAdapterTests.test_arjun_is_not_spawned_when_it_cannot_be_metered(self)` | 126 | راجع التنفيذ والـcallers في الملف. |
+| `UnmeteredAdapterTests.test_arjun_is_not_spawned_when_it_cannot_be_metered.fake_run(cmd, **kwargs)` | 129 | راجع التنفيذ والـcallers في الملف. |
+| `UnmeteredAdapterTests.test_arjun_is_spawned_when_it_can_be_metered(self)` | 139 | راجع التنفيذ والـcallers في الملف. |
+| `UnmeteredAdapterTests.test_arjun_is_spawned_when_it_can_be_metered.fake_run(cmd, **kwargs)` | 142 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_command_echo_probe.py
 
@@ -16943,14 +16946,18 @@
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `ShellStdinTest.test_run_gives_the_child_devnull_when_no_input_is_supplied(self)` | 23 | راجع التنفيذ والـcallers في الملف. |
-| `ShellStdinTest.test_run_gives_the_child_devnull_when_no_input_is_supplied.fake_run(cmd, **kwargs)` | 26 | راجع التنفيذ والـcallers في الملف. |
-| `ShellStdinTest.test_explicit_input_text_is_still_delivered(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
-| `ShellStdinTest.test_explicit_input_text_is_still_delivered.fake_run(cmd, **kwargs)` | 46 | راجع التنفيذ والـcallers في الملف. |
-| `XstPortTest.test_the_origin_url_keeps_its_port(self)` | 64 | راجع التنفيذ والـcallers في الملف. |
-| `XstPortTest.test_the_origin_url_keeps_its_port.fake_http(method, url, **kwargs)` | 67 | راجع التنفيذ والـcallers في الملف. |
-| `XstPortTest.test_the_input_spec_declares_the_optional_url(self)` | 83 | راجع التنفيذ والـcallers في الملف. |
-| `TraversalDepthTest.test_payloads_climb_deep_enough_for_a_nested_lab_path(self)` | 89 | راجع التنفيذ والـcallers في الملف. |
-| `TraversalDepthTest.test_the_encoded_and_obfuscated_forms_are_kept(self)` | 93 | راجع التنفيذ والـcallers في الملف. |
+| `ShellStdinTest.test_run_gives_the_child_devnull_when_no_input_is_supplied._Proc.communicate(self, input=None, timeout=None)` | 30 | راجع التنفيذ والـcallers في الملف. |
+| `ShellStdinTest.test_run_gives_the_child_devnull_when_no_input_is_supplied._Proc.kill(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `ShellStdinTest.test_run_gives_the_child_devnull_when_no_input_is_supplied.fake_run(cmd, **kwargs)` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `ShellStdinTest.test_explicit_input_text_is_still_delivered(self)` | 54 | راجع التنفيذ والـcallers في الملف. |
+| `ShellStdinTest.test_explicit_input_text_is_still_delivered._Proc.communicate(self, input=None, timeout=None)` | 61 | راجع التنفيذ والـcallers في الملف. |
+| `ShellStdinTest.test_explicit_input_text_is_still_delivered._Proc.kill(self)` | 65 | راجع التنفيذ والـcallers في الملف. |
+| `ShellStdinTest.test_explicit_input_text_is_still_delivered.fake_run(cmd, **kwargs)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `XstPortTest.test_the_origin_url_keeps_its_port(self)` | 86 | راجع التنفيذ والـcallers في الملف. |
+| `XstPortTest.test_the_origin_url_keeps_its_port.fake_http(method, url, **kwargs)` | 89 | راجع التنفيذ والـcallers في الملف. |
+| `XstPortTest.test_the_input_spec_declares_the_optional_url(self)` | 105 | راجع التنفيذ والـcallers في الملف. |
+| `TraversalDepthTest.test_payloads_climb_deep_enough_for_a_nested_lab_path(self)` | 111 | راجع التنفيذ والـcallers في الملف. |
+| `TraversalDepthTest.test_the_encoded_and_obfuscated_forms_are_kept(self)` | 115 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_saml_metadata_probe.py
 
@@ -17241,6 +17248,19 @@
 | `Ipv6SessionTests.test_bearer_headers_reach_the_browser_layer(self)` | 51 | راجع التنفيذ والـcallers في الملف. |
 | `Ipv6SessionTests.test_the_default_port_is_canonical(self)` | 58 | راجع التنفيذ والـcallers في الملف. |
 | `Ipv6SessionTests.test_https_only_still_denies_cleartext_on_ipv6(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_shell_fixes_2026_12_15.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `Wafw00fHeaderFileTests.setUp(self)` | 23 | راجع التنفيذ والـcallers في الملف. |
+| `Wafw00fHeaderFileTests.test_wafw00f_gets_a_0600_header_file_that_is_removed_after_run(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `Wafw00fHeaderFileTests.test_wafw00f_gets_a_0600_header_file_that_is_removed_after_run._Proc.communicate(self, input=None, timeout=None)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `Wafw00fHeaderFileTests.test_wafw00f_gets_a_0600_header_file_that_is_removed_after_run._Proc.kill(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `Wafw00fHeaderFileTests.test_wafw00f_gets_a_0600_header_file_that_is_removed_after_run.fake_popen(cmd, **kwargs)` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `Wafw00fHeaderFileTests.test_wafw00f_is_not_reported_as_unable_to_carry_the_header(self)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `GroupTimeoutTests.test_run_timeout_kills_grandchildren_and_returns(self)` | 85 | راجع التنفيذ والـcallers في الملف. |
+| `GroupTimeoutTests.test_run_streaming_timeout_kills_grandchildren_and_returns(self)` | 96 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_signal_overrides.py
 
@@ -18241,12 +18261,16 @@
 | `TransportProfileTests.test_live_hosts_without_gateway_sends_no_proxy.fake_run(cmd, **kw)` | 89 | راجع التنفيذ والـcallers في الملف. |
 | `WhatwebTransportTests.test_whatweb_is_admitted_by_a_hostport_gateway(self)` | 110 | راجع التنفيذ والـcallers في الملف. |
 | `WhatwebTransportTests.test_the_spine_injects_the_gateway_without_its_scheme(self)` | 119 | راجع التنفيذ والـcallers في الملف. |
-| `WhatwebTransportTests.test_the_spine_injects_the_gateway_without_its_scheme.fake_run(argv, **kwargs)` | 125 | راجع التنفيذ والـcallers في الملف. |
-| `MeteredDetectionTransportTests.test_sqlmap_is_admitted_by_its_loopback_gateway(self)` | 148 | راجع التنفيذ والـcallers في الملف. |
-| `MeteredDetectionTransportTests.test_sqlmap_depth_is_a_range_not_one_hardcoded_shape(self)` | 154 | راجع التنفيذ والـcallers في الملف. |
-| `MeteredDetectionTransportTests.test_ffuf_is_admitted_by_its_loopback_gateway(self)` | 163 | راجع التنفيذ والـcallers في الملف. |
-| `MeteredDetectionTransportTests.test_the_shell_injects_the_declared_gateway_without_a_tool_branch(self)` | 173 | راجع التنفيذ والـcallers في الملف. |
-| `MeteredDetectionTransportTests.test_the_shell_injects_the_declared_gateway_without_a_tool_branch.fake_run(argv, **kwargs)` | 180 | راجع التنفيذ والـcallers في الملف. |
+| `WhatwebTransportTests.test_the_spine_injects_the_gateway_without_its_scheme._Proc.communicate(self, input=None, timeout=None)` | 129 | راجع التنفيذ والـcallers في الملف. |
+| `WhatwebTransportTests.test_the_spine_injects_the_gateway_without_its_scheme._Proc.kill(self)` | 132 | راجع التنفيذ والـcallers في الملف. |
+| `WhatwebTransportTests.test_the_spine_injects_the_gateway_without_its_scheme.fake_popen(argv, **kwargs)` | 135 | راجع التنفيذ والـcallers في الملف. |
+| `MeteredDetectionTransportTests.test_sqlmap_is_admitted_by_its_loopback_gateway(self)` | 158 | راجع التنفيذ والـcallers في الملف. |
+| `MeteredDetectionTransportTests.test_sqlmap_depth_is_a_range_not_one_hardcoded_shape(self)` | 164 | راجع التنفيذ والـcallers في الملف. |
+| `MeteredDetectionTransportTests.test_ffuf_is_admitted_by_its_loopback_gateway(self)` | 173 | راجع التنفيذ والـcallers في الملف. |
+| `MeteredDetectionTransportTests.test_the_shell_injects_the_declared_gateway_without_a_tool_branch(self)` | 183 | راجع التنفيذ والـcallers في الملف. |
+| `MeteredDetectionTransportTests.test_the_shell_injects_the_declared_gateway_without_a_tool_branch._Proc.communicate(self, input=None, timeout=None)` | 194 | راجع التنفيذ والـcallers في الملف. |
+| `MeteredDetectionTransportTests.test_the_shell_injects_the_declared_gateway_without_a_tool_branch._Proc.kill(self)` | 197 | راجع التنفيذ والـcallers في الملف. |
+| `MeteredDetectionTransportTests.test_the_shell_injects_the_declared_gateway_without_a_tool_branch.fake_popen(argv, **kwargs)` | 200 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_traversal_read_probe.py
 

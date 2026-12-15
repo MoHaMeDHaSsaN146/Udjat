@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import logging
+import os
 import re
 import shutil
+import signal
 import subprocess
 import threading
 import time
@@ -276,6 +278,61 @@ HEADER_FLAGS = {
     'dalfox': '--header',
 }
 
+#: Tools whose header flag takes a FILE of headers instead of a "Name: value"
+#: argument. wafw00f was checked on Kali (2026-12-15):
+#:   -H HEADERS, --headers=HEADERS   Pass custom headers via a text file
+#: so the profile is written to a 0600 temp file for that child only and
+#: deleted as soon as it exits.
+HEADER_FILE_FLAGS = {'wafw00f': '-H'}
+_HEADER_FILES: set[str] = set()
+_HEADER_FILES_LOCK = threading.Lock()
+
+
+def _write_header_file(pairs):
+    """Write the headers to a 0600 temp file, one "Name: value" per line."""
+    try:
+        import tempfile
+        fd, path = tempfile.mkstemp(prefix='udjat-headers-', suffix='.txt')
+        try:
+            try:
+                os.fchmod(fd, 0o600)
+            except (AttributeError, OSError):
+                os.chmod(path, 0o600)
+            with os.fdopen(fd, 'w', encoding='utf-8') as handle:
+                for header_name, value in pairs.items():
+                    handle.write(f'{header_name}: {value}\n')
+        except OSError:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+            raise
+    except (OSError, ValueError) as exc:
+        return '', f'could not write the header file: {exc}'
+    with _HEADER_FILES_LOCK:
+        _HEADER_FILES.add(path)
+    return path, None
+
+
+def _cleanup_header_files(cmd) -> None:
+    """Delete any header temp file this command was given."""
+    for token in list(cmd or ()):
+        if not isinstance(token, str):
+            continue
+        with _HEADER_FILES_LOCK:
+            known = token in _HEADER_FILES
+            if known:
+                _HEADER_FILES.discard(token)
+        if known:
+            try:
+                os.unlink(token)
+            except OSError:
+                pass
+
 #: Binaries admitted WITHOUT a metered transport: they read only local files or
 #: third-party passive sources and never send a request to the target. One
 #: source of truth, so `budget_blocked` and the adapter-policy test cannot
@@ -415,6 +472,19 @@ def _project_header_flags(cmd):
                      'without it)'), 'note'
     if not pairs:
         return cmd, None, None
+    listed = ', '.join(pairs)
+    file_flag = HEADER_FILE_FLAGS.get(name)
+    if file_flag:
+        if file_flag in cmd:
+            return cmd, None, None
+        path, error = _write_header_file(pairs)
+        if error:
+            if required:
+                return None, (f'HEADER NOT APPLIED: {name} cannot carry the required '
+                              f'header(s) {listed}: {error}; it was not run (fail-closed)'), 'blocked'
+            return cmd, (f'HEADER NOT APPLIED: {name} cannot carry the optional '
+                         f'header(s) {listed}: {error}'), 'note'
+        return list(cmd) + [file_flag, path], None, None
     flag = HEADER_FLAGS.get(name)
     if flag:
         if flag in cmd:
@@ -423,7 +493,6 @@ def _project_header_flags(cmd):
         for header_name, value in pairs.items():
             cmd += [flag, f'{header_name}: {value}']
         return cmd, None, None
-    listed = ', '.join(pairs)
     if required:
         return None, (f'HEADER NOT APPLIED: {name} has no verified header flag '
                       f'for the required header(s) {listed}; it was not run '
@@ -667,6 +736,24 @@ def _clamp_timeout(value) -> float:
     return min(seconds, MAX_SHELL_TIMEOUT)
 
 
+def _kill_group(proc) -> None:
+    """Kill the child and every process in its group (POSIX), else the child.
+
+    S2: a child that leaves grandchildren holding the pipes made
+    subprocess.run(timeout=...) block after killing the child itself.
+    """
+    if hasattr(os, 'killpg'):
+        try:
+            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+            return
+        except (ProcessLookupError, PermissionError, OSError):
+            pass
+    try:
+        proc.kill()
+    except OSError:
+        pass
+
+
 def run(
     cmd: list[str],
     timeout: int = 180,
@@ -742,27 +829,37 @@ def run(
                 # would be parsed as target text. An explicit DEVNULL keeps the
                 # tool's own args authoritative.
                 run_kwargs["stdin"] = subprocess.DEVNULL
-            proc = subprocess.run(
-                cmd,
-                capture_output=True,
+            run_kwargs.setdefault("stdin", None)
+            popen_kwargs = dict(
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
                 text=True,
-                timeout=timeout,
+                encoding="utf-8", errors="replace",
                 cwd=str(cwd) if cwd else None,
                 env=child_env,
-                input=input_text,
-                encoding="utf-8", errors="replace",
-                **run_kwargs,
+                start_new_session=True,
             )
+            if run_kwargs.get("stdin") is not None:
+                popen_kwargs["stdin"] = run_kwargs["stdin"]
+            elif input_text is not None:
+                popen_kwargs["stdin"] = subprocess.PIPE
+            proc = subprocess.Popen(cmd, **popen_kwargs)
+            try:
+                stdout, stderr = proc.communicate(input=input_text, timeout=timeout)
+            except subprocess.TimeoutExpired:
+                _kill_group(proc)
+                try:
+                    stdout, stderr = proc.communicate(timeout=10)
+                except subprocess.TimeoutExpired:
+                    stdout, stderr = '', ''
+                return ShellResult(returncode=124, stdout=stdout or "",
+                                   stderr=stderr or "", timed_out=True)
             return ShellResult(
                 returncode=proc.returncode,
-                stdout=proc.stdout or "",
-                stderr=proc.stderr or "",
+                stdout=stdout or "",
+                stderr=stderr or "",
                 introspection=adapters.is_introspection(cmd),
             )
-        except subprocess.TimeoutExpired as exc:
-            out = exc.stdout.decode() if isinstance(exc.stdout, bytes) else (exc.stdout or "")
-            err = exc.stderr.decode() if isinstance(exc.stderr, bytes) else (exc.stderr or "")
-            return ShellResult(returncode=124, stdout=out, stderr=err, timed_out=True)
         finally:
             if tty_fds is not None:
                 for fd in tty_fds:
@@ -771,6 +868,7 @@ def run(
                     except OSError:
                         pass
     finally:
+        _cleanup_header_files(cmd)
         if meter is not None:
             meter.__exit__(None, None, None)
 
@@ -834,6 +932,7 @@ def run_streaming(
                 cmd, cwd=str(cwd) if cwd else None, env=child_env,
                 stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                 text=True, bufsize=1, encoding="utf-8", errors="replace",
+                start_new_session=True,
             )
         except OSError as exc:
             return ShellResult(returncode=127, stdout="", stderr=str(exc), missing_binary=cmd[0])
@@ -868,7 +967,7 @@ def run_streaming(
             proc.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
             timed_out = True
-            proc.kill()
+            _kill_group(proc)
             try:
                 proc.wait(timeout=5)
             except subprocess.TimeoutExpired:
@@ -881,5 +980,6 @@ def run_streaming(
             introspection=adapters.is_introspection(cmd),
         )
     finally:
+        _cleanup_header_files(cmd)
         if meter is not None:
             meter.__exit__(None, None, None)

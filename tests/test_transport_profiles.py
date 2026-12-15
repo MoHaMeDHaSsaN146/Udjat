@@ -122,14 +122,24 @@ class WhatwebTransportTests(ProjectCase):
 
         seen = {}
 
-        def fake_run(argv, **kwargs):
+        class _Proc:
+            returncode = 0
+            pid = 4242
+
+            def communicate(self, input=None, timeout=None):
+                return "[]", ""
+
+            def kill(self):
+                pass
+
+        def fake_popen(argv, **kwargs):
             seen["argv"] = list(argv)
-            return SimpleNamespace(returncode=0, stdout="[]", stderr="")
+            return _Proc()
 
         token = runtime.current.set({"gateway_proxy": GW})
         try:
             with patch.object(_shell, "which", return_value="/usr/bin/whatweb"), \
-                    patch.object(_shell.subprocess, "run", side_effect=fake_run):
+                    patch.object(_shell.subprocess, "Popen", side_effect=fake_popen):
                 result = _shell.run(list(self.WHATWEB))
         finally:
             runtime.current.reset(token)
@@ -177,14 +187,24 @@ class MeteredDetectionTransportTests(ProjectCase):
         cmd = list(self.SQLMAP)
         seen = {}
 
-        def fake_run(argv, **kwargs):
+        class _Proc:
+            returncode = 0
+            pid = 4242
+
+            def communicate(self, input=None, timeout=None):
+                return "", ""
+
+            def kill(self):
+                pass
+
+        def fake_popen(argv, **kwargs):
             seen["argv"] = list(argv)
-            return SimpleNamespace(returncode=0, stdout="", stderr="")
+            return _Proc()
 
         token = runtime.current.set({"gateway_proxy": GW})
         try:
             with patch.object(_shell, "which", return_value="/usr/bin/sqlmap"), \
-                    patch.object(_shell.subprocess, "run", side_effect=fake_run):
+                    patch.object(_shell.subprocess, "Popen", side_effect=fake_popen):
                 result = _shell.run(cmd)
         finally:
             runtime.current.reset(token)

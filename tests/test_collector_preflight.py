@@ -86,11 +86,14 @@ class IntrospectionExitCodeTests(unittest.TestCase):
 
     def test_run_sets_introspection_for_the_probe_argv(self):
         calls = []
-        fake = SimpleNamespace(returncode=2, stdout='', stderr='Usage of hakrawler:')
+        fake = SimpleNamespace(returncode=2, stdout='', stderr='Usage of hakrawler:',
+                               pid=4242,
+                               communicate=lambda input=None, timeout=None: (
+                                   '', 'Usage of hakrawler:'))
         with patch.object(_shell, 'which', return_value='/fake/bin/hakrawler'), \
                 patch.object(adapters, 'blocked_by_contract', return_value=None), \
                 patch.object(_shell, 'budget_blocked', return_value=None), \
-                patch.object(_shell.subprocess, 'run', return_value=fake), \
+                patch.object(_shell.subprocess, 'Popen', return_value=fake), \
                 patch('app.runtime.mark_outcome',
                       side_effect=lambda state, note: calls.append(note)):
             res = _shell.run(['hakrawler', '-help'])
@@ -99,11 +102,12 @@ class IntrospectionExitCodeTests(unittest.TestCase):
 
     def test_run_leaves_a_target_command_unmarked(self):
         calls = []
-        fake = SimpleNamespace(returncode=2, stdout='', stderr='boom')
+        fake = SimpleNamespace(returncode=2, stdout='', stderr='boom', pid=4242,
+                               communicate=lambda input=None, timeout=None: ('', 'boom'))
         with patch.object(_shell, 'which', return_value='/fake/bin/katana'), \
                 patch.object(adapters, 'blocked_by_contract', return_value=None), \
                 patch.object(_shell, 'budget_blocked', return_value=None), \
-                patch.object(_shell.subprocess, 'run', return_value=fake), \
+                patch.object(_shell.subprocess, 'Popen', return_value=fake), \
                 patch('app.runtime.mark_outcome',
                       side_effect=lambda state, note: calls.append(note)):
             res = _shell.run(['katana', '-u', 'http://example.test/'])

@@ -1265,6 +1265,7 @@
 - `tests/test_services.py` — Schema-v3 migration, rollback, service isolation and event accounting.
 - `tests/test_session_fixation_probe.py` — Session fixation: dossier, an identifier that survives login, and rotation.
 - `tests/test_session_ipv6.py` — IPv6 targets must be able to hold a session.
+- `tests/test_shell_fixes_2026_12_15.py` — Regression tests for the 2026-12-15 _shell.py fixes.
 - `tests/test_signal_overrides.py` — Deterministic signal overrides (operator directive, 2026-10-21).
 - `tests/test_silent_failures.py` — Infrastructure failures must be loud, not an empty result (2026-10-28).
 - `tests/test_source_map_inline.py` — A source map embedded in the bundle is readable without a second request.

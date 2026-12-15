@@ -23,9 +23,20 @@ class ShellStdinTest(unittest.TestCase):
     def test_run_gives_the_child_devnull_when_no_input_is_supplied(self):
         captured = {}
 
+        class _Proc:
+            returncode = 0
+            pid = 4242
+
+            def communicate(self, input=None, timeout=None):
+                captured["input"] = input
+                return "", ""
+
+            def kill(self):
+                pass
+
         def fake_run(cmd, **kwargs):
             captured.update(kwargs)
-            return subprocess.CompletedProcess(cmd, 0, "", "")
+            return _Proc()
 
         with mock.patch.object(_shell, "which", return_value="/usr/bin/dalfox"), \
                 mock.patch.object(_shell.adapters, "blocked_by_contract",
@@ -33,7 +44,7 @@ class ShellStdinTest(unittest.TestCase):
                 mock.patch.object(_shell, "_start_metering",
                                   side_effect=lambda command, env: (command, env, None)), \
                 mock.patch.object(_shell, "budget_blocked", return_value=False), \
-                mock.patch.object(_shell.subprocess, "run", side_effect=fake_run):
+                mock.patch.object(_shell.subprocess, "Popen", side_effect=fake_run):
             result = _shell.run(["dalfox", "scan", "http://127.0.0.1:8081/x.php"])
 
         self.assertEqual(result.returncode, 0)
@@ -43,9 +54,20 @@ class ShellStdinTest(unittest.TestCase):
     def test_explicit_input_text_is_still_delivered(self):
         captured = {}
 
+        class _Proc:
+            returncode = 0
+            pid = 4242
+
+            def communicate(self, input=None, timeout=None):
+                captured["input"] = input
+                return "", ""
+
+            def kill(self):
+                pass
+
         def fake_run(cmd, **kwargs):
             captured.update(kwargs)
-            return subprocess.CompletedProcess(cmd, 0, "", "")
+            return _Proc()
 
         with mock.patch.object(_shell, "which", return_value="/usr/bin/tool"), \
                 mock.patch.object(_shell.adapters, "blocked_by_contract",
@@ -53,11 +75,11 @@ class ShellStdinTest(unittest.TestCase):
                 mock.patch.object(_shell, "_start_metering",
                                   return_value=(["tool"], None, None)), \
                 mock.patch.object(_shell, "budget_blocked", return_value=False), \
-                mock.patch.object(_shell.subprocess, "run", side_effect=fake_run):
+                mock.patch.object(_shell.subprocess, "Popen", side_effect=fake_run):
             _shell.run(["tool"], input_text="stdin payload")
 
         self.assertEqual(captured.get("input"), "stdin payload")
-        self.assertNotIn("stdin", captured)
+        self.assertIs(captured.get("stdin"), subprocess.PIPE)
 
 
 class XstPortTest(unittest.TestCase):
