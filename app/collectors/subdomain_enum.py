@@ -25,6 +25,11 @@ log = logging.getLogger(__name__)
 MAX_WILDCARD_CHECKS = 500
 MAX_DEEP_PERMS = 2000
 MAX_RECURSIVE_SUBS = 20
+#: Ceiling on one passive-provider request. 30 s x 2 attempts + a second
+#: provider is 90 s of dead time before discovery even starts; measured
+#: 2026-12-13: crt.sh answered 502 twice and OTX 403 for the same domain in
+#: one minute, so the wait was pure cost.
+PROVIDER_TIMEOUT = 10.0
 
 # Tiny built-in permutation seed for the opt-in deeper mode (gotator
 # -perm). Documented as a starter, not coverage — the operator points
@@ -148,7 +153,7 @@ def _via_otx(root: str) -> list[str] | None:
            f"{urllib.parse.quote(root, safe='')}/passive_dns")
     req = urllib.request.Request(url, headers={"User-Agent": "Udjat/phase1"})
     try:
-        with provider_urlopen(req, timeout=30) as resp:
+        with provider_urlopen(req, timeout=PROVIDER_TIMEOUT) as resp:
             data = json.loads(resp.read().decode("utf-8", "replace"))
     except (OSError, ValueError, TimeoutError) as exc:
         log.warning("OTX fallback failed for %s: %s", root, exc)
@@ -166,6 +171,33 @@ def _via_otx(root: str) -> list[str] | None:
     return sorted(out)
 
 
+def _via_hackertarget(root: str) -> list[str] | None:
+    """Third passive source (HackerTarget hostsearch). None = unusable.
+
+    Free, no key, one request per root. Two sources are one source with the
+    same uptime when both providers fail together, which is exactly what
+    happened on 2026-12-13 (crt.sh 502, OTX 403).
+    """
+    q = urllib.parse.quote(root, safe='')
+    url = f"https://api.hackertarget.com/hostsearch/?q={q}"
+    req = urllib.request.Request(url, headers={"User-Agent": "Udjat/phase1"})
+    try:
+        with provider_urlopen(req, timeout=PROVIDER_TIMEOUT) as resp:
+            text = resp.read().decode("utf-8", "replace")
+    except (OSError, ValueError, TimeoutError) as exc:
+        log.warning("HackerTarget fallback failed for %s: %s", root, exc)
+        return None
+    head = text[:80].strip().lower()
+    if not head or head.startswith("error") or "," not in text:
+        return None
+    out: set[str] = set()
+    for line in text.splitlines():
+        name = line.split(",", 1)[0].strip().lower().rstrip(".")
+        if name and (name == root or name.endswith("." + root)):
+            out.add(name)
+    return sorted(out)
+
+
 def _via_crtsh(root: str) -> list[str] | None:
     """Free passive fallback — Certificate Transparency, no key, no cost.
 
@@ -178,7 +210,7 @@ def _via_crtsh(root: str) -> list[str] | None:
     for attempt in (1, 2):
         req = urllib.request.Request(url, headers={"User-Agent": "Udjat/phase1"})
         try:
-            with provider_urlopen(req, timeout=30) as resp:
+            with provider_urlopen(req, timeout=PROVIDER_TIMEOUT) as resp:
                 data = json.loads(resp.read().decode("utf-8", "replace"))
             break
         except (OSError, ValueError, TimeoutError) as exc:
@@ -296,7 +328,11 @@ def run(project: Project, workdir: Path, on_item=None) -> list[Finding]:
         crt = _via_crtsh(root)
         if crt is None:
             log.warning("crt.sh unavailable for %s — OTX passive fallback", root)
-            crt = _via_otx(root) or []
+            crt = _via_otx(root)
+        if crt is None:
+            log.warning("OTX unavailable for %s — HackerTarget passive fallback",
+                        root)
+            crt = _via_hackertarget(root) or []
         for h in crt:
             if on_item:
                 on_item({"type": "subdomain", "host": h})

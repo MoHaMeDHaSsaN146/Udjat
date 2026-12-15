@@ -340,9 +340,20 @@ def _load() -> dict:
 
 def _save(data: dict) -> None:
     path = snapshot_path()
-    tmp = path.with_suffix('.tmp')
-    tmp.write_text(json.dumps(data, indent=1, sort_keys=True), encoding='utf-8')
-    tmp.replace(path)
+    # One fixed `.tmp` name meant two runs writing this file at the same time
+    # wrote the same path: the first ``replace`` consumed it and the second
+    # raised FileNotFoundError, which killed the whole scan during adapter
+    # probing (measured 2026-12-13 running coindcx-vdp and bitoasis-vdp
+    # together). A per-writer name makes the write atomic per process.
+    tmp = path.with_suffix(f'.{time.time_ns()}.tmp')
+    try:
+        tmp.write_text(json.dumps(data, indent=1, sort_keys=True), encoding='utf-8')
+        tmp.replace(path)
+    finally:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
 
 
 def _now() -> str:

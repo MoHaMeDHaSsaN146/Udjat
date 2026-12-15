@@ -80,6 +80,14 @@ def hosts(project) -> list[str]:
         value = str(raw or "").strip()
         if not value or value.startswith("#") or value == "*":
             continue
+        # An exclusion rule (`!host`) is a host that must NEVER be requested,
+        # so it is not a budget bucket. It used to reach Budget.configure as a
+        # literal `!blog.example.test`, raise "invalid target hostname" and
+        # abort the whole apply — after which every request on every host
+        # waited the full 125 s permit timeout (measured 2026-12-13 on
+        # coindcx.com: one deny line froze the scan for ten minutes).
+        if value.startswith("!"):
+            continue
         # Scope lines may carry a leading exact-host marker or a CIDR; the
         # budget identity is a host, so ignore non-host entries rather than
         # inventing a bucket for a subnet.
@@ -95,7 +103,7 @@ def hosts(project) -> list[str]:
         # A wildcard scope rule (*.example.com) is not a budget identity;
         # passing it to Budget.configure raised "invalid target hostname" and
         # aborted the whole apply. Skip it and keep the concrete hosts.
-        if not host or "/" in host or "*" in host:
+        if not host or "/" in host or "*" in host or "!" in host:
             continue
         if host and host not in seen:
             seen.add(host)
@@ -116,16 +124,23 @@ def apply(project, reset: bool = False) -> list[str]:
     budget = Budget()
     applied: list[str] = []
     for host in hosts(project):
-        if reset:
-            try:
-                budget.reset_adaptive(host, **data)
-            except ValueError as exc:
-                # Active permits or a concurrent worker: never clear them
-                # silently. Configure the base limits and keep the cooldown.
-                log.warning("budget reset skipped for %s: %s", host, exc)
+        try:
+            if reset:
+                try:
+                    budget.reset_adaptive(host, **data)
+                except ValueError as exc:
+                    # Active permits or a concurrent worker: never clear them
+                    # silently. Configure the base limits and keep the cooldown.
+                    log.warning("budget reset skipped for %s: %s", host, exc)
+                    budget.configure(host, **data)
+            else:
                 budget.configure(host, **data)
-        else:
-            budget.configure(host, **data)
+        except ValueError as exc:
+            # One identity the store refuses must not cancel the rest: the
+            # measured failure was a single scope rule aborting every host
+            # after it, leaving the run with no budget at all.
+            log.warning("budget not applied for %s: %s", host, exc)
+            continue
         applied.append(host)
     log.info("target budget %s applied to %s", data, applied)
     return applied

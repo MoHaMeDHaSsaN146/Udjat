@@ -1,6 +1,11 @@
 {% extends "base.html" %}
 {% block title %} — Projects{% endblock %}
 {% block body %}
+<div class="page-head">
+  <h1>Projects</h1>
+  <span class="sub">every target is its own self-contained project — pick one to open its dashboard</span>
+</div>
+
 <div class="hero">
 <h2>What are we testing today?</h2>
 <p>Paste a domain, URL, IP, or CIDR — Udjat figures out the rest.</p>
@@ -9,6 +14,7 @@
 <button type="submit" class="primary">Continue →</button>
 </form>
 </div>
+
 <div class="card">
 <h3>Multi-target project</h3>
 <form method="post" action="/projects">
@@ -18,18 +24,25 @@
 </form>
 <p class="muted">Each line becomes its own scan inside the same project; findings and live progress stay separate per target.</p>
 </div>
-<h1>Projects</h1>
+
+{% if projects %}
+<div class="stat-grid">
+  <div class="stat"><div class="n">{{ projects|length }}</div><div class="l">projects on this page</div></div>
+</div>
+{% endif %}
+
 <table>
-<tr><th>Project</th><th>Target</th><th>Scans</th><th>Findings</th><th>Suggested</th><th>Last scan</th></tr>
+<tr><th>Project</th><th>Target</th><th>Scans</th><th>Findings</th><th>Suggested</th><th>Last scan</th><th></th></tr>
 {% for p in projects %}
 <tr>
-<td><a href="/projects/{{ p.name }}">{{ p.name }}</a></td>
+<td><a href="/projects/{{ p.name }}"><b>{{ p.name }}</b></a></td>
 <td><code>{{ p.target }}</code></td>
 <td>{{ p.scans }}</td><td>{{ p.findings }}</td><td>{{ p.suggested }}</td>
 <td class="muted">{{ p.last_scan or "—" }} ({{ p.last_status or "—" }})</td>
+<td><a href="/projects/{{ p.name }}">Open →</a></td>
 </tr>
 {% else %}
-<tr><td colspan="6" class="muted">no projects yet — start one above</td></tr>
+<tr><td colspan="7" class="muted">no projects yet — start one above</td></tr>
 {% endfor %}
 </table>
 {% if pages > 1 %}

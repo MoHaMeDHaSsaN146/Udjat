@@ -3,8 +3,14 @@
 {% block body %}
 <h1>Suggestions queue <span class="muted">{{ project_name }}</span></h1>
 <p><a href="/projects/{{ project_name }}/suggestions?show=suggested">suggested</a> · <a href="/projects/{{ project_name }}/suggestions?show=all">all (incl. decided)</a></p>
-<p><b>{{ unique_count }}</b> unique pending{% if duplicate_of %} · {{ duplicate_of|length }} duplicate row(s) folded into them — same host, route, parameter and playbook
+<div class="stat-grid">
+<div class="stat-card"><b>{{ unique_count }}</b><span>unique pending</span></div>
+<div class="stat-card"><b>{{ duplicate_of|length if duplicate_of else 0 }}</b><span>duplicates folded</span></div>
+</div>
+<p class="muted"><b>{{ unique_count }}</b> unique pending{% if duplicate_of %} · {{ duplicate_of|length }} duplicate row(s) folded into them — same host, route, parameter and playbook
 {% if show == "suggested" %}<form class="inline" method="post" action="/api/projects/{{ project_name }}/suggestions/collapse"><button type="submit">Reject duplicates</button></form>{% endif %}{% endif %}</p>
+<div class="card">
+<div class="table-wrap">
 <table>
 <tr><th>match</th><th>playbook</th><th>finding</th><th>status</th><th>why / result</th><th>verify: true vs false positive</th><th></th></tr>
 {% for r in rows %}
@@ -32,4 +38,6 @@
 <tr><td colspan="7" class="muted">queue empty</td></tr>
 {% endfor %}
 </table>
+</div>
+</div>
 {% endblock %}

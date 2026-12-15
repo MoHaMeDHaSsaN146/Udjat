@@ -276,6 +276,17 @@ HEADER_FLAGS = {
     'dalfox': '--header',
 }
 
+#: Binaries admitted WITHOUT a metered transport: they read only local files or
+#: third-party passive sources and never send a request to the target. One
+#: source of truth, so `budget_blocked` and the adapter-policy test cannot
+#: disagree about which binaries the gateway policy applies to.
+PASSIVE_EXEMPT = frozenset({
+    'gitleaks', 'noseyparker', 'trufflehog', 'exiftool',
+    'alterx', 'gotator', 'jsluice', 'paramspider',
+    # No proxy flag exists and none is needed: no target request is sent.
+    'subfinder',
+})
+
 #: Binaries that never send an HTTP request to the target: DNS, port, TLS and
 #: local parsers.  The RoE header is an HTTP-header rule, so these are the
 #: documented exception rather than a silent gap.
@@ -550,9 +561,13 @@ def budget_blocked(cmd, env=None):
     name = Path(cmd[0]).stem.lower()
     if adapters.is_introspection(cmd):
         return False
-    local_or_passive = {'gitleaks', 'noseyparker', 'trufflehog', 'exiftool',
-                        'alterx', 'gotator', 'jsluice', 'paramspider'}
-    if name in local_or_passive:
+    # ``subfinder`` is in PASSIVE_EXEMPT because it never sends an HTTP
+    # request to the target — it asks public CT/API sources. It has no proxy
+    # flag, so before that entry every scan refused it with 126 and fell back
+    # to crt.sh alone, losing the largest passive source on every program
+    # (measured 2026-12-13 on coindcx.com: 44 hostnames with subfinder vs 10
+    # through the fallback).
+    if name in PASSIVE_EXEMPT:
         return False
     profile = BOUNDED_PROFILES.get(name) or {}
     # Admission proof is per CLASS, because the two classes claim different

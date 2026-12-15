@@ -7,11 +7,12 @@ import json
 import logging
 import re
 import sqlite3
+import time
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from app import adapters, db, origins, scope, runtime, sessions
+from app import adapters, budget_http, db, origins, scope, runtime, sessions
 from app.collectors import _shell
 from app.models import Finding, Project
 from app.normalize import endpoint_path
@@ -32,6 +33,18 @@ JS_ROUTE_RE = re.compile(
 MAX_PAGES = 40
 MAX_OPERATOR_SEEDS = 200
 MAX_HOSTS = 30
+#: Pacing ceilings. A host in a WAF cooldown used to answer every page with the
+#: transport's full 125 s permit wait: measured 2026-12-13 on coindcx.com, the
+#: Python pass sat inside Budget.acquire for ten minutes and produced zero
+#: endpoints, so nothing downstream ever ran. A page now waits at most
+#: PAGE_ACQUIRE_WAIT for a permit, and after HOST_BUDGET_TIMEOUTS such waits the
+#: rest of that host is left to the next run.
+PAGE_ACQUIRE_WAIT = 10.0
+HOST_BUDGET_TIMEOUTS = 2
+#: Wall-clock ceiling for one run: two engines x 300 s x 30 hosts is hours, and
+#: a scan that never returns is worse than a partial one that says so.
+CRAWL_TOTAL_SECONDS = 600.0
+PER_HOST_SECONDS = 120.0
 
 
 def _page_budget(seed_count: int) -> int:
@@ -58,7 +71,7 @@ def _pair(url, project):
     except (ValueError, PermissionError):
         return None
 
-def _external(engine, host, project, workdir, proxy=None):
+def _external(engine, host, project, workdir, proxy=None, timeout=300):
     """Require installed-tool scope/redirect flags; never silently use unsafe defaults.
 
     External engines are always anonymous: an operator session's cookies are
@@ -119,7 +132,7 @@ def _external(engine, host, project, workdir, proxy=None):
         cmd = [engine, '-d', '2', '-dr', '-t', '2']
         env = ({'HTTP_PROXY': proxy, 'HTTPS_PROXY': proxy,
                 'http_proxy': proxy, 'https_proxy': proxy} if proxy else None)
-        result = _shell.run(cmd, timeout=300,
+        result = _shell.run(cmd, timeout=timeout,
                             input_text='\n'.join(roots) + '\n', env=env)
     else:
         if '-cs' not in help_text:
@@ -136,7 +149,7 @@ def _external(engine, host, project, workdir, proxy=None):
             '-jc']
         if proxy:
             cmd += ['-proxy', proxy]
-        result = _shell.run(cmd, timeout=300)
+        result = _shell.run(cmd, timeout=timeout)
     if result.returncode != 0 or result.timed_out:
         log.warning('%s failed: %s', engine, result.stderr[:200])
         from app.runtime import mark_outcome
@@ -222,6 +235,9 @@ def _fetch_text(url, auth=True, _hop: int = 0, _info: dict | None = None):
     # Python pass had collected for that host was lost — including the seed
     # that produced the redirect (measured 2026-11-03: 9 seeds, /redirect
     # missing, scan partial). The route's own 3xx is evidence, not a detour.
+    # One page is worth at most PAGE_ACQUIRE_WAIT seconds of waiting for a host
+    # permit; the transport default is 125 s per request.
+    wait_token = budget_http.acquire_max_wait.set(PAGE_ACQUIRE_WAIT)
     try:
         with scope.urlopen(req, timeout=12, follow_redirects=False) as response:
             if _info is not None:
@@ -249,6 +265,8 @@ def _fetch_text(url, auth=True, _hop: int = 0, _info: dict | None = None):
                 # abort the crawl over a route whose whole point is its target.
                 return ''
         return ''
+    finally:
+        budget_http.acquire_max_wait.reset(wait_token)
 
 def _fetch_page(url, auth=True):
     """Return (body, page) where page carries status and the final URL.
@@ -261,10 +279,12 @@ def _fetch_page(url, auth=True):
     return body, page
 
 
-def _python(host, project, auth=True):
+def _python(host, project, auth=True, deadline=None):
     """Breadth-first crawl including sitemap locs; depth 2, pages 40, 5 req/s.
 
-    ``auth=False`` is the anonymous half of the dual-mode rule.
+    ``auth=False`` is the anonymous half of the dual-mode rule. ``deadline`` is
+    a ``time.monotonic()`` value: past it the pass stops and keeps everything
+    it collected, instead of holding the scan open page by page.
     """
     from app.fuzzer.runner import RateLimiter
     limiter = RateLimiter(5)
@@ -275,7 +295,12 @@ def _python(host, project, auth=True):
     seen, found = set(), set()
     page_edges: list[tuple[str, str]] = []
     max_page_edges = 2000
+    budget_waits = 0
     for url, depth in queue:
+        if deadline is not None and time.monotonic() >= deadline:
+            log.warning('crawler: time budget reached for %s — remaining pages '
+                        'skipped this run', host)
+            break
         if len(seen) >= page_budget and url not in seed_set:
             continue
         if url in seen or _pair(url, project) is None:
@@ -310,7 +335,17 @@ def _python(host, project, auth=True):
             # permit). Refusals must surface; only transport failures are
             # per-URL.
             raise
-        except (OSError, ValueError, TimeoutError):
+        except TimeoutError:
+            # The host is cooling down: a WAF signal opened its budget circuit,
+            # or its permit queue never drained. Two attempts prove it; waiting
+            # per page is what turned one hot host into a ten-minute stall.
+            budget_waits += 1
+            if budget_waits >= HOST_BUDGET_TIMEOUTS:
+                log.warning('crawler: %s is cooling down (request budget) — '
+                            'remaining pages skipped this run', host)
+                break
+            continue
+        except (OSError, ValueError):
             if url.startswith('https://'):
                 queue.append(('http://' + url[8:], depth))
             continue
@@ -424,15 +459,24 @@ def run(project: Project, workdir: Path, on_item=None) -> list[Finding]:
         except OSError as exc:
             log.warning('crawler: metered gateway unavailable (%s); external '
                         'engines stay blocked and the Python fallback runs', exc)
+    deadline = time.monotonic() + CRAWL_TOTAL_SECONDS
     try:
         for host in hosts:
+            if time.monotonic() >= deadline:
+                log.warning('crawler: total time budget (%ss) reached — '
+                            'remaining hosts skipped this run',
+                            int(CRAWL_TOTAL_SECONDS))
+                break
             if not scope.seed_urls(host, project.project_dir):
                 # No concrete allowed URL for this host: skip it rather than
                 # authorize a bare host and let the fetch guess a port.
                 continue
             # Two engines overlap. Merge only after both finish, so UI sees unique rows.
             with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
-                jobs = {pool.submit(copy_context().run, _external, engine, host, project, workdir, proxy): engine
+                per_host = max(15.0, min(PER_HOST_SECONDS,
+                                         deadline - time.monotonic()))
+                jobs = {pool.submit(copy_context().run, _external, engine, host,
+                                    project, workdir, proxy, per_host): engine
                         for engine in ('hakrawler', 'katana')}
                 for future in concurrent.futures.as_completed(jobs):
                     engine = jobs[future]
@@ -457,9 +501,11 @@ def run(project: Project, workdir: Path, on_item=None) -> list[Finding]:
                 # katana alone missed six non-HTML assets. Replacing one view
                 # with the other is therefore a coverage regression, not an
                 # upgrade; the engines are merged instead of ranked.
-                results.append(('python-crawler', _python(host, project, auth=False)))
+                results.append(('python-crawler',
+                                _python(host, project, auth=False, deadline=deadline)))
                 if session:
-                    results.append(('python-crawler-auth', _python(host, project, auth=True)))
+                    results.append(('python-crawler-auth',
+                                    _python(host, project, auth=True, deadline=deadline)))
     finally:
         if gateway is not None:
             stats = gateway.stats()

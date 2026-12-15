@@ -706,7 +706,7 @@ class CrawlerDualModeTests(ProjectCase):
     def test_both_modes_run_when_engines_fail(self):
         calls = []
 
-        def fake_python(host, project, auth=True):
+        def fake_python(host, project, auth=True, deadline=None):
             calls.append(auth)
             return [(host, f"https://{host}/{'private' if auth else 'public'}")]
 
@@ -726,7 +726,7 @@ class CrawlerDualModeTests(ProjectCase):
     def test_anonymous_scan_does_not_invent_an_authenticated_pass(self):
         calls = []
 
-        def fake_python(host, project, auth=True):
+        def fake_python(host, project, auth=True, deadline=None):
             calls.append(auth)
             return [(host, f"https://{host}/only")]
 

@@ -2,6 +2,12 @@
 {% block title %} — Findings{% endblock %}
 {% block body %}
 <h1>Findings <span class="muted">{{ project_name }} ({{ total }})</span></h1>
+<div class="stat-grid">
+<div class="stat-card"><b>{{ total }}</b><span>findings</span></div>
+<div class="stat-card"><b>{{ categories|length }}</b><span>categories</span></div>
+<div class="stat-card"><b>{{ grouped|length }}</b><span>hosts</span></div>
+</div>
+<div class="card">
 <form method="get" action="/projects/{{ project_name }}/findings">
 <label>Category: <select name="category"><option value="">all</option>
 {% for c in categories %}<option value="{{ c }}" {% if f.category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
@@ -14,10 +20,12 @@
 <button type="submit">Filter</button>
 <a href="/projects/{{ project_name }}/findings.csv?category={{ f.category|urlencode }}&kind={{ f.kind|urlencode }}&scan_id={{ f.scan_id|urlencode }}&q={{ f.q|urlencode }}">download CSV of this view</a>
 </form>
+</div>
 {% if third_party %}
 <div class="card">
 <h3>Third-party CNAME hosts — no active tests</h3>
 <p class="muted">These hosts point at an external SaaS provider. Until you decide, the scope gate refuses target requests to them.</p>
+<div class="table-wrap">
 <table>
 <tr><th>host</th><th>CNAME</th><th>provider</th><th>decision</th></tr>
 {% for t in third_party %}
@@ -29,6 +37,7 @@
 {% endfor %}
 </table>
 </div>
+</div>
 {% endif %}
 {% for host, g in grouped.items() %}
 <div class="card">
@@ -36,12 +45,14 @@
 {% if g.endpoints %}
 <p class="muted">endpoints ({{ g.endpoints|length }}): {% for e in g.endpoints[:30] %}<code>{{ e.method or "?" }} {{ e.path }}{% if e.query %}?{{ e.query }}{% endif %} [service {{ e.service_id or "unresolved" }}]</code>{% if not loop.last %}, {% endif %}{% endfor %}{% if g.endpoints|length > 30 %}…{% endif %}</p>
 {% endif %}
+<div class="table-wrap">
 <table>
 <tr><th>scan</th><th>kind</th><th>category</th><th>evidence</th><th>value</th></tr>
 {% for r in g.rows %}
 <tr><td>{{ r.scan_id }}</td><td>{{ r.kind }}</td><td>{{ r.category }}</td><td><span class="badge">{{ evidence_labels.get(r.evidence_class, r.evidence_class) }}</span></td><td><a href="/projects/{{ project_name }}/findings/{{ r.id }}">{{ r.value[:220] }}</a>{% if r.endpoint_path %} <span class="muted">({{ r.endpoint_path }})</span>{% endif %}</td></tr>
 {% endfor %}
 </table>
+</div>
 </div>
 {% else %}
 <p class="muted">no findings match</p>

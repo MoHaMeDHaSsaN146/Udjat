@@ -3,6 +3,10 @@ import io
 from contextvars import ContextVar
 
 reserved_request = ContextVar("udjat_reserved_request", default=None)
+#: Per-request ceiling on waiting for a host permit. ``None`` keeps the
+#: transport default (125 s). A bounded crawl sets it so one host in a WAF
+#: cooldown costs a page, not two minutes per request.
+acquire_max_wait = ContextVar("udjat_acquire_max_wait", default=None)
 import urllib.error
 import urllib.request
 import urllib.response
@@ -84,7 +88,13 @@ class BudgetTransport:
             token, barrier = reservation
             budget.claim_reserved(token,host,source)
         else:
-            token = budget.acquire(host, source, {'project': ctx['project'].name, 'scan_id': ctx['scan_id']} if ctx else {'provider': True})
+            context = ({'project': ctx['project'].name, 'scan_id': ctx['scan_id']}
+                       if ctx else {'provider': True})
+            wait_cap = acquire_max_wait.get() if self.provider_host is None else None
+            if wait_cap:
+                token = budget.acquire(host, source, context, max_wait=wait_cap)
+            else:
+                token = budget.acquire(host, source, context)
         status, headers, body = None, {}, b''
         failed = True
         try:

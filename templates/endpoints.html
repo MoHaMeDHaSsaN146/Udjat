@@ -3,7 +3,13 @@
 {% block body %}
 <h1>Endpoint inventory <span class="muted">{{ project_name }}{% if chosen %} · run {{ chosen }}{% endif %}</span></h1>
 <p>Every discovered path, including ones nothing matched. Forms and parameters come from the captured HTML (names and types only, never values) and from query strings on discovered URLs. Auth mode is the anon-vs-session observation, not a verdict.</p>
-<p><b>{{ counts.total }}</b> endpoints · <b>{{ counts.with_forms }}</b> with forms · <b>{{ counts.with_params }}</b> with params · <b>{{ counts.with_suggestions }}</b> with a suggestion · <b>{{ counts.candidates }}</b> inputs but no suggestion yet</p>
+<div class="stat-grid">
+<div class="stat-card"><b>{{ counts.total }}</b><span>endpoints</span></div>
+<div class="stat-card"><b>{{ counts.with_forms }}</b><span>with forms</span></div>
+<div class="stat-card"><b>{{ counts.with_params }}</b><span>with params</span></div>
+<div class="stat-card"><b>{{ counts.with_suggestions }}</b><span>with a suggestion</span></div>
+<div class="stat-card"><b>{{ counts.candidates }}</b><span>inputs, no suggestion yet</span></div>
+</div>
 <p><a href="/projects/{{ project_name }}/endpoints?view=all{% if chosen %}&scan_id={{ chosen }}{% endif %}">all</a> · <a href="/projects/{{ project_name }}/endpoints?view=candidates{% if chosen %}&scan_id={{ chosen }}{% endif %}">inputs, no suggestion ({{ counts.candidates }})</a>
 {% if scans and scans|length > 1 %} · run:
 {% for s in scans[:8] %}<a href="/projects/{{ project_name }}/endpoints?scan_id={{ s.id }}{% if view != 'all' %}&view={{ view }}{% endif %}">{{ s.id }}</a>{% if not loop.last %} · {% endif %}{% endfor %}
@@ -11,6 +17,8 @@
 {% if not rows %}
 <p class="muted">No endpoints recorded for this {% if chosen %}run{% else %}project{% endif %} yet.</p>
 {% else %}
+<div class="card">
+<div class="table-wrap">
 <table>
 <tr><th>Endpoint</th><th>Method / source</th><th>Auth mode</th><th>Forms (action · method · fields)</th><th>Query parameters</th><th>Suggestions</th><th>Test</th></tr>
 {% for row in rows %}
@@ -39,5 +47,7 @@
 </tr>
 {% endfor %}
 </table>
+</div>
+</div>
 {% endif %}
 {% endblock %}

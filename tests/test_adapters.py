@@ -127,7 +127,13 @@ class AdapterRegistryTests(ProjectCase):
         self.assertLessEqual(referenced, set(adapters.CONTRACTS))
 
     def test_budget_kind_matches_shell_policy(self):
+        # PASSIVE_EXEMPT is the one list that decides this: a binary that never
+        # sends a request to the target needs no metered transport, so the
+        # gateway rule does not apply to it (subfinder, 2026-12-13).
         for name, contract in adapters.CONTRACTS.items():
+            if name in _shell.PASSIVE_EXEMPT:
+                self.assertFalse(_shell.budget_blocked([name, '-x']), name)
+                continue
             self.assertEqual(_shell.budget_blocked([name, '-x']),
                              contract.budget == 'gateway', name)
 

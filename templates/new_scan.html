@@ -106,8 +106,13 @@ onchange="document.getElementById('subnote').style.display=this.checked?'':'none
 <label>Playbook IDs to run without Approve: <input name="auto_checks" value="{{ auto_checks }}" size="60" placeholder="sqlmap-injection-probe"></label>
 <p class="muted">Comma-separated. Only these playbooks run after suggestions, through the same scope/budget/audit engine as Approve. Leave empty for suggest-only. Inputs come from the finding's own raw_json; a missing required value skips the check instead of guessing.</p>
 </div>
-<p><button type="submit" class="primary">Start scan</button>
+<p><button type="submit" class="primary" onclick="document.getElementById('startveil').hidden=false">Start scan</button>
 <button type="submit" formaction="/projects/{{ project_name }}/preview">Preview</button></p>
 <p class="muted">Preview shows scope, tier plan, binaries and ETA without starting or writing anything.</p>
+<div class="scan-veil" id="startveil" hidden>
+<div class="scan-orb"></div>
+<p><b>Starting scan…</b></p>
+<p class="muted">preparing scope, modules and budget</p>
+</div>
 </form>
 {% endblock %}

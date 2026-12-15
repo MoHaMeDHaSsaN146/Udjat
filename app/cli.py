@@ -63,6 +63,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--session", default=None, metavar="NAME",
                    help="saved operator session (Sessions page) for authenticated "
                         "crawl coverage; default: anonymous, same as before")
+    p.add_argument("--budget-rate", type=float, default=None, metavar="RPS",
+                   help="per-host request rate ceiling saved for this project "
+                        "(0.1-1000 req/s); applied before the scan starts")
     # A1 — operator-supplied authenticated testing. The password comes from a
     # FILE or an ENV VAR, never from argv: argv is visible in `ps` and lands in
     # shell history. One POST is sent with these credentials; every later POST
@@ -623,6 +626,20 @@ def main(argv: list[str] | None = None) -> int:
         # state, and the scan that consumes it must not start before it lands.
         login_session = _authenticate(project, args)
         print(f"[+] session : {args.session or login_session or 'anonymous (no cookies)'}")
+        if args.budget_rate is not None:
+            # The one operator knob the lab needed and the CLI did not have:
+            # changing the per-host ceiling meant editing the project DB by
+            # hand (measured 2026-12-13). Validation lives in target_budget.
+            from app import target_budget
+            current = target_budget.get(project)
+            try:
+                saved = target_budget.save(project, args.budget_rate,
+                                           current["burst"], current["inflight"])
+            except ValueError as exc:
+                print(f"error: --budget-rate refused: {exc}", file=sys.stderr)
+                return 2
+            print(f"[+] budget  : {saved['rate']}/s per host "
+                  f"(burst {saved['burst']}, inflight {saved['inflight']})")
         _apply_nuclei_opts(project, args)
         from app import localdb, project_settings
         if getattr(args, "post_allow", None):
