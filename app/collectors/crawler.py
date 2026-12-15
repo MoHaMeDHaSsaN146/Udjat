@@ -41,10 +41,28 @@ MAX_HOSTS = 30
 #: rest of that host is left to the next run.
 PAGE_ACQUIRE_WAIT = 10.0
 HOST_BUDGET_TIMEOUTS = 2
+
+def _env_float(name, default, low, high):
+    import os
+    try:
+        value = float(os.environ.get(name, default))
+    except (TypeError, ValueError):
+        value = default
+    return max(low, min(high, value))
+
+
 #: Wall-clock ceiling for one run: two engines x 300 s x 30 hosts is hours, and
-#: a scan that never returns is worse than a partial one that says so.
-CRAWL_TOTAL_SECONDS = 600.0
-PER_HOST_SECONDS = 120.0
+#: a scan that never returns is worse than a partial one that says so. The
+#: ceiling follows UDJAT_CRAWL_TOTAL_SECONDS for a large scope (measured
+#: 2026-12-13: coindcx scanD and bitoasis scanE both hit 600 s with hosts left
+#: unvisited).
+CRAWL_TOTAL_SECONDS = _env_float("UDJAT_CRAWL_TOTAL_SECONDS", 600.0, 30.0, 7200.0)
+PER_HOST_SECONDS = _env_float("UDJAT_CRAWL_PER_HOST_SECONDS", 120.0, 5.0, 900.0)
+#: Engine hosts that timed out are written here (one JSON per host) and the
+#: whole retry list for the next run goes to crawler-retry.json in the run
+#: directory, with the queue kept in project meta.
+RETRY_DIR = "crawler-retry"
+PENDING_META_KEY = "crawler_retry_hosts"
 
 
 def _page_budget(seed_count: int) -> int:
@@ -70,6 +88,94 @@ def _pair(url, project):
         return host, f'{scheme}://{authority}:{port}' + endpoint_path(url)
     except (ValueError, PermissionError):
         return None
+
+def _is_real_project(project) -> bool:
+    """True when this is a project directory with a scope file on disk."""
+    try:
+        return project is not None and (Path(project.project_dir) / ".scope").is_file()
+    except (OSError, TypeError, AttributeError):
+        return False
+
+
+def _record_retry(workdir, engine, host, elapsed, reason="timeout"):
+    """Save one timed-out engine host for the next run (host + elapsed time)."""
+    try:
+        folder = Path(workdir) / RETRY_DIR
+        folder.mkdir(parents=True, exist_ok=True)
+        safe = re.sub(r"[^A-Za-z0-9._-]+", "_", str(host))[:120]
+        (folder / f"{engine}-{safe}.json").write_text(
+            json.dumps({"engine": engine, "host": host,
+                        "elapsed_s": round(float(elapsed), 1),
+                        "reason": reason}),
+            encoding="utf-8")
+    except (OSError, ValueError, TypeError) as exc:
+        log.debug("crawler retry record failed for %s: %s", host, exc)
+
+
+def _retry_entries(workdir) -> list[dict]:
+    folder = Path(workdir) / RETRY_DIR
+    out: list[dict] = []
+    if not folder.is_dir():
+        return out
+    for path in sorted(folder.glob("*.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(data, dict) and data.get("host"):
+            out.append(data)
+    return out
+
+
+def _load_pending(project) -> list[str]:
+    try:
+        raw = db.get_meta(project.db_path, PENDING_META_KEY)
+    except (OSError, ValueError, sqlite3.Error):
+        return []
+    try:
+        data = json.loads(raw or "[]")
+    except ValueError:
+        return []
+    if not isinstance(data, list):
+        return []
+    return [str(h) for h in data if isinstance(h, str) and h]
+
+
+def _save_pending(project, hosts: list[str]) -> None:
+    try:
+        db.set_meta(project.db_path, PENDING_META_KEY,
+                    json.dumps(sorted({h for h in hosts if h})))
+    except (OSError, ValueError, sqlite3.Error) as exc:
+        log.debug("crawler pending-host save failed: %s", exc)
+
+
+def _redirect_host(roots: list[str], host: str, project) -> str:
+    """In-scope host that the first seed lands on after a redirect, else ''.
+
+    Measured 2026-12-13: hakrawler printed "No URLs were found ... it redirects
+    to a subdomain" for 18 hosts that 301 to www.<host>, so the engine gave
+    nothing and the scan stayed partial for a reason the crawler can resolve.
+    """
+    if not _is_real_project(project) or not roots:
+        return ""
+    info: dict = {}
+    try:
+        _fetch_text(roots[0], auth=False, _info=info)
+    except (OSError, ValueError, TimeoutError, PermissionError):
+        return ""
+    try:
+        final_host = (urllib.parse.urlsplit(
+            str(info.get("final_url") or "")).hostname or "").lower()
+    except ValueError:
+        return ""
+    if not final_host or final_host == str(host).lower():
+        return ""
+    try:
+        scope.check_or_raise(final_host, project.project_dir)
+    except (ValueError, PermissionError):
+        return ""
+    return final_host
+
 
 def _external(engine, host, project, workdir, proxy=None, timeout=300):
     """Require installed-tool scope/redirect flags; never silently use unsafe defaults.
@@ -128,39 +234,66 @@ def _external(engine, host, project, workdir, proxy=None, timeout=300):
     # not cover the surface the operator explicitly named. 12 still bounds a
     # runaway scope file.
     roots = roots[:12]
-    if engine == 'hakrawler':
-        cmd = [engine, '-d', '2', '-dr', '-t', '2']
-        env = ({'HTTP_PROXY': proxy, 'HTTPS_PROXY': proxy,
-                'http_proxy': proxy, 'https_proxy': proxy} if proxy else None)
-        result = _shell.run(cmd, timeout=timeout,
-                            input_text='\n'.join(roots) + '\n', env=env)
-    else:
-        if '-cs' not in help_text:
-            from app.runtime import mark_outcome
-            mark_outcome('partial', f'{engine}: help lacks -cs, engine skipped')
-            return None
-        # -ndef drops katana's default extension filter: without it .map,
-        # .lock, .txt and .json URLs are discovered but never reported, which
-        # cost four matrix-all classes (composer.lock, robots.txt and both
-        # sourcemaps) in the first integrated run.
-        cmd = [engine] + [token for root in roots for token in ('-u', root)] + [
-            '-d', '2', '-silent', '-dr', '-ndef', '-cs',
-            '^https?://' + re.escape(host) + r'(?::\d+)?/', '-rl', '5', '-c', '2',
-            '-jc']
-        if proxy:
-            cmd += ['-proxy', proxy]
-        result = _shell.run(cmd, timeout=timeout)
+    if engine != 'hakrawler' and '-cs' not in help_text:
+        from app.runtime import mark_outcome
+        mark_outcome('partial', f'{engine}: help lacks -cs, engine skipped')
+        return None
+
+    def _attempt(crawl_host, attempt_roots):
+        if engine == 'hakrawler':
+            cmd = [engine, '-d', '2', '-dr', '-t', '2']
+            env = ({'HTTP_PROXY': proxy, 'HTTPS_PROXY': proxy,
+                    'http_proxy': proxy, 'https_proxy': proxy} if proxy else None)
+            res = _shell.run(cmd, timeout=timeout,
+                             input_text='\n'.join(attempt_roots) + '\n', env=env)
+        else:
+            # -ndef drops katana's default extension filter: without it .map,
+            # .lock, .txt and .json URLs are discovered but never reported, which
+            # cost four matrix-all classes (composer.lock, robots.txt and both
+            # sourcemaps) in the first integrated run.
+            cmd = [engine] + [token for root in attempt_roots for token in ('-u', root)] + [
+                '-d', '2', '-silent', '-dr', '-ndef', '-cs',
+                '^https?://' + re.escape(crawl_host) + r'(?::\d+)?/', '-rl', '5', '-c', '2',
+                '-jc']
+            if proxy:
+                cmd += ['-proxy', proxy]
+            res = _shell.run(cmd, timeout=timeout)
+        found_lines = [line.strip() for line in res.stdout.splitlines() if line.strip()]
+        found_pairs = [pair for line in found_lines if (pair := _pair(line, project))]
+        return res, found_lines, found_pairs
+
+    started = time.monotonic()
+    result, lines, pairs = _attempt(host, roots)
+    revisited = ''
+    if (result.returncode == 0 and not result.timed_out and not pairs and not lines
+            and (result.stderr or '').strip()):
+        # K4/C3: "No URLs were found ... it redirects to a subdomain". Ask where
+        # the seed actually lands and re-seed the engine there once; partial is
+        # reported only if that also yields nothing.
+        target_host = _redirect_host(roots, host, project)
+        if target_host:
+            retry_roots = (scope.seed_urls(target_host, project.project_dir)
+                           or [f'https://{target_host}/'])
+            log.info('%s: %s redirects to %s — re-seeding there', engine, host, target_host)
+            result, lines, pairs = _attempt(target_host, retry_roots[:12])
+            revisited = target_host
     if result.returncode != 0 or result.timed_out:
+        elapsed = round(time.monotonic() - started, 1)
         log.warning('%s failed: %s', engine, result.stderr[:200])
         from app.runtime import mark_outcome
         reason = 'timed out' if result.timed_out else f'exited {result.returncode}'
+        if result.timed_out and _is_real_project(project):
+            _record_retry(workdir, engine, host, elapsed)
         mark_outcome('partial', f'{engine}: {reason} — '
                                 f'{(result.stderr or "").strip()[:120]}')
         return None
-    lines = [line.strip() for line in result.stdout.splitlines() if line.strip()]
-    pairs = [pair for line in lines if (pair := _pair(line, project))]
     if not pairs:
         from app.runtime import mark_outcome
+        if revisited:
+            mark_outcome('partial',
+                         f'{engine}: re-seeded on {revisited} after a redirect, '
+                         f'still no usable output')
+            return pairs
         if lines:
             # The engine SUCCEEDED and printed something we could not use.
             # Measured 2026-10-31: hakrawler exited 0 with no warning and
@@ -180,6 +313,9 @@ def _external(engine, host, project, workdir, proxy=None, timeout=300):
             # from here, and silence is not an answer.
             mark_outcome('partial', f'{engine}: exit 0 with empty stdout and '
                                     f'stderr — it produced nothing at all')
+    elif revisited:
+        from app.runtime import mark_outcome
+        mark_outcome('note', f'{engine}: re-seeded on {revisited} after the host redirects')
     return pairs
 
 def _fetch_text(url, auth=True, _hop: int = 0, _info: dict | None = None):
@@ -426,8 +562,12 @@ def run(project: Project, workdir: Path, on_item=None) -> list[Finding]:
     # old check then emptied the host list and the scan reported zero endpoints
     # as if the site were empty (measured 2026-10-29). Every fetch is still
     # authorized against its concrete URL by scope.urlopen.
-    hosts = [h for h in (db.list_hostnames(project.db_path) or [project.root_target])
-             if scope.host_is_candidate(h, lines)][:MAX_HOSTS]
+    all_hosts = [h for h in (db.list_hostnames(project.db_path) or [project.root_target])
+                 if scope.host_is_candidate(h, lines)]
+    # Hosts the previous run could not reach (time budget or an engine timeout)
+    # go first so the next run resumes with exactly those.
+    pending = [h for h in _load_pending(project) if h in all_hosts]
+    hosts = (pending + [h for h in all_hosts if h not in pending])[:MAX_HOSTS]
     if session:
         log.info("crawler: session %r bound — authenticated Python pass merges "
                  "with the anonymous external engines", session)
@@ -460,17 +600,21 @@ def run(project: Project, workdir: Path, on_item=None) -> list[Finding]:
             log.warning('crawler: metered gateway unavailable (%s); external '
                         'engines stay blocked and the Python fallback runs', exc)
     deadline = time.monotonic() + CRAWL_TOTAL_SECONDS
+    skipped_hosts: list[str] = []
+    attempted_hosts: set[str] = set()
     try:
-        for host in hosts:
+        for index, host in enumerate(hosts):
             if time.monotonic() >= deadline:
-                log.warning('crawler: total time budget (%ss) reached — '
-                            'remaining hosts skipped this run',
-                            int(CRAWL_TOTAL_SECONDS))
+                skipped_hosts = list(hosts[index:])
+                log.warning('crawler: total time budget (%ss) reached — %d host(s) '
+                            'skipped this run: %s', int(CRAWL_TOTAL_SECONDS),
+                            len(skipped_hosts), ', '.join(skipped_hosts)[:200])
                 break
             if not scope.seed_urls(host, project.project_dir):
                 # No concrete allowed URL for this host: skip it rather than
                 # authorize a bare host and let the fetch guess a port.
                 continue
+            attempted_hosts.add(host)
             # Two engines overlap. Merge only after both finish, so UI sees unique rows.
             with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
                 per_host = max(15.0, min(PER_HOST_SECONDS,
@@ -511,6 +655,22 @@ def run(project: Project, workdir: Path, on_item=None) -> list[Finding]:
             stats = gateway.stats()
             gateway.close()
             log.info('crawler: gateway stats %s', stats)
+    retry_entries = _retry_entries(workdir)
+    engine_hosts = [str(entry['host']) for entry in retry_entries]
+    next_hosts = sorted(set([h for h in pending if h not in attempted_hosts]
+                            + skipped_hosts + engine_hosts))
+    _save_pending(project, next_hosts)
+    try:
+        (workdir / 'crawler-retry.json').write_text(
+            json.dumps({'skipped_hosts': skipped_hosts,
+                        'engine_retries': retry_entries,
+                        'next_run_hosts': next_hosts}, indent=2, sort_keys=True),
+            encoding='utf-8')
+    except OSError as exc:
+        log.debug('crawler retry artifact failed: %s', exc)
+    if retry_entries or skipped_hosts:
+        log.info('crawler: %d host(s) queued for the next run (crawler-retry.json)',
+                 len(next_hosts))
     merged = merge_results(results)
     findings = []
     for (host, discovered), sources in sorted(merged.items()):

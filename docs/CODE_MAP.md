@@ -794,6 +794,7 @@
 - `tests/test_coverage.py` — Tests for the service x technique coverage ledger (Track C).
 - `tests/test_crawl_modes.py` — Dual-mode observation (operator rule 2026-10-24): anon + session, both.
 - `tests/test_crawler_gateway.py` — The metered gateway is the transport half of crawler admission.
+- `tests/test_crawler_retry_2026_12_15.py` — Regression tests for the crawler defects fixed on 2026-12-15.
 - `tests/test_crawler_seed_budget.py` — بدون وصف على مستوى الملف
 - `tests/test_credential_stuffing_probe.py` — Credential stuffing: dossier without approval, uniform answers, a throttle.
 - `tests/test_credentials.py` — One credential store for every project, never in the DB or a report.

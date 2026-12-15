@@ -4273,14 +4273,22 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_page_budget(seed_count: int)` | 50 | Page cap that never silently drops explicitly named operator seeds. |
-| `_pair(url, project)` | 61 | راجع التنفيذ والـcallers في الملف. |
-| `_external(engine, host, project, workdir, proxy=None, timeout=300)` | 74 | Require installed-tool scope/redirect flags; never silently use unsafe defaults. |
-| `_fetch_text(url, auth=True, _hop: int=0, _info: dict | None=None)` | 185 | Fetch one page. ``auth=False`` NEVER attaches cookies, even when the |
-| `_fetch_page(url, auth=True)` | 271 | Return (body, page) where page carries status and the final URL. |
-| `_python(host, project, auth=True, deadline=None)` | 282 | Breadth-first crawl including sitemap locs; depth 2, pages 40, 5 req/s. |
-| `merge_results(results)` | 411 | Map (host,URL) to all discovery sources; retain legacy path-only input, before persistence or UI events. |
-| `run(project: Project, workdir: Path, on_item=None)` | 420 | راجع التنفيذ والـcallers في الملف. |
+| `_env_float(name, default, low, high)` | 45 | راجع التنفيذ والـcallers في الملف. |
+| `_page_budget(seed_count: int)` | 68 | Page cap that never silently drops explicitly named operator seeds. |
+| `_pair(url, project)` | 79 | راجع التنفيذ والـcallers في الملف. |
+| `_is_real_project(project)` | 92 | True when this is a project directory with a scope file on disk. |
+| `_record_retry(workdir, engine, host, elapsed, reason='timeout')` | 100 | Save one timed-out engine host for the next run (host + elapsed time). |
+| `_retry_entries(workdir)` | 115 | راجع التنفيذ والـcallers في الملف. |
+| `_load_pending(project)` | 130 | راجع التنفيذ والـcallers في الملف. |
+| `_save_pending(project, hosts: list[str])` | 144 | راجع التنفيذ والـcallers في الملف. |
+| `_redirect_host(roots: list[str], host: str, project)` | 152 | In-scope host that the first seed lands on after a redirect, else ''. |
+| `_external(engine, host, project, workdir, proxy=None, timeout=300)` | 180 | Require installed-tool scope/redirect flags; never silently use unsafe defaults. |
+| `_external._attempt(crawl_host, attempt_roots)` | 242 | راجع التنفيذ والـcallers في الملف. |
+| `_fetch_text(url, auth=True, _hop: int=0, _info: dict | None=None)` | 321 | Fetch one page. ``auth=False`` NEVER attaches cookies, even when the |
+| `_fetch_page(url, auth=True)` | 407 | Return (body, page) where page carries status and the final URL. |
+| `_python(host, project, auth=True, deadline=None)` | 418 | Breadth-first crawl including sitemap locs; depth 2, pages 40, 5 req/s. |
+| `merge_results(results)` | 547 | Map (host,URL) to all discovery sources; retain legacy path-only input, before persistence or UI events. |
+| `run(project: Project, workdir: Path, on_item=None)` | 556 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/collectors/dns_enum.py
 
@@ -9680,6 +9688,35 @@
 | `ProjectLockWaitTests.test_the_same_lock_stays_reentrant(self)` | 499 | راجع التنفيذ والـcallers في الملف. |
 | `OutcomeChannelTests.test_a_missing_binary_lands_in_the_outcome_list(self)` | 516 | راجع التنفيذ والـcallers في الملف. |
 | `OutcomeChannelTests.test_the_scan_wrapper_sets_the_sink_before_running_a_collector(self)` | 530 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_crawler_retry_2026_12_15.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_project(project_dir: Path)` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectHostTests.setUp(self)` | 29 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectHostTests.test_in_scope_redirect_target_is_returned(self)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectHostTests.test_in_scope_redirect_target_is_returned.fake_fetch(url, auth=True, _info=None)` | 36 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectHostTests.test_no_redirect_returns_empty(self)` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectHostTests.test_no_redirect_returns_empty.fake_fetch(url, auth=True, _info=None)` | 47 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectHostTests.test_off_scope_redirect_target_is_refused(self)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectHostTests.test_off_scope_redirect_target_is_refused.fake_fetch(url, auth=True, _info=None)` | 57 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectHostTests.test_project_without_scope_file_is_not_probed(self)` | 66 | راجع التنفيذ والـcallers في الملف. |
+| `RedirectHostTests.test_fetch_failure_returns_empty(self)` | 75 | راجع التنفيذ والـcallers في الملف. |
+| `ReseedTests.setUp(self)` | 85 | راجع التنفيذ والـcallers في الملف. |
+| `ReseedTests._run(self, crawl_results, redirect_host='www.example.test')` | 92 | راجع التنفيذ والـcallers في الملف. |
+| `ReseedTests._run.fake_run(cmd, **kwargs)` | 96 | راجع التنفيذ والـcallers في الملف. |
+| `ReseedTests._run.fake_seed(host, project_dir)` | 100 | راجع التنفيذ والـcallers في الملف. |
+| `ReseedTests.test_no_output_with_redirect_reseeds_once_and_reports_note(self)` | 123 | راجع التنفيذ والـcallers في الملف. |
+| `ReseedTests.test_reseed_that_also_fails_stays_partial(self)` | 137 | راجع التنفيذ والـcallers في الملف. |
+| `ReseedTests.test_no_redirect_keeps_the_old_partial_message(self)` | 149 | راجع التنفيذ والـcallers في الملف. |
+| `RetryRecordTests.test_retry_entry_keeps_host_and_elapsed_time(self)` | 162 | راجع التنفيذ والـcallers في الملف. |
+| `RetryRecordTests.test_garbage_files_are_ignored(self)` | 172 | راجع التنفيذ والـcallers في الملف. |
+| `RetryRecordTests.test_timeout_in_a_real_project_writes_a_retry_entry(self)` | 182 | راجع التنفيذ والـcallers في الملف. |
+| `PendingQueueTests.setUp(self)` | 205 | راجع التنفيذ والـcallers في الملف. |
+| `PendingQueueTests.test_pending_round_trip(self)` | 214 | راجع التنفيذ والـcallers في الملف. |
+| `PendingQueueTests.test_time_budget_skips_are_recorded_for_the_next_run(self)` | 220 | راجع التنفيذ والـcallers في الملف. |
+| `PendingQueueTests.test_pending_host_is_crawled_first_on_the_next_run(self)` | 239 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_crawler_seed_budget.py
 
