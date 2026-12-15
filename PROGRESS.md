@@ -10058,3 +10058,43 @@ Kali `192.168.211.128`، المشروع `truelayer-vdp-anubis`. مشروع من�
   param_discovery/active_web/nuclei ولا أي POST/PUT اتجرب. سكان 5 endpoint_capture: 271
   `session-not-bound-to-host` (الجلسة مربوطة بـbitoasis.net)، 119 `UnicodeEncodeError` (روابط
   عربية مش percent-encoded في support.bitoasis.net)، 12 `URLError`.
+
+## 2026-12-15 — triage الاقتراحات + OpenAPI/non-GET + baseline المضيفات (bitoasis-vdp)
+- الاقتراحات في `playbook_matches`: 121 كلهم `suggested`؛ صفر `approved/executed/rejected`
+  وصفر `finding_assessments/finding_lifecycle/retests/execution_events` → مفيش اقتراح
+  اتراجع أو اتجرب لحد دلوقتي. التوزيع: `sqlmap-injection-probe` 64، `transport-hygiene-check`
+  25، `path-normalization-bypass` 18، `service-worker-import` 3، و11 فردي.
+  - sqlmap 64: 40 على `bitoasis.net` و24 على `support.bitoasis.net` (Zendesk بره النطاق)،
+    وكلها على `discovered_param` مولّد من `endpoint_inventory` بباراميتر `id` واحد على مسارات
+    GET عامة (`/api`, `/ar|/en/home`, `/ar|/en/register`, `/ar|/en/support`,
+    `/ar|/en/support/escalate`, `/}/api/`) — باراميتر مفترض من الجرد مش حقيقي = ضوضاء.
+  - `path-normalization-bypass` 18 على `admin.`/`dr-admin.` اللي كلها Cloudflare 403؛
+    `service-worker-import` 3 على `vault-service.freshworks.com` (طرف تالت/بره النطاق)؛
+    `transport-hygiene-check` 25 host-level لكل live host؛ الـ11 الفردي أغلبهم tech-name
+    triggers (GTM على bitoasis.net ×4، PHP على knowledgecenter ×3، AWS على support ×2)،
+    و`url-secret` مبني على finding `client_storage` المعروف. مفيش حاجة مهمة فيهم.
+- OpenAPI: `https://api.bitoasis.net/doc/swagger.json` 200 (79KB، "BitOasis Public API 1.0"،
+  server `https://api.bitoasis.net/v1/`) — 27 path. non-GET: 5 POST (`/exchange/coin-deposit`,
+  `/exchange/coin-withdrawal`, `/exchange/fiat-withdrawal`, `/exchange/order`,
+  `/exchange/cancel-order`) وDELETE `/exchange/fiat-withdrawal/{id}`.
+- non-GET probes (anonymous، جسم `{}`، 1/ث، هيدر `X-HackerOne-Research: anubis_x`):
+  - الـ5 POST → `403 {"code":403,"status":"error","message":"You have to be logged in!"}`
+    (auth check قبل أي validation، مفيش رسايل داخلية).
+  - POST/PUT/PATCH/OPTIONS/DELETE على مسارات GET فقط (`/exchange/markets`, `/exchange/balances`,
+    `/exchange/order-book/BTC-USDT`) → `404 {"error":"Page not found","code":404}` (مفيش 405
+    ولا Allow header).
+  - POST/PATCH/OPTIONS على `bitoasis.net/api` و`/en/home` → 403 CloudFront HTML.
+  - DELETE على `fiat-withdrawal/{id}` وPOST cancel-order/withdrawals اتبعدوا عمدًا (مش هنبعت
+    method مدمّر على مورد حقيقي بدون auth).
+- baseline لـ23 مضيف in-scope: `argocd`, `db`, `dr-*`, `superset` = Cloudflare 403 لكل
+  مسار؛ `bitoasis.net`, `www`, `maintenance` = 200 SPA fallback لكل مسار؛ JSON 404 baseline:
+  `api.bitoasis.net`, `api-learn`, `lb` (Spring "No static resource"), `r` ("Short link
+  not found"), `webhook`, `wss`.
+- فحص 42 مسار حساس/API مشهور على 5 مضيفات (1.1s بين الطلبات): `api`: `/doc/swagger.json` 200
+  (معروف) وGET `/graphql` 403 "Something went wrong..."؛ `lb`: 0 نتايج (Cloudflare 403 على
+  `.git/HEAD` و`.env` فقط)؛ `api-learn`: 0؛ `r.bitoasis.net`: `/login`, `/admin`, `/debug`,
+  `/info`, `/error` كلهم 200 SPA HTML (fallback)؛ `webhook`: 0.
+- سبب إن full recon ماحصلش أوتوماتيك: كل السكانات السابقة استخدمت `--collectors` جزئية
+  (crawler/js_analysis/browser_discovery)؛ الـdefault plan فيه 39 collector ومحدش منهم
+  `content_discovery` (opt-in)؛ وعند rate 1/ث و`dirs.txt` 4753 كلمة = ~78 دقيقة لكل مضيف،
+  و`content_discovery` timeout=300s وبيرمي النتايج الجزئية عند الـtimeout.
