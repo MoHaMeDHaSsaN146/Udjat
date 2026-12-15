@@ -9969,3 +9969,29 @@ Kali `192.168.211.128`، المشروع `truelayer-vdp-anubis`. مشروع من�
   لأن كل خطوة بقى فيها ردها جنبها، وقسم "Why this is valid" اتضغط، و"Limitations" اتسمّى
   "Limits of this test" واتقصّر. الخطوات اعيد ترقيمها 1–11.
 - التقييم لسه **Medium** حسب قرارنا؛ رأي المراجعة Low مش مانع للإرسال.
+
+## 2026-12-15 — إغلاق البنود 1–5: 5 كوميتات + اختبارات
+
+- `6025ff2` شغل WorkBuddy لوحده، و`9fb7db6` إصلاحات تدقيق 13–14 ديسمبر (11 إصلاح + 37 اختبار).
+- `efcddb0` بند 1 — crawler: إعادة seed بعد redirect لـwww (K4/C3)، تسجيل المضيفات المتخطية
+  عند سقف الوقت في `crawler-retry.json` + طابور في project meta يبدأ بيه الرن الجاي (C2)،
+  وتسجيل مضيف+وقت timeout المحرك في `crawler-retry/` (C4). سقف الوقت يتضبط بـ
+  `UDJAT_CRAWL_TOTAL_SECONDS`. اختبارات: `tests/test_crawler_retry_2026_12_15.py` (14 OK).
+- `49b8023` بند 2 — `_shell.py`: wafw00f ياخد بروفايل الهيدر في ملف مؤقت 0600 يتمسح بعد
+  الخروج (K3)، و`run`/`run_streaming` بيشتغلوا في process group ويتقتلوا كله عند المهلة (S2).
+  اختبارات: `tests/test_shell_fixes_2026_12_15.py` (4 OK) + تحديث mocks في 3 ملفات اختبار.
+- `3e0738b` بند 3 — C5: عمود `detail` في `scan_checkpoints` (ترقية آمنة)، `scan.py` بيكتب
+  سبب partial/failed/crash/persist، وعرضه في `live.html` + المشروع + snapshot API.
+  اختبارات: `tests/test_checkpoint_detail_2026_12_15.py` (5 OK).
+- `1d7310b` بند 4 — B2: المضيفات الخارجية external في snapshot/graph مع فلاج `external`
+  وedge `references_external` بدل `contains_host`، وتوجل "external hosts" مخفي افتراضيًا.
+  اختبارات: `tests/test_graph_external_2026_12_15.py` (3 OK).
+- `5fb1108` بند 5 — P3: `app/scan_targets.py` + `db.scan_hostnames(project)`؛ 27 collector
+  بقوا يعملوا على مضيفات هدف السكان بس (root = هو + `*.root`، هدف فرعي = هو فقط، بدون هدف =
+  كل المضيفات). اختبارات: `tests/test_scan_targets_2026_12_15.py` (7 OK).
+- `update_docs.py --check` = current بعد كل بند. الـfull suite اتشغل تاني في الخلفية
+  (`/tmp/udjat-full-20261215b.log`): **5054 tests in 3184.959s → failures=4, skipped=3**.
+  الأربعة كلهم في `test_lab_training_ground_truth` بسبب fallback لـ`project.root_target`
+  لسكان مفيهوش target → اتصلح (كوميت إضافي: السكان بدون target يرجع كل المضيفات)، وإعادة
+  تشغيل `test_lab_training_ground_truth` = RC 0 (tp=33 fp=0 fn=0) و`test_scan_targets` 7 OK.
+- التأكيد الحي على هدف حقيقي (بند 6) لسه مؤجل.
