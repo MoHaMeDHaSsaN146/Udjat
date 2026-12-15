@@ -5,7 +5,7 @@
 {% if result %}<p><b>{{ result.message or result.status }}</b>{% if result.scan_id %} · run {{ result.scan_id }}: {{ result.a_pages }} + {{ result.b_pages }} pages, {{ result.candidates }} candidates, {{ result.blocked }} blocked{% endif %}{% if result.out_of_scope is defined %} · {{ result.out_of_scope }} out-of-scope URLs archived (discovery only), {{ result.redactions }} secrets redacted{% endif %}</p>{% endif %}
 <h2>Stored sessions</h2>
 {% if sessions %}<table><tr><th>Name</th><th>Role</th><th>Host</th><th>HTTPS only</th><th>Auth</th><th>Notes</th><th></th></tr>
-{% for session in sessions %}<tr><td>{{ session.name }}</td><td>{{ session.role }}</td><td>{{ session.host }}</td><td>{{ "yes" if session.https_only else "no" }}</td><td>{{ session.auth_kind }}{% if session.cookie_count %} · {{ session.cookie_count }} cookie(s){% endif %}</td><td>{{ session.notes }}</td>
+{% for session in sessions %}<tr><td>{{ session.name }}</td><td>{{ session.role }}</td><td>{{ session.host }}</td><td>{{ "yes" if session.https_only else "no" }}</td><td>{{ session.auth_kind }}{% if session.cookie_count %} · {{ session.cookie_count }} cookie(s){% endif %}{% if session.storage_keys %} · localStorage: {{ session.storage_keys|join(', ') }}{% endif %}</td><td>{{ session.notes }}</td>
 <td><form method="post"><input type="hidden" name="action" value="delete"><input type="hidden" name="session_name" value="{{ session.name }}"><button>Delete</button></form></td></tr>{% endfor %}</table>
 {% else %}<p>No sessions yet.</p>{% endif %}
 <h2>Add or update a session</h2>
@@ -15,6 +15,7 @@
 <label>Host <input name="host" required placeholder="app.example.test or app.example.test:8443"></label>
 <label>Cookies <input name="cookies" placeholder="sid=...; theme=dark"></label>
 <label>Bearer token <input name="bearer" autocomplete="off" placeholder="optional — e.g. a JWT from a JSON login"></label>
+<label>localStorage seed (optional JSON object) <textarea name="storage" rows="2" autocomplete="off" placeholder='{"token":"..."}'></textarea></label>
 <label><input type="checkbox" name="https_only"> HTTPS only — never send this session material over cleartext http</label>
 <label>Notes <input name="notes" maxlength="500"></label>
 <button>Save session</button></form>

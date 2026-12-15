@@ -20,6 +20,10 @@ MAX_COOKIES = 50
 MAX_COOKIE_HEADER = 4096
 MAX_COOKIE_VALUE = 2000
 MAX_BEARER = 4096
+MAX_STORAGE_KEYS = 50
+MAX_STORAGE_KEY = 100
+MAX_STORAGE_VALUE = 8000
+MAX_STORAGE_TOTAL = 16000
 _BEARER_RE = re.compile(r"^[A-Za-z0-9._~+/=-]+$")
 _NAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,40}$")
 _COOKIE_NAME_RE = re.compile(r"^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$")
@@ -150,15 +154,60 @@ def cookie_header(pairs: list[str]) -> str:
     return "; ".join(pairs or [])
 
 
+def _parse_storage(storage) -> dict[str, str]:
+    """Validate an optional localStorage seed supplied by the operator.
+
+    Some SPAs keep the whole session object in web storage (no cookie, no
+    usable Authorization header).  The seed is a JSON object of key -> string;
+    it stays host-locked like every other session field and its values are
+    never shown again after saving.
+    """
+    if not storage:
+        return {}
+    if isinstance(storage, str):
+        try:
+            storage = json.loads(storage)
+        except ValueError:
+            raise SessionError(
+                "storage must be a JSON object of key -> string") from None
+    if not isinstance(storage, dict):
+        raise SessionError("storage must be a JSON object of key -> string")
+    if len(storage) > MAX_STORAGE_KEYS:
+        raise SessionError(f"at most {MAX_STORAGE_KEYS} storage keys per session")
+    out: dict[str, str] = {}
+    total = 0
+    for key, value in storage.items():
+        if not isinstance(key, str) or not key or len(key) > MAX_STORAGE_KEY:
+            raise SessionError(
+                "storage keys must be non-empty strings up to "
+                f"{MAX_STORAGE_KEY} chars")
+        if _CONTROL_RE.search(key):
+            raise SessionError("storage keys must not contain control characters")
+        if not isinstance(value, str):
+            raise SessionError("storage values must be strings")
+        if _CONTROL_RE.search(value):
+            raise SessionError(
+                f"storage value for {key[:40]} must not contain control characters")
+        if len(value) > MAX_STORAGE_VALUE:
+            raise SessionError(
+                f"storage value for {key[:40]} too long (max {MAX_STORAGE_VALUE})")
+        total += len(key) + len(value)
+        out[key] = value
+    if total > MAX_STORAGE_TOTAL:
+        raise SessionError(f"storage seed too large (max {MAX_STORAGE_TOTAL} chars)")
+    return out
+
+
 def save_session(project, name: str, role: str, host: str, cookies_text: str,
                  notes: str = "", https_only: bool = False,
-                 bearer: str = "") -> dict:
+                 bearer: str = "", storage="") -> dict:
     """Create or update a session; returns the redacted representation.
 
-    A session is either cookie material, a bearer token, or both. ``https_only``
+    A session is cookie material, a bearer token, an operator-supplied
+    localStorage seed, or any combination of the three. ``https_only``
     is the operator-declared transport bind: a session saved with it can never
-    leak its material over cleartext http — ``jar_for`` and ``headers_for`` deny
-    http for the bound host.
+    leak its material over cleartext http — ``jar_for``, ``headers_for`` and
+    ``storage_for`` deny http for the bound host.
     """
     if not _NAME_RE.match(name or ""):
         raise SessionError("session name must be 1-40 chars of letters, digits, . _ -")
@@ -173,8 +222,9 @@ def save_session(project, name: str, role: str, host: str, cookies_text: str,
             raise SessionError(f"bearer token too long (max {MAX_BEARER})")
         if not _BEARER_RE.match(token):
             raise SessionError("bearer token has an invalid shape")
-    if not pairs and not token:
-        raise SessionError("cookies or a bearer token are required")
+    entries = _parse_storage(storage)
+    if not pairs and not token and not entries:
+        raise SessionError("cookies, a bearer token or a storage seed are required")
     data = _load(project)
     data["sessions"][name] = {
         "name": name,
@@ -182,6 +232,7 @@ def save_session(project, name: str, role: str, host: str, cookies_text: str,
         "host": normalize_host(host),
         "cookies": pairs,
         "bearer": token,
+        "storage": entries,
         "notes": notes or "",
         "https_only": bool(https_only),
     }
@@ -207,13 +258,24 @@ def delete_session(project, name: str) -> bool:
 
 
 def _redact(session: dict) -> dict:
+    storage_keys = sorted((session.get("storage") or {}).keys())
+    if session.get("bearer"):
+        auth_kind = "bearer"
+    elif session.get("cookies"):
+        auth_kind = "cookie"
+    elif storage_keys:
+        auth_kind = "localStorage"
+    else:
+        auth_kind = "cookie"
     return {
         "name": session["name"],
         "role": session["role"],
         "host": session["host"],
         "cookie_count": len(session.get("cookies", [])),
         "has_bearer": bool(session.get("bearer")),
-        "auth_kind": ("bearer" if session.get("bearer") else "cookie"),
+        "auth_kind": auth_kind,
+        "has_storage": bool(storage_keys),
+        "storage_keys": storage_keys,
         "notes": session.get("notes", ""),
         "https_only": bool(session.get("https_only")),
     }
@@ -243,6 +305,25 @@ def jar_for(project, name: str, host: str, scheme: str = "") -> str | None:
     if session.get("https_only") and scheme == "http":
         return None
     return cookie_header(session.get("cookies", [])) or None
+
+
+def storage_for(project, name: str, host: str, scheme: str = "") -> dict[str, str]:
+    """Operator-supplied localStorage seed for this session, host-bound.
+
+    Same binding and https_only rules as ``jar_for``/``headers_for``: a seed is
+    only ever returned for the host it was saved for, and never over cleartext
+    http when the session was declared https_only.
+    """
+    session = get_session(project, name)
+    try:
+        target = normalize_host(host)
+    except SessionError:
+        return {}
+    if canonical_host(target) != canonical_host(session["host"]):
+        return {}
+    if session.get("https_only") and scheme == "http":
+        return {}
+    return dict(session.get("storage") or {})
 
 
 def headers_for(project, name: str, host: str, scheme: str = "") -> dict[str, str]:

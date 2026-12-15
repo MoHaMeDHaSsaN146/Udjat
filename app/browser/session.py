@@ -42,12 +42,8 @@ def material_for_url(project, session_name: str, url: str) -> tuple[list[dict[st
     return cookies, clean_headers
 
 
-def headers_for_url(project, session_name: str, url: str) -> dict[str, str]:
-    """Return the session's headers for this URL, or raise SessionError.
-
-    The host includes the explicit port (when present), so a session bound to
-    ``shop.test:3000`` is never sent to ``shop.test`` on port 80/443.
-    """
+def _bound_host(url: str) -> tuple[str, str]:
+    """Session-store host identity for a URL, plus its scheme."""
     parts = urlsplit(url)
     if parts.scheme not in ("http", "https") or not parts.hostname:
         raise sessions.SessionError(
@@ -64,8 +60,25 @@ def headers_for_url(project, session_name: str, url: str) -> dict[str, str]:
         host = f"[{host}]"
     if port:
         host = f"{host}:{port}"
-    headers = sessions.headers_for(project, session_name, host, parts.scheme)
-    if not headers:
+    return host, parts.scheme
+
+
+def storage_for_url(project, session_name: str, url: str) -> dict[str, str]:
+    """Operator-supplied localStorage seed bound to this URL's host."""
+    host, scheme = _bound_host(url)
+    return sessions.storage_for(project, session_name, host, scheme)
+
+
+def headers_for_url(project, session_name: str, url: str) -> dict[str, str]:
+    """Return the session's headers for this URL, or raise SessionError.
+
+    The host includes the explicit port (when present), so a session bound to
+    ``shop.test:3000`` is never sent to ``shop.test`` on port 80/443.
+    """
+    host, scheme = _bound_host(url)
+    headers = sessions.headers_for(project, session_name, host, scheme)
+    if not headers and not sessions.storage_for(
+            project, session_name, host, scheme):
         raise sessions.SessionError(
             f"session {session_name!r} is not available for {host!r} "
             "(host-locked, expired, or https_only)"

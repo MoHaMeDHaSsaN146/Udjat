@@ -36,6 +36,21 @@ log = logging.getLogger("udjat.browser")
 TOKEN_STORAGE_KEYS = ("token", "access_token", "jwt", "auth_token", "id_token")
 
 
+def _storage_seed_script(storage: dict[str, str]) -> str:
+    """Init script that seeds exact localStorage entries before page scripts.
+
+    Some SPAs store their whole session object here (for example a JSON
+    ``token`` object) instead of a plain bearer string.  The operator supplies
+    the seed in the session store; it is written verbatim, never logged.
+    """
+    script = "try {"
+    for key, value in storage.items():
+        script += (f" localStorage.setItem({json.dumps(key)}, "
+                   f"{json.dumps(value)});")
+    script += " } catch (e) {}"
+    return script
+
+
 @dataclass
 class Observation:
     probe_url: str
@@ -74,7 +89,8 @@ class Observation:
 class BrowserManager:
     def __init__(self, config: Config, guard: NetworkGuard,
                  cookies: list[dict[str, str]] | None = None,
-                 headers: dict[str, str] | None = None):
+                 headers: dict[str, str] | None = None,
+                 storage: dict[str, str] | None = None):
         self.config = config
         self.guard = guard
         self._pw = None
@@ -82,10 +98,12 @@ class BrowserManager:
         self.pages_opened = 0
         # Session material comes from the operator's host-locked store.  Keep
         # cookies and headers separate so cookie-only callers keep working,
-        # while bearer/custom headers are sent as request headers.  Values are
-        # never logged and never serialised into a report.
+        # while bearer/custom headers are sent as request headers and the
+        # optional localStorage seed is written before page scripts run.  Values
+        # are never logged and never serialised into a report.
         self.cookies = cookies or []
         self.headers = dict(headers or {})
+        self.storage = dict(storage or {})
 
     # -- lifecycle -------------------------------------------------------
     def __enter__(self) -> "BrowserManager":
@@ -154,6 +172,12 @@ class BrowserManager:
                                f"{json.dumps(bearer)});")
                 script += " } catch (e) {}"
                 context.add_init_script(script=script)
+            if self.storage:
+                # After the bearer loop on purpose: an exact seed (for example
+                # a JSON session object under the same key) must win over the
+                # conventional plain-string bearer keys.
+                context.add_init_script(
+                    script=_storage_seed_script(self.storage))
             page = context.new_page()
             page.set_default_timeout(self.config.timeouts.navigation_ms)
             if on_page is not None:
@@ -236,6 +260,9 @@ class BrowserManager:
                                f"{json.dumps(bearer)});")
                 script += " } catch (e) {}"
                 context.add_init_script(script=script)
+            if self.storage:
+                context.add_init_script(
+                    script=_storage_seed_script(self.storage))
             page = context.new_page()
             page.set_default_timeout(self.config.timeouts.navigation_ms)
             page.add_init_script(

@@ -2467,7 +2467,8 @@ def create_app() -> FastAPI:
                     str(form.get("cookies", "")),
                     str(form.get("notes", "")).strip(),
                     https_only=form.get("https_only") == "on",
-                    bearer=str(form.get("bearer", "")).strip())
+                    bearer=str(form.get("bearer", "")).strip(),
+                    storage=str(form.get("storage", "")))
                 result = {"status": "saved", "message": "Session stored (values are never shown again)"}
             elif action == "delete":
                 removed = await asyncio.to_thread(

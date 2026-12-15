@@ -27,7 +27,7 @@ from app.browser.discovery import DiscoveryNavigator
 from app.browser.guard import NetworkGuard
 from app.browser.manager import BrowserManager
 from app.browser.recorder import RequestRecorder
-from app.browser.session import material_for_url
+from app.browser.session import material_for_url, storage_for_url
 from app.models import Finding, Project
 
 log = logging.getLogger(__name__)
@@ -84,12 +84,49 @@ def _session_name(project: Project, start_url: str) -> str:
     return ""
 
 
-def _config(origin: str) -> Config:
+def _scope_allowlist(project: Project, host: str) -> tuple[str, ...]:
+    """Guard hosts derived from the operator's scope file (origin is always kept).
+
+    An authenticated SPA calls its API on another hostname inside the same
+    scope; without that host the guard aborts every API request and the
+    session collapses.  Only host-level scope rules translate: rules with
+    paths, networks or a universal match stay fail-closed, and deny rules
+    (``!host``) stay deny in the guard.
+    """
+    entries: list[str] = []
+    try:
+        lines = scope.load_scope_lines(project.project_dir)
+    except (OSError, ValueError, TypeError):
+        lines = []
+    for line in lines:
+        try:
+            rule = scope.parse_rule(line)
+        except (ValueError, UnicodeError):
+            continue
+        if rule.network is not None or rule.universal or rule.path is not None:
+            continue
+        if not rule.host:
+            continue
+        entry = rule.host
+        if rule.wildcard or rule.children:
+            entry = "*." + entry
+        if rule.port is not None:
+            entry = f"{entry}:{rule.port}"
+        if rule.deny:
+            entry = "!" + entry
+        entries.append(entry)
+    return tuple(dict.fromkeys(entries))
+
+
+def _config(origin: str, allowlist: tuple[str, ...] = (),
+            max_rps: float = 8.0) -> Config:
+    origin_host = urllib.parse.urlsplit(origin).hostname or ""
     return Config(
         path=Path("browser-discovery"),
-        allowlist=(urllib.parse.urlsplit(origin).hostname or "",),
+        allowlist=tuple(dict.fromkeys((origin_host,) + tuple(allowlist))),
         methods=("GET", "HEAD", "POST"),
-        pacing=Pacing(delay_ms=15, max_rps=8.0, max_pages=1),
+        pacing=Pacing(delay_ms=15, max_rps=max(0.1, min(8.0, float(max_rps))),
+                      max_pages=1),
         timeouts=Timeouts(navigation_ms=20_000, settle_ms=SETTLE_MS),
         runs=Runs(confirmations=1, parallel_pages=1),
         instrumentation=Instrumentation(),
@@ -259,6 +296,7 @@ def run(project: Project, workdir: Path | None = None) -> list[Finding]:
     summary["session"] = session_name
     try:
         cookies, headers = material_for_url(project, session_name, start_url)
+        storage = storage_for_url(project, session_name, start_url)
     except (sessions.SessionError, OSError, ValueError) as exc:
         summary["errors"].append(f"session: {exc}")
         runtime.mark_outcome("blocked", f"browser discovery session unusable: {exc}")
@@ -268,14 +306,23 @@ def run(project: Project, workdir: Path | None = None) -> list[Finding]:
     parts = urllib.parse.urlsplit(start_url)
     origin = f"{parts.scheme}://{parts.netloc}"
     host = parts.hostname or str(project.root_target)
-    config = _config(origin)
+    max_rps = 8.0
+    try:
+        from app import target_budget
+        rate = float(target_budget.get(project).get("rate") or max_rps)
+        if rate > 0:
+            max_rps = min(max_rps, rate)
+    except (ImportError, ValueError, TypeError, OSError, AttributeError):
+        pass
+    config = _config(origin, _scope_allowlist(project, host), max_rps)
     guard = NetworkGuard(config)
     recorder = RequestRecorder(origin)
     observations = []
     storage: list = []
     findings: list[Finding] = []
     try:
-        with BrowserManager(config, guard, cookies=cookies, headers=headers) as browser:
+        with BrowserManager(config, guard, cookies=cookies, headers=headers,
+                            storage=storage) as browser:
             with browser.discovery_page(
                     start_url, settle_ms=SETTLE_MS,
                     on_page=recorder.attach) as page:

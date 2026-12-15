@@ -79,17 +79,26 @@ class NetworkGuard:
         host = (host or "").lower().rstrip(".")
         if not host:
             return False
+        allowed = False
         for raw in self.config.allowlist:
-            entry, entry_port = _split_authority(raw)
+            raw = str(raw)
+            deny = raw.startswith("!")
+            entry, entry_port = _split_authority(raw[1:] if deny else raw)
+            if not entry:
+                continue
             if entry_port is not None and port is not None and entry_port != port:
                 continue
             if entry.startswith("*."):
                 base = entry[2:]
-                if host == base or host.endswith("." + base):
-                    return True
-            elif host == entry:
-                return True
-        return False
+                matched = host == base or host.endswith("." + base)
+            else:
+                matched = host == entry
+            if not matched:
+                continue
+            if deny:
+                return False
+            allowed = True
+        return allowed
 
     def decide(self, url: str, method: str) -> tuple[bool, str]:
         try:
