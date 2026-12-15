@@ -10137,3 +10137,9 @@ Kali `192.168.211.128`، المشروع `truelayer-vdp-anubis`. مشروع من�
   feroxbuster كان `-t 4` (4 concurrent بس) فالـthroughput الفعلي < 10/ث؛ اتزود `THREADS=12`
   (مع gateway inflight=10) والـslack بقى 90s → timeout 1200@20 = 150s. scan 10 بدأ 15:30 UTC
   (`/tmp/content_full2.log`) من offset 500 على الـ6 مضيفات.
+- scan 10 خلص `done` 15:58:04 UTC (بدأ 15:30:31): 24 chunks (4 لكل مضيف) على الـ6 مضيفات
+  (`api`, `api-learn`, `lb`, `r`, `webhook`, `wss`) = كل الـ4752 كلمة، **0 non-404 rows**؛
+  مفيش مسارات مخفية اتلاقت بالـwordlist على المضيفات دي. الحالة في
+  `content_discovery_state.json` كلها `done=true`. مرحلة الـbridges بعد الـplaybook engine
+  خدت ~2 دقيقة (مش hang، scan 6 اتقتل بدري). بروبات verify-ip (15:13 و15:48 UTC) لسه
+  بترجع `REQUEST_NEW_VALIDATION`.
