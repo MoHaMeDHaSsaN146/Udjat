@@ -127,6 +127,60 @@ def _findings(project: Project, observations: list, host: str) -> list[Finding]:
     return findings
 
 
+#: Read-only inventory of web storage: key names, value LENGTHS and a shape
+#: verdict only. No value ever leaves the page. Measured 2026-12-14: the
+#: BitOasis refresh token (the whole session object) lives in localStorage
+#: under "token" and the scanner reported nothing about it; this is the most
+#: valuable secret a modern SPA holds.
+STORAGE_JS = r"""
+() => {
+  const out = [];
+  const tok = /(token|jwt|bearer|session|auth|credential|secret|api[_-]?key)/i;
+  for (const area of ['localStorage', 'sessionStorage']) {
+    let store;
+    try { store = window[area]; } catch (e) { continue; }
+    let keys = [];
+    try { keys = Object.keys(store); } catch (e) { continue; }
+    for (const key of keys.slice(0, 100)) {
+      let value = '';
+      try { value = String(store.getItem(key) || ''); } catch (e) {}
+      const shapes = [];
+      if (/eyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/.test(value)) shapes.push('jwt');
+      if (/"(access|refresh|id)_?token"\s*:/i.test(value)) shapes.push('token-object');
+      if (tok.test(key)) shapes.push('token-key');
+      out.push({area: area, key: String(key).slice(0, 80),
+                length: value.length, shapes: shapes});
+    }
+  }
+  return out;
+}
+"""
+
+
+def parse_storage(items, host: str) -> list[Finding]:
+    """One ``client_storage`` finding per key whose value has a token shape."""
+    out: list[Finding] = []
+    for item in items or []:
+        if not isinstance(item, dict):
+            continue
+        shapes = [str(shape)[:40] for shape in (item.get("shapes") or [])
+                  if str(shape)]
+        if not shapes:
+            continue
+        area = str(item.get("area") or "localStorage")[:20]
+        key = str(item.get("key") or "")[:80]
+        try:
+            length = int(item.get("length") or 0)
+        except (TypeError, ValueError):
+            length = 0
+        out.append(Finding(
+            hostname=host, category="INFO", kind="client_storage",
+            value=f"{area} key {key!r} carries {'/'.join(shapes)} ({length} chars)"[:300],
+            raw_json=json.dumps({"area": area, "key": key, "length": length,
+                                 "shapes": shapes})))
+    return out
+
+
 def _persist_inputs(project: Project, scan_id: int | None,
                     observations: list, host: str) -> int:
     if scan_id is None:
@@ -218,6 +272,7 @@ def run(project: Project, workdir: Path | None = None) -> list[Finding]:
     guard = NetworkGuard(config)
     recorder = RequestRecorder(origin)
     observations = []
+    storage: list = []
     findings: list[Finding] = []
     try:
         with BrowserManager(config, guard, cookies=cookies, headers=headers) as browser:
@@ -232,11 +287,17 @@ def run(project: Project, workdir: Path | None = None) -> list[Finding]:
                 if nav.failed:
                     summary["errors"].append(
                         f"{len(nav.failed)} DOM route click(s) failed")
+                try:
+                    storage = page.evaluate(STORAGE_JS) or []
+                except Exception as exc:
+                    log.debug("browser discovery storage inventory failed: %s", exc)
+                    storage = []
             observations = recorder.endpoints()
             summary.update(recorder.summary())
             summary["persisted_endpoints"] = _persist_inputs(
                 project, _scan_id(), observations, host)
-            findings = _findings(project, observations, host)
+            findings = (_findings(project, observations, host)
+                        + parse_storage(storage, host))
     except Exception as exc:  # Playwright/setup failure must not kill the scan
         summary["errors"].append(f"browser: {type(exc).__name__}: {exc}")
         runtime.mark_outcome("blocked", f"browser discovery failed: {exc}")

@@ -112,37 +112,37 @@
 | `_empty_entry()` | 308 | راجع التنفيذ والـcallers في الملف. |
 | `_load()` | 313 | راجع التنفيذ والـcallers في الملف. |
 | `_save(data: dict)` | 341 | راجع التنفيذ والـcallers في الملف. |
-| `_now()` | 348 | راجع التنفيذ والـcallers في الملف. |
-| `_platform()` | 352 | راجع التنفيذ والـcallers في الملف. |
-| `_digest(text: str)` | 356 | راجع التنفيذ والـcallers في الملف. |
-| `marker_digest(name: str)` | 360 | A-30: digest of one tool's pinned verdict-marker literals. |
-| `marker_pin_status(name: str)` | 366 | A-30: 'no-snapshot' \| 'unpinned' \| 'pinned' \| 'markers-changed'. |
-| `_inside_ip(text: str, start: int, end: int)` | 382 | True when this span is one octet-run of an address, not a version. |
-| `_version(text: str, prefer_label: bool=False)` | 394 | First real version token, or the one a version banner names. |
-| `is_introspection(cmd)` | 411 | راجع التنفيذ والـcallers في الملف. |
-| `_failure_tail(stderr: str)` | 418 | Last meaningful line of a failed probe's stderr, for its disable reason. |
-| `blocked_by_contract(cmd)` | 436 | Return the disabled adapter stem if cmd must not spawn, else None. |
-| `probe(contract: Contract, timeout: int=15)` | 446 | Run the contract's bounded help probe. Local only, no target traffic. |
-| `_verify_one(contract: Contract, force: bool=False)` | 494 | راجع التنفيذ والـcallers في الملف. |
-| `verify(names, force: bool=False)` | 544 | Probe + snapshot-compare without policy side effects (no disabling). |
-| `ensure(names, force: bool=False)` | 555 | verify() + drift policy: unsafe verdicts disable the adapter explicitly. |
-| `ensure_collectors(collector_names)` | 581 | Pre-scan preflight: probe every unique executable the selected set uses. |
-| `approve(name: str)` | 591 | Promote the observed snapshot to approved (explicit operator review). |
-| `_template_reason(evidence: str)` | 615 | Why this note is a fill-in template rather than evidence, else ''. |
-| `_contract_name(name: str)` | 633 | Resolve a contract name or any registered binary stem to its contract. |
-| `record_live_acceptance(names, evidence: str)` | 644 | Record REAL live verification. Deliberately explicit: nothing sets this |
-| `live_verified(name: str)` | 666 | A-42 admission half: does this tool carry an operator live-acceptance note? |
-| `revoke_live_acceptance(names)` | 681 | Withdraw recorded live acceptance; the gateway closes again at once. |
-| `scan_host_note(verdicts: dict)` | 714 | One line when this box has no scanning toolchain at all, else ''. |
-| `report()` | 726 | راجع التنفيذ والـcallers في الملف. |
-| `live_claim()` | 745 | Honest one-liner: never claims adapters were tested live without a note. |
-| `disabled_names()` | 755 | راجع التنفيذ والـcallers في الملف. |
-| `contract_disabled(names)` | 760 | Pure lookup (no probing): which of these adapters are disabled NOW? |
-| `reset()` | 774 | Clear memory only; persisted disable decisions survive restart simulation. |
-| `disabled_path()` | 782 | Installation-local state, alongside help snapshots; never a Git artifact. |
-| `_known_stems()` | 787 | راجع التنفيذ والـcallers في الملف. |
-| `_persisted_disabled(strict: bool=False)` | 792 | راجع التنفيذ والـcallers في الملف. |
-| `_persist_disable(stem: str, disabled: bool, reason: str='')` | 815 | Transactional across processes; enabling requires readable committed state. |
+| `_now()` | 359 | راجع التنفيذ والـcallers في الملف. |
+| `_platform()` | 363 | راجع التنفيذ والـcallers في الملف. |
+| `_digest(text: str)` | 367 | راجع التنفيذ والـcallers في الملف. |
+| `marker_digest(name: str)` | 371 | A-30: digest of one tool's pinned verdict-marker literals. |
+| `marker_pin_status(name: str)` | 377 | A-30: 'no-snapshot' \| 'unpinned' \| 'pinned' \| 'markers-changed'. |
+| `_inside_ip(text: str, start: int, end: int)` | 393 | True when this span is one octet-run of an address, not a version. |
+| `_version(text: str, prefer_label: bool=False)` | 405 | First real version token, or the one a version banner names. |
+| `is_introspection(cmd)` | 422 | راجع التنفيذ والـcallers في الملف. |
+| `_failure_tail(stderr: str)` | 429 | Last meaningful line of a failed probe's stderr, for its disable reason. |
+| `blocked_by_contract(cmd)` | 447 | Return the disabled adapter stem if cmd must not spawn, else None. |
+| `probe(contract: Contract, timeout: int=15)` | 457 | Run the contract's bounded help probe. Local only, no target traffic. |
+| `_verify_one(contract: Contract, force: bool=False)` | 505 | راجع التنفيذ والـcallers في الملف. |
+| `verify(names, force: bool=False)` | 555 | Probe + snapshot-compare without policy side effects (no disabling). |
+| `ensure(names, force: bool=False)` | 566 | verify() + drift policy: unsafe verdicts disable the adapter explicitly. |
+| `ensure_collectors(collector_names)` | 592 | Pre-scan preflight: probe every unique executable the selected set uses. |
+| `approve(name: str)` | 602 | Promote the observed snapshot to approved (explicit operator review). |
+| `_template_reason(evidence: str)` | 626 | Why this note is a fill-in template rather than evidence, else ''. |
+| `_contract_name(name: str)` | 644 | Resolve a contract name or any registered binary stem to its contract. |
+| `record_live_acceptance(names, evidence: str)` | 655 | Record REAL live verification. Deliberately explicit: nothing sets this |
+| `live_verified(name: str)` | 677 | A-42 admission half: does this tool carry an operator live-acceptance note? |
+| `revoke_live_acceptance(names)` | 692 | Withdraw recorded live acceptance; the gateway closes again at once. |
+| `scan_host_note(verdicts: dict)` | 725 | One line when this box has no scanning toolchain at all, else ''. |
+| `report()` | 737 | راجع التنفيذ والـcallers في الملف. |
+| `live_claim()` | 756 | Honest one-liner: never claims adapters were tested live without a note. |
+| `disabled_names()` | 766 | راجع التنفيذ والـcallers في الملف. |
+| `contract_disabled(names)` | 771 | Pure lookup (no probing): which of these adapters are disabled NOW? |
+| `reset()` | 785 | Clear memory only; persisted disable decisions survive restart simulation. |
+| `disabled_path()` | 793 | Installation-local state, alongside help snapshots; never a Git artifact. |
+| `_known_stems()` | 798 | راجع التنفيذ والـcallers في الملف. |
+| `_persisted_disabled(strict: bool=False)` | 803 | راجع التنفيذ والـcallers في الملف. |
+| `_persist_disable(stem: str, disabled: bool, reason: str='')` | 826 | Transactional across processes; enabling requires readable committed state. |
 
 ## app/advanced.py
 
@@ -609,19 +609,20 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_open_preserving_case(connection, req, **kwargs)` | 15 | urllib's HTTPHandler.do_open, minus ``headers.title()``. |
-| `BudgetTransport.do_open(self, connection, req, **kwargs)` | 58 | راجع التنفيذ والـcallers في الملف. |
-| `handlers(context=None)` | 118 | راجع التنفيذ والـcallers في الملف. |
-| `provider_urlopen(url, *args, **kwargs)` | 121 | Separate per-provider quota; redirects cannot escape the named provider. |
+| `_open_preserving_case(connection, req, **kwargs)` | 19 | urllib's HTTPHandler.do_open, minus ``headers.title()``. |
+| `BudgetTransport.do_open(self, connection, req, **kwargs)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `handlers(context=None)` | 128 | راجع التنفيذ والـcallers في الملف. |
+| `provider_urlopen(url, *args, **kwargs)` | 131 | Separate per-provider quota; redirects cannot escape the named provider. |
 
 ## app/budget_io.py
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `unsupported(label)` | 9 | راجع التنفيذ والـcallers في الملف. |
-| `dns_call(function, *args, resolver=None, **kwargs)` | 16 | Resolve through nameserver transports that charge every UDP/TCP query. |
-| `dns_call.Nameserver.query(self, *query_args, **query_kwargs)` | 25 | راجع التنفيذ والـcallers في الملف. |
-| `tcp_connection(address, timeout)` | 68 | One TCP/TLS probe connection, held for its whole lifetime (not HTTP). |
+| `dns_bucket(address: str)` | 16 | Budget key for one resolver, isolated per project. |
+| `dns_call(function, *args, resolver=None, **kwargs)` | 36 | Resolve through nameserver transports that charge every UDP/TCP query. |
+| `dns_call.Nameserver.query(self, *query_args, **query_kwargs)` | 45 | راجع التنفيذ والـcallers في الملف. |
+| `tcp_connection(address, timeout)` | 88 | One TCP/TLS probe connection, held for its whole lifetime (not HTTP). |
 
 ## app/capabilities/__init__.py
 
@@ -4037,15 +4038,15 @@
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `build_parser()` | 25 | راجع التنفيذ والـcallers في الملف. |
-| `_print_dry_run(preview: dict)` | 141 | راجع التنفيذ والـcallers في الملف. |
-| `_login_password(args)` | 159 | The password, from a file or an env var — never from argv. |
-| `_signup_password(args)` | 184 | The signup password, from a file or an env var — never from argv. |
-| `_signup_fields(raw: list[str], password_field: str)` | 207 | Parse NAME=VALUE pairs and refuse secret-looking values in argv. |
-| `_signup_account(project, args)` | 229 | Run the one explicitly confirmed signup POST and exit. |
-| `_authenticate(project, args)` | 260 | One operator-authorized login POST; returns the session name to use. |
-| `_apply_nuclei_opts(project, args)` | 322 | Persist explicit --nuclei-dast/--no-... toggles to project_meta. |
-| `_print_suggestions(project, scan_id: int)` | 350 | راجع التنفيذ والـcallers في الملف. |
-| `main(argv: list[str] | None=None)` | 373 | راجع التنفيذ والـcallers في الملف. |
+| `_print_dry_run(preview: dict)` | 144 | راجع التنفيذ والـcallers في الملف. |
+| `_login_password(args)` | 162 | The password, from a file or an env var — never from argv. |
+| `_signup_password(args)` | 187 | The signup password, from a file or an env var — never from argv. |
+| `_signup_fields(raw: list[str], password_field: str)` | 210 | Parse NAME=VALUE pairs and refuse secret-looking values in argv. |
+| `_signup_account(project, args)` | 232 | Run the one explicitly confirmed signup POST and exit. |
+| `_authenticate(project, args)` | 263 | One operator-authorized login POST; returns the session name to use. |
+| `_apply_nuclei_opts(project, args)` | 325 | Persist explicit --nuclei-dast/--no-... toggles to project_meta. |
+| `_print_suggestions(project, scan_id: int)` | 353 | راجع التنفيذ والـcallers في الملف. |
+| `main(argv: list[str] | None=None)` | 376 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/client_desync.py
 
@@ -4082,30 +4083,30 @@
 | `_fetch_body(window: str)` | 189 | راجع التنفيذ والـcallers في الملف. |
 | `extract_refs(text: str, page_url: str, is_js: bool)` | 195 | All outbound http(s) references in an HTML page or a JS file. |
 | `extract_refs.add(kind: str, raw: str, method: str='', body_fields: tuple[str, ...]=(), body_format: str='', tag: str='')` | 200 | راجع التنفيذ والـcallers في الملف. |
-| `extract_secrets(text: str)` | 364 | راجع التنفيذ والـcallers في الملف. |
-| `host_of(url: str)` | 396 | راجع التنفيذ والـcallers في الملف. |
+| `extract_secrets(text: str)` | 365 | راجع التنفيذ والـcallers في الملف. |
+| `host_of(url: str)` | 402 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/collectors/_shell.py
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
 | `ShellResult.__post_init__(self)` | 37 | راجع التنفيذ والـcallers في الملف. |
-| `_flag_values(cmd, flag: str)` | 298 | Every value of `flag`, for both `--flag=value` and `--flag value`. |
-| `_bounded_profile(cmd, env=None)` | 314 | True when cmd is the pinned bounded detection shape for its binary. |
-| `_project_header_flags(cmd)` | 372 | Attach this project's header profile to a target-facing command. |
-| `_run_ctx()` | 424 | The bound run context, or None, without importing app.runtime. |
-| `_declared_gateway()` | 442 | The gateway this run actually started, if it declared one. |
-| `_in_run()` | 453 | True when a scan context is bound (so a budget exists to protect). |
-| `_points_at_gateway(cmd, env, profile, expected: str)` | 458 | Does this command's transport target the gateway the run declared? |
-| `_start_metering(cmd, env)` | 479 | Attach the run's metered gateway to a transport-profile command. |
-| `budget_blocked(cmd, env=None)` | 530 | No installed binary is evidence that its requests share our bucket. |
-| `which(tool: str)` | 615 | راجع التنفيذ والـcallers في الملف. |
-| `_blocked_note(cmd: list[str])` | 619 | Name the missing binary inside a budget refusal. |
-| `_clamp_timeout(value)` | 644 | A positive, bounded timeout for subprocess.run — never None, never 0. |
-| `run(cmd: list[str], timeout: int=180, cwd: Path | None=None, env: dict[str, str] | None=None, input_text: str | None=None, tty: bool=False)` | 655 | Run cmd, capturing output. Missing binary -> structured result, no raise. |
-| `run_streaming(cmd: list[str], on_line: Callable[[str], None] | None=None, timeout: int=180, cwd: Path | None=None, env: dict[str, str] | None=None)` | 763 | Same contract as run(), but calls on_line(line) as each stdout line |
-| `run_streaming._pump_stdout()` | 829 | راجع التنفيذ والـcallers في الملف. |
-| `run_streaming._pump_stderr()` | 841 | راجع التنفيذ والـcallers في الملف. |
+| `_flag_values(cmd, flag: str)` | 309 | Every value of `flag`, for both `--flag=value` and `--flag value`. |
+| `_bounded_profile(cmd, env=None)` | 325 | True when cmd is the pinned bounded detection shape for its binary. |
+| `_project_header_flags(cmd)` | 383 | Attach this project's header profile to a target-facing command. |
+| `_run_ctx()` | 435 | The bound run context, or None, without importing app.runtime. |
+| `_declared_gateway()` | 453 | The gateway this run actually started, if it declared one. |
+| `_in_run()` | 464 | True when a scan context is bound (so a budget exists to protect). |
+| `_points_at_gateway(cmd, env, profile, expected: str)` | 469 | Does this command's transport target the gateway the run declared? |
+| `_start_metering(cmd, env)` | 490 | Attach the run's metered gateway to a transport-profile command. |
+| `budget_blocked(cmd, env=None)` | 541 | No installed binary is evidence that its requests share our bucket. |
+| `which(tool: str)` | 630 | راجع التنفيذ والـcallers في الملف. |
+| `_blocked_note(cmd: list[str])` | 634 | Name the missing binary inside a budget refusal. |
+| `_clamp_timeout(value)` | 659 | A positive, bounded timeout for subprocess.run — never None, never 0. |
+| `run(cmd: list[str], timeout: int=180, cwd: Path | None=None, env: dict[str, str] | None=None, input_text: str | None=None, tty: bool=False)` | 670 | Run cmd, capturing output. Missing binary -> structured result, no raise. |
+| `run_streaming(cmd: list[str], on_line: Callable[[str], None] | None=None, timeout: int=180, cwd: Path | None=None, env: dict[str, str] | None=None)` | 778 | Same contract as run(), but calls on_line(line) as each stdout line |
+| `run_streaming._pump_stdout()` | 844 | راجع التنفيذ والـcallers في الملف. |
+| `run_streaming._pump_stderr()` | 856 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/collectors/active_web.py
 
@@ -4150,9 +4151,10 @@
 | `_config(origin: str)` | 87 | راجع التنفيذ والـcallers في الملف. |
 | `_raw_for(observation, host: str, param: str)` | 103 | راجع التنفيذ والـcallers في الملف. |
 | `_findings(project: Project, observations: list, host: str)` | 111 | راجع التنفيذ والـcallers في الملف. |
-| `_persist_inputs(project: Project, scan_id: int | None, observations: list, host: str)` | 130 | راجع التنفيذ والـcallers في الملف. |
-| `_write_summary(workdir: Path | None, summary: dict)` | 162 | راجع التنفيذ والـcallers في الملف. |
-| `run(project: Project, workdir: Path | None=None)` | 174 | راجع التنفيذ والـcallers في الملف. |
+| `parse_storage(items, host: str)` | 160 | One ``client_storage`` finding per key whose value has a token shape. |
+| `_persist_inputs(project: Project, scan_id: int | None, observations: list, host: str)` | 184 | راجع التنفيذ والـcallers في الملف. |
+| `_write_summary(workdir: Path | None, summary: dict)` | 216 | راجع التنفيذ والـcallers في الملف. |
+| `run(project: Project, workdir: Path | None=None)` | 228 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/collectors/bypass_probes.py
 
@@ -4258,26 +4260,27 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_wordlist()` | 40 | راجع التنفيذ والـcallers في الملف. |
-| `parse_feroxbuster_report(text: str)` | 48 | Pure parser: feroxbuster --json NDJSON -> {url,status} rows. |
-| `parse_dirsearch_report(text: str)` | 75 | Pure parser: dirsearch --format=json -> {url,status} rows. |
-| `_base_for(host: str)` | 102 | راجع التنفيذ والـcallers في الملف. |
-| `_engine(base: str, out: Path, words: Path)` | 116 | راجع التنفيذ والـcallers في الملف. |
-| `_alive_hosts(project: Project)` | 133 | راجع التنفيذ والـcallers في الملف. |
-| `run(project: Project, workdir: Path)` | 144 | راجع التنفيذ والـcallers في الملف. |
+| `_wordlist()` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `parse_feroxbuster_report(text: str)` | 51 | Pure parser: feroxbuster --json NDJSON -> {url,status} rows. |
+| `parse_dirsearch_report(text: str)` | 78 | Pure parser: dirsearch --format=json -> {url,status} rows. |
+| `_base_for(host: str)` | 105 | راجع التنفيذ والـcallers في الملف. |
+| `_limits(project: Project)` | 119 | (max_hosts, requests_per_second) for this project. |
+| `_engine(base: str, out: Path, words: Path, rate: int=1)` | 143 | راجع التنفيذ والـcallers في الملف. |
+| `_alive_hosts(project: Project, cap: int=MAX_HOSTS)` | 161 | راجع التنفيذ والـcallers في الملف. |
+| `run(project: Project, workdir: Path)` | 172 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/collectors/crawler.py
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_page_budget(seed_count: int)` | 37 | Page cap that never silently drops explicitly named operator seeds. |
-| `_pair(url, project)` | 48 | راجع التنفيذ والـcallers في الملف. |
-| `_external(engine, host, project, workdir, proxy=None)` | 61 | Require installed-tool scope/redirect flags; never silently use unsafe defaults. |
-| `_fetch_text(url, auth=True, _hop: int=0, _info: dict | None=None)` | 172 | Fetch one page. ``auth=False`` NEVER attaches cookies, even when the |
-| `_fetch_page(url, auth=True)` | 253 | Return (body, page) where page carries status and the final URL. |
-| `_python(host, project, auth=True)` | 264 | Breadth-first crawl including sitemap locs; depth 2, pages 40, 5 req/s. |
-| `merge_results(results)` | 376 | Map (host,URL) to all discovery sources; retain legacy path-only input, before persistence or UI events. |
-| `run(project: Project, workdir: Path, on_item=None)` | 385 | راجع التنفيذ والـcallers في الملف. |
+| `_page_budget(seed_count: int)` | 50 | Page cap that never silently drops explicitly named operator seeds. |
+| `_pair(url, project)` | 61 | راجع التنفيذ والـcallers في الملف. |
+| `_external(engine, host, project, workdir, proxy=None, timeout=300)` | 74 | Require installed-tool scope/redirect flags; never silently use unsafe defaults. |
+| `_fetch_text(url, auth=True, _hop: int=0, _info: dict | None=None)` | 185 | Fetch one page. ``auth=False`` NEVER attaches cookies, even when the |
+| `_fetch_page(url, auth=True)` | 271 | Return (body, page) where page carries status and the final URL. |
+| `_python(host, project, auth=True, deadline=None)` | 282 | Breadth-first crawl including sitemap locs; depth 2, pages 40, 5 req/s. |
+| `merge_results(results)` | 411 | Map (host,URL) to all discovery sources; retain legacy path-only input, before persistence or UI events. |
+| `run(project: Project, workdir: Path, on_item=None)` | 420 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/collectors/dns_enum.py
 
@@ -4436,30 +4439,34 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `parse_jsluice_urls(text: str)` | 57 | Pure parser: `jsluice urls -j` NDJSON -> unique raw URLs. |
-| `_mask_secret(value: str)` | 78 | Never store a whole candidate secret; enough to locate it, not to use it. |
-| `parse_jsluice_secrets(text: str)` | 87 | Pure parser: `jsluice secrets -j` NDJSON -> redacted candidate rows. |
-| `_jsluice(body: str)` | 122 | Run jsluice locally on one already-fetched body (never a target call). |
-| `_message_listener_without_origin(body: str)` | 193 | Listeners with no ``.origin`` read in the following window. |
-| `_storage_token_writes(body: str)` | 203 | ``setItem`` calls whose key or value names a session-shaped value. |
-| `sink_hits(body: str)` | 213 | sink name -> number of textual hits in one page or script. |
-| `_is_noise(hostname: str)` | 276 | راجع التنفيذ والـcallers في الملف. |
-| `_same_root(candidate: str, root: str)` | 281 | راجع التنفيذ والـcallers في الملف. |
-| `_fetch(url: str, headers: dict[str, str] | None=None)` | 286 | Returns (final_url, lowercased headers, body head ≤ MAX_BYTES). |
-| `_base_for(host: str, cache: dict[str, str | None], base_url: str='')` | 306 | Concrete origin for this host, or None when nothing answers. |
-| `_katana_supported()` | 332 | Flags the installed katana actually supports, or None if absent. |
-| `_via_katana(project: Project, root: str, bases: list[tuple[str, str]], proxy: str | None=None)` | 346 | katana -jc -kf -fx discovery per host; None when the tier is unavailable. |
-| `_sourcemap_url(js_body: str, js_url: str)` | 403 | Matching .map URL from the trailer comment, else the sibling guess. |
-| `_sourcemap_paths(map_body: str, map_url: str)` | 422 | Original (host, path) pairs from a source-map's `sources` array. |
-| `_safe_relative(source: str)` | 454 | Traversal-safe relative store path for a reconstructed source, or None. |
-| `reconstruct_sources(workdir: Path, host: str, map_url: str, map_body: str)` | 478 | Write a map's sourcesContent into the project store as evidence. |
-| `run(project: Project, workdir: Path)` | 550 | راجع التنفيذ والـcallers في الملف. |
-| `run.fetch(url: str)` | 557 | One JS/page fetch with the run's host-bound session attached. |
-| `run.host_id(hostname: str)` | 571 | راجع التنفيذ والـcallers في الملف. |
-| `run.emit_endpoint(target_host: str, url: str, via: str, ref: _jsparse.Ref | None=None)` | 584 | Phase 14.1: same-root JS references are ALSO endpoint discovery. |
-| `run.record(source_host: str, ref: _jsparse.Ref, source_url: str='')` | 624 | راجع التنفيذ والـcallers في الملف. |
-| `run.handle_response(source_host: str, url: str, headers: dict, body: str)` | 669 | راجع التنفيذ والـcallers في الملف. |
-| `run.record_sinks(serving_host: str, url: str, body: str, inline: bool)` | 824 | One finding per (url, sink); inventory only, never a suggestion. |
+| `parse_jsluice_urls(text: str)` | 58 | Pure parser: `jsluice urls -j` NDJSON -> unique raw URLs. |
+| `_mask_secret(value: str)` | 79 | Never store a whole candidate secret; enough to locate it, not to use it. |
+| `parse_jsluice_secrets(text: str)` | 88 | Pure parser: `jsluice secrets -j` NDJSON -> redacted candidate rows. |
+| `_jsluice(body: str)` | 123 | Run jsluice locally on one already-fetched body (never a target call). |
+| `vendor_of(url: str, body: str)` | 194 | Library name when the URL or the body head matches a known banner. |
+| `_body_hash(body: str)` | 203 | Whitespace-normalised SHA-256 of a file body. |
+| `graphql_operations(text: str, limit: int=200)` | 219 | Operation inventory from JavaScript text. |
+| `_message_listener_without_origin(body: str)` | 272 | Listeners with no ``.origin`` read in the following window. |
+| `_storage_token_writes(body: str)` | 282 | ``setItem`` calls whose key or value names a session-shaped value. |
+| `sink_hits(body: str)` | 292 | sink name -> number of textual hits in one page or script. |
+| `_is_noise(hostname: str)` | 355 | راجع التنفيذ والـcallers في الملف. |
+| `_same_root(candidate: str, root: str)` | 360 | راجع التنفيذ والـcallers في الملف. |
+| `_fetch(url: str, headers: dict[str, str] | None=None)` | 365 | Returns (final_url, lowercased headers, body head ≤ MAX_BYTES). |
+| `_base_for(host: str, cache: dict[str, str | None], base_url: str='')` | 385 | Concrete origin for this host, or None when nothing answers. |
+| `_katana_supported()` | 411 | Flags the installed katana actually supports, or None if absent. |
+| `_via_katana(project: Project, root: str, bases: list[tuple[str, str]], proxy: str | None=None)` | 425 | katana -jc -kf -fx discovery per host; None when the tier is unavailable. |
+| `_sourcemap_url(js_body: str, js_url: str)` | 482 | Matching .map URL from the trailer comment, else the sibling guess. |
+| `_sourcemap_paths(map_body: str, map_url: str)` | 501 | Original (host, path) pairs from a source-map's `sources` array. |
+| `_safe_relative(source: str)` | 533 | Traversal-safe relative store path for a reconstructed source, or None. |
+| `reconstruct_sources(workdir: Path, host: str, map_url: str, map_body: str)` | 557 | Write a map's sourcesContent into the project store as evidence. |
+| `run(project: Project, workdir: Path)` | 629 | راجع التنفيذ والـcallers في الملف. |
+| `run.fetch(url: str)` | 636 | One JS/page fetch with the run's host-bound session attached. |
+| `run.host_id(hostname: str)` | 650 | راجع التنفيذ والـcallers في الملف. |
+| `run.emit_endpoint(target_host: str, url: str, via: str, ref: _jsparse.Ref | None=None)` | 663 | Phase 14.1: same-root JS references are ALSO endpoint discovery. |
+| `run.record(source_host: str, ref: _jsparse.Ref, source_url: str='')` | 703 | راجع التنفيذ والـcallers في الملف. |
+| `run.handle_response(source_host: str, url: str, headers: dict, body: str)` | 748 | راجع التنفيذ والـcallers في الملف. |
+| `run.record_sinks(serving_host: str, url: str, body: str, inline: bool, vendor: str='')` | 906 | One finding per (url, sink); inventory only, never a suggestion. |
+| `run.record_graphql(serving_host: str, url: str, body: str)` | 929 | One finding per (host, operation kind, operation name). |
 
 ## app/collectors/live_hosts.py
 
@@ -4640,18 +4647,19 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_deep_enabled()` | 37 | راجع التنفيذ والـcallers في الملف. |
-| `_resolve_ips(name: str)` | 41 | A records for one name. None = transient failure (unknown, keep the |
-| `_wildcard_ips(root: str)` | 68 | IPs of a certainly-nonexistent label. Non-empty = wildcard DNS; |
-| `_via_subfinder(root: str, workdir: Path, on_item=None)` | 82 | None = binary missing (caller falls back). [] = ran, found nothing. |
-| `_via_subfinder._line(line: str)` | 86 | راجع التنفيذ والـcallers في الملف. |
-| `_brute_labels(root: str, wildcard_ips: set[str] | None=None)` | 131 | Resolve a small common-label list; drop wildcard-only fabrications. |
-| `_via_otx(root: str)` | 145 | Second passive source (AlienVault OTX). None = unusable. |
-| `_via_crtsh(root: str)` | 169 | Free passive fallback — Certificate Transparency, no key, no cost. |
-| `_via_alterx(names: list[str], workdir: Path)` | 203 | Permutation candidates via alterx. None = absent/unusable (skip tier). |
-| `_via_gotator(names: list[str], workdir: Path)` | 221 | Permutation candidates via gotator + built-in seed list. |
-| `_resolve_candidates(candidates: list[str], root: str, via: str)` | 242 | Keep only candidates that actually resolve (resolution IS the check). |
-| `run(project: Project, workdir: Path, on_item=None)` | 275 | راجع التنفيذ والـcallers في الملف. |
+| `_deep_enabled()` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `_resolve_ips(name: str)` | 46 | A records for one name. None = transient failure (unknown, keep the |
+| `_wildcard_ips(root: str)` | 73 | IPs of a certainly-nonexistent label. Non-empty = wildcard DNS; |
+| `_via_subfinder(root: str, workdir: Path, on_item=None)` | 87 | None = binary missing (caller falls back). [] = ran, found nothing. |
+| `_via_subfinder._line(line: str)` | 91 | راجع التنفيذ والـcallers في الملف. |
+| `_brute_labels(root: str, wildcard_ips: set[str] | None=None)` | 136 | Resolve a small common-label list; drop wildcard-only fabrications. |
+| `_via_otx(root: str)` | 150 | Second passive source (AlienVault OTX). None = unusable. |
+| `_via_hackertarget(root: str)` | 174 | Third passive source (HackerTarget hostsearch). None = unusable. |
+| `_via_crtsh(root: str)` | 201 | Free passive fallback — Certificate Transparency, no key, no cost. |
+| `_via_alterx(names: list[str], workdir: Path)` | 235 | Permutation candidates via alterx. None = absent/unusable (skip tier). |
+| `_via_gotator(names: list[str], workdir: Path)` | 253 | Permutation candidates via gotator + built-in seed list. |
+| `_resolve_candidates(candidates: list[str], root: str, via: str)` | 274 | Keep only candidates that actually resolve (resolution IS the check). |
+| `run(project: Project, workdir: Path, on_item=None)` | 307 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/collectors/takeover_check.py
 
@@ -4666,21 +4674,22 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_env_int(name: str, default: int, low: int, high: int)` | 35 | راجع التنفيذ والـcallers في الملف. |
-| `_httpx_tech_recorded(project: Project, host: str)` | 153 | True when an earlier collector already stored httpx tech for this host. |
-| `_via_httpx_td(targets: list[str], workdir: Path, proxy: str | None=None)` | 163 | httpx -td technology detection. None = binary missing (caller keeps |
-| `_whatweb_plugin_value(name: str, detail)` | 222 | Turn one WhatWeb plugin entry into ``Product version`` strings. |
-| `_via_whatweb(targets: list[str], workdir: Path)` | 247 | whatweb plugin/version detection, the second opinion to httpx -td. |
-| `_probe(host: str, base_url: str='')` | 304 | Returns (headers dict, body head, Set-Cookie values). Raises on fail. |
-| `_attr(tag: str, name: str)` | 344 | راجع التنفيذ والـcallers في الملف. |
-| `_generator_label(content: str)` | 350 | ("WordPress", "6.4.2") from a meta generator value, or ("", None). |
-| `_generator_findings(host: str, body: str)` | 367 | راجع التنفيذ والـcallers في الملف. |
-| `_asset_findings(host: str, body: str)` | 383 | راجع التنفيذ والـcallers في الملف. |
-| `_header_signature_findings(host: str, headers: dict[str, str])` | 401 | راجع التنفيذ والـcallers في الملف. |
-| `_header_signature_findings.add(value: str)` | 404 | راجع التنفيذ والـcallers في الملف. |
-| `_cookie_findings(host: str, cookies: list[str])` | 434 | راجع التنفيذ والـcallers في الملف. |
-| `_version_header_findings(host: str, headers: dict[str, str])` | 454 | G-18: ASP.NET states its version in its OWN headers. |
-| `run(project: Project, workdir: Path)` | 478 | راجع التنفيذ والـcallers في الملف. |
+| `_env_int(name: str, default: int, low: int, high: int)` | 36 | راجع التنفيذ والـcallers في الملف. |
+| `_httpx_tech_recorded(project: Project, host: str)` | 159 | True when an earlier collector already stored httpx tech for this host. |
+| `_via_httpx_td(targets: list[str], workdir: Path, proxy: str | None=None)` | 169 | httpx -td technology detection. None = binary missing (caller keeps |
+| `_whatweb_plugin_value(name: str, detail)` | 228 | Turn one WhatWeb plugin entry into ``Product version`` strings. |
+| `parse_whatweb_json(text: str)` | 253 | whatweb --log-json text -> {host: [product version, ...]}. |
+| `_via_whatweb(targets: list[str], workdir: Path)` | 282 | whatweb plugin/version detection, the second opinion to httpx -td. |
+| `_probe(host: str, base_url: str='')` | 345 | Returns (headers dict, body head, Set-Cookie values). Raises on fail. |
+| `_attr(tag: str, name: str)` | 385 | راجع التنفيذ والـcallers في الملف. |
+| `_generator_label(content: str)` | 391 | ("WordPress", "6.4.2") from a meta generator value, or ("", None). |
+| `_generator_findings(host: str, body: str)` | 408 | راجع التنفيذ والـcallers في الملف. |
+| `_asset_findings(host: str, body: str)` | 424 | راجع التنفيذ والـcallers في الملف. |
+| `_header_signature_findings(host: str, headers: dict[str, str])` | 442 | راجع التنفيذ والـcallers في الملف. |
+| `_header_signature_findings.add(value: str)` | 445 | راجع التنفيذ والـcallers في الملف. |
+| `_cookie_findings(host: str, cookies: list[str])` | 475 | راجع التنفيذ والـcallers في الملف. |
+| `_version_header_findings(host: str, headers: dict[str, str])` | 495 | G-18: ASP.NET states its version in its OWN headers. |
+| `run(project: Project, workdir: Path)` | 519 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/collectors/tls_scan.py
 
@@ -4789,24 +4798,24 @@
 | `compare_content.diff(key: str)` | 488 | راجع التنفيذ والـcallers في الملف. |
 | `_https_twin(url: str, project)` | 523 | The https twin of an http URL, only when the scope allows the twin. |
 | `_https_fallback(url: str, project)` | 550 | The http twin of an https URL, only when the scope allows that twin. |
-| `_luhn(value: str)` | 581 | راجع التنفيذ والـcallers في الملف. |
-| `detect_pii(body, limit: int=5)` | 595 | Labeled PII in a response body, masked — never a bare digit run. |
-| `_directory_listing(body: bytes, content_type: str='')` | 636 | True when the response is a served HTML index, not a page about one. |
-| `capture(url: str, *, auth: bool, project, session: dict | None=None, max_body: int=MAX_BODY)` | 656 | One bounded first-hop GET; returns the observed evidence, never raises |
-| `_json_keys(body: bytes, content_type: str, limit: int=20)` | 832 | Top-level field names of a small JSON response; values are never read. |
-| `classify(anon: dict | None, auth: dict | None)` | 853 | Deterministic label for one route's two observations. |
-| `compare_urls(project, urls: list[str], *, session: dict | None=None, cap: int=MAX_PATHS_PER_HOST, max_body: int=MAX_BODY)` | 897 | Observe each URL anonymously and (when a session is bound) authenticated. |
-| `summary(rows: list[dict])` | 930 | Counts by classification, plus WHY the failed rows failed. |
-| `record(project, scan_id: int | None, rows: list[dict], workdir: Path | None=None)` | 961 | Persist the comparison rows, and mirror them into the run directory. |
-| `endpoint_evidence(row: dict)` | 995 | The block attached to an endpoint finding's raw_json. |
-| `endpoint_evidence.side(entry)` | 1001 | راجع التنفيذ والـcallers في الملف. |
-| `_attach(project, scan_id: int, rows: list[dict])` | 1025 | Merge the observation into each route's endpoint finding. |
-| `_attach.bare(host: str)` | 1035 | راجع التنفيذ والـcallers في الملف. |
-| `_advertised_urls(project, host: str, rows: list[dict], lines: list[str], seen_urls: set[str], cap: int=10)` | 1090 | Same-origin routes the target itself ADVERTISED in the responses above. |
-| `_record_advertised(project, scan_id: int | None, rows: list[dict])` | 1141 | Make the advertised routes first-class: endpoint row + endpoint finding. |
-| `run(project, workdir: Path, on_item=None)` | 1184 | Collector entry point: observe every known route in both modes. |
-| `_is_page(path: str)` | 1247 | True for an application route rather than a downloadable file. |
-| `urls_for_host(project, host: str, extra: list[str] | None=None, cap: int=MAX_PATHS_PER_HOST)` | 1251 | The host's already-persisted endpoints plus this run's discovered ones. |
+| `_luhn(value: str)` | 584 | راجع التنفيذ والـcallers في الملف. |
+| `detect_pii(body, limit: int=5, content_type: str='')` | 598 | Labeled PII in a response body, masked — never a bare digit run. |
+| `_directory_listing(body: bytes, content_type: str='')` | 656 | True when the response is a served HTML index, not a page about one. |
+| `capture(url: str, *, auth: bool, project, session: dict | None=None, max_body: int=MAX_BODY)` | 676 | One bounded first-hop GET; returns the observed evidence, never raises |
+| `_json_keys(body: bytes, content_type: str, limit: int=20)` | 852 | Top-level field names of a small JSON response; values are never read. |
+| `classify(anon: dict | None, auth: dict | None)` | 873 | Deterministic label for one route's two observations. |
+| `compare_urls(project, urls: list[str], *, session: dict | None=None, cap: int=MAX_PATHS_PER_HOST, max_body: int=MAX_BODY)` | 917 | Observe each URL anonymously and (when a session is bound) authenticated. |
+| `summary(rows: list[dict])` | 950 | Counts by classification, plus WHY the failed rows failed. |
+| `record(project, scan_id: int | None, rows: list[dict], workdir: Path | None=None)` | 981 | Persist the comparison rows, and mirror them into the run directory. |
+| `endpoint_evidence(row: dict)` | 1015 | The block attached to an endpoint finding's raw_json. |
+| `endpoint_evidence.side(entry)` | 1021 | راجع التنفيذ والـcallers في الملف. |
+| `_attach(project, scan_id: int, rows: list[dict])` | 1045 | Merge the observation into each route's endpoint finding. |
+| `_attach.bare(host: str)` | 1055 | راجع التنفيذ والـcallers في الملف. |
+| `_advertised_urls(project, host: str, rows: list[dict], lines: list[str], seen_urls: set[str], cap: int=10)` | 1110 | Same-origin routes the target itself ADVERTISED in the responses above. |
+| `_record_advertised(project, scan_id: int | None, rows: list[dict])` | 1161 | Make the advertised routes first-class: endpoint row + endpoint finding. |
+| `run(project, workdir: Path, on_item=None)` | 1204 | Collector entry point: observe every known route in both modes. |
+| `_is_page(path: str)` | 1267 | True for an application route rather than a downloadable file. |
+| `urls_for_host(project, host: str, extra: list[str] | None=None, cap: int=MAX_PATHS_PER_HOST)` | 1271 | The host's already-persisted endpoints plus this run's discovered ones. |
 
 ## app/credentials.py
 
@@ -5235,9 +5244,9 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_payload(finding: dict)` | 66 | راجع التنفيذ والـcallers في الملف. |
-| `classify(finding: dict, state: str='open')` | 79 | One class for one finding.  Never raises. |
-| `counts(findings: list[dict], states: dict[int, str] | None=None)` | 103 | {class: n} in ORDER order, with every class present. |
+| `_payload(finding: dict)` | 67 | راجع التنفيذ والـcallers في الملف. |
+| `classify(finding: dict, state: str='open')` | 80 | One class for one finding.  Never raises. |
+| `counts(findings: list[dict], states: dict[int, str] | None=None)` | 104 | {class: n} in ORDER order, with every class present. |
 
 ## app/evidence_store.py
 
@@ -6304,7 +6313,7 @@
 | `project_lock(path)` | 91 | راجع التنفيذ والـcallers في الملف. |
 | `run_context(project, scan_id=None, scope_lines=None, session=None)` | 96 | Bind the run; ``session`` names an operator session for authenticated |
 | `mark_outcome(status, reason)` | 108 | راجع التنفيذ والـcallers في الملف. |
-| `mark_recovered(reason: str)` | 114 | Withdraw a transport refusal that a working fallback already covered. |
+| `mark_recovered(reason: str)` | 120 | Withdraw a transport refusal that a working fallback already covered. |
 
 ## app/scan.py
 
@@ -6515,8 +6524,8 @@
 | `get(project)` | 41 | The project's saved limits, or the safe defaults when unset/invalid. |
 | `save(project, rate, burst, inflight)` | 57 | Validate and persist this project's target limits. |
 | `hosts(project)` | 64 | Every host this project may request: root target, scope, known hosts. |
-| `apply(project, reset: bool=False)` | 106 | Apply the project's limits to each in-scope host. |
-| `cap_rate(project, requested)` | 134 | Clamp a tool's requested rate to this target's configured ceiling. |
+| `apply(project, reset: bool=False)` | 114 | Apply the project's limits to each in-scope host. |
+| `cap_rate(project, requested)` | 149 | Clamp a tool's requested rate to this target's configured ceiling. |
 
 ## app/target_export.py
 
@@ -7888,78 +7897,78 @@
 | `AdapterRegistryTests.test_inventory_matches_collector_bins(self)` | 109 | راجع التنفيذ والـcallers في الملف. |
 | `AdapterRegistryTests.test_inventory_matches_collector_bins.tokens(entries)` | 112 | راجع التنفيذ والـcallers في الملف. |
 | `AdapterRegistryTests.test_budget_kind_matches_shell_policy(self)` | 129 | راجع التنفيذ والـcallers في الملف. |
-| `AdapterRegistryTests.test_probes_are_local_introspection(self)` | 134 | راجع التنفيذ والـcallers في الملف. |
-| `AdapterRegistryTests.test_every_contract_is_satisfiable_by_synthetic_help(self)` | 142 | راجع التنفيذ والـcallers في الملف. |
-| `AdapterRegistryTests.test_parser_contract_coverage_map(self)` | 153 | راجع التنفيذ والـcallers في الملف. |
-| `BudgetAdmissionTests.setUp(self)` | 174 | راجع التنفيذ والـcallers في الملف. |
-| `BudgetAdmissionTests.test_bounded_sqlmap_is_admitted_by_its_metered_transport(self)` | 181 | راجع التنفيذ والـcallers في الملف. |
-| `BudgetAdmissionTests.test_without_the_gateway_the_bounded_shape_stays_blocked(self)` | 186 | راجع التنفيذ والـcallers في الملف. |
-| `BudgetAdmissionTests.test_acceptance_alone_never_admits_unbounded_commands(self)` | 189 | راجع التنفيذ والـcallers في الملف. |
-| `BudgetAdmissionTests.test_dalfox_needs_both_gateway_and_acceptance(self)` | 200 | راجع التنفيذ والـcallers في الملف. |
-| `BudgetAdmissionTests.test_other_bounded_profiles(self)` | 220 | راجع التنفيذ والـcallers في الملف. |
-| `BudgetAdmissionTests.test_local_and_introspection_paths_unaffected(self)` | 240 | راجع التنفيذ والـcallers في الملف. |
-| `BudgetAdmissionTests.test_live_verified_resolves_binary_stems_to_contracts(self)` | 245 | راجع التنفيذ والـcallers في الملف. |
-| `AdapterSnapshotTests.setUp(self)` | 253 | راجع التنفيذ والـcallers في الملف. |
-| `AdapterSnapshotTests._snap(self)` | 262 | راجع التنفيذ والـcallers في الملف. |
-| `AdapterSnapshotTests.test_missing_binary(self)` | 265 | راجع التنفيذ والـcallers في الملف. |
-| `AdapterSnapshotTests.test_probe_nonzero_exit_is_probe_failed(self)` | 271 | راجع التنفيذ والـcallers في الملف. |
-| `AdapterSnapshotTests.test_probe_failure_reason_keeps_the_tool_error(self)` | 285 | راجع التنفيذ والـcallers في الملف. |
-| `AdapterSnapshotTests.test_probe_failure_without_stderr_keeps_the_plain_reason(self)` | 300 | راجع التنفيذ والـcallers في الملف. |
-| `AdapterSnapshotTests.test_probe_failure_tail_is_bounded(self)` | 306 | راجع التنفيذ والـcallers في الملف. |
-| `AdapterSnapshotTests.test_probe_timeout_disables(self)` | 310 | راجع التنفيذ والـcallers في الملف. |
-| `AdapterSnapshotTests.test_help_exit_ok_accepts_usage_after_a_nonzero_exit(self)` | 328 | راجع التنفيذ والـcallers في الملف. |
-| `AdapterSnapshotTests.test_help_exit_ok_still_requires_identity(self)` | 338 | راجع التنفيذ والـcallers في الملف. |
-| `AdapterSnapshotTests.test_help_exit_ok_still_requires_every_required_flag(self)` | 346 | راجع التنفيذ والـcallers في الملف. |
-| `AdapterSnapshotTests.test_other_contracts_still_reject_a_nonzero_exit(self)` | 354 | راجع التنفيذ والـcallers في الملف. |
-| `AdapterSnapshotTests.test_foreign_httpx_cli_is_explicit_failure(self)` | 360 | راجع التنفيذ والـcallers في الملف. |
-| `AdapterSnapshotTests.test_version_probe_overrides_a_decimal_from_help_text(self)` | 370 | راجع التنفيذ والـcallers في الملف. |
-| `AdapterSnapshotTests.test_version_probe_failure_keeps_the_help_derived_version(self)` | 387 | راجع التنفيذ والـcallers في الملف. |
-| `AdapterSnapshotTests.test_first_probe_with_missing_flag_is_refused(self)` | 398 | راجع التنفيذ والـcallers في الملف. |
-| `AdapterSnapshotTests.test_first_seen_then_ok_against_pinned_snapshot(self)` | 408 | راجع التنفيذ والـcallers في الملف. |
-| `AdapterSnapshotTests.test_drift_warn_keeps_pinned_caps_then_approve_promotes(self)` | 424 | راجع التنفيذ والـcallers في الملف. |
-| `AdapterSnapshotTests.test_drift_unsafe_disables_adapter_and_shell_refuses(self)` | 455 | راجع التنفيذ والـcallers في الملف. |
-| `AdapterSnapshotTests.test_probe_cache_avoids_repeated_spawns(self)` | 485 | راجع التنفيذ والـcallers في الملف. |
-| `AdapterSnapshotTests.test_probe_cache_avoids_repeated_spawns.fake_run(cmd, timeout=None)` | 488 | راجع التنفيذ والـcallers في الملف. |
-| `AdapterSnapshotTests.test_real_bounded_process_probe(self)` | 500 | راجع التنفيذ والـcallers في الملف. |
-| `AdapterSnapshotTests.test_ensure_collectors_probes_unique_binaries(self)` | 509 | راجع التنفيذ والـcallers في الملف. |
-| `AdapterSnapshotTests.test_ensure_collectors_probes_unique_binaries.fake_verify(names, force=False)` | 512 | راجع التنفيذ والـcallers في الملف. |
-| `AdapterWiringTests.setUp(self)` | 523 | راجع التنفيذ والـcallers في الملف. |
-| `AdapterWiringTests._finding(self)` | 532 | راجع التنفيذ والـcallers في الملف. |
-| `AdapterWiringTests._match(self, playbook_id, status='suggested')` | 537 | راجع التنفيذ والـcallers في الملف. |
-| `AdapterWiringTests.test_run_check_refuses_when_adapter_disabled(self)` | 545 | راجع التنفيذ والـcallers في الملف. |
-| `AdapterWiringTests.test_ffuf_job_refuses_when_ffuf_disabled(self)` | 563 | راجع التنفيذ والـcallers في الملف. |
-| `LiveAcceptanceTests.setUp(self)` | 581 | راجع التنفيذ والـcallers في الملف. |
-| `LiveAcceptanceTests.test_default_claim_admits_no_live_coverage(self)` | 590 | راجع التنفيذ والـcallers في الملف. |
-| `LiveAcceptanceTests.test_live_acceptance_is_explicit_and_evidenced(self)` | 593 | راجع التنفيذ والـcallers في الملف. |
-| `LiveAcceptanceTests.test_contract_probe_passing_never_claims_live(self)` | 606 | راجع التنفيذ والـcallers في الملف. |
-| `LiveExternalProbeTests.test_nmap_probe_on_real_binary(self)` | 620 | راجع التنفيذ والـcallers في الملف. |
-| `LiveAcceptanceGuardTests.setUp(self)` | 635 | راجع التنفيذ والـcallers في الملف. |
-| `LiveAcceptanceGuardTests.test_usage_template_is_refused(self)` | 642 | راجع التنفيذ والـcallers في الملف. |
-| `LiveAcceptanceGuardTests.test_placeholder_counter_is_refused(self)` | 649 | راجع التنفيذ والـcallers في الملف. |
-| `LiveAcceptanceGuardTests.test_todo_marker_is_refused(self)` | 654 | راجع التنفيذ والـcallers في الملف. |
-| `LiveAcceptanceGuardTests.test_real_note_is_recorded_and_admits_the_tool(self)` | 658 | راجع التنفيذ والـcallers في الملف. |
-| `LiveAcceptanceGuardTests.test_revoke_closes_the_gate_again(self)` | 664 | راجع التنفيذ والـcallers في الملف. |
-| `LiveAcceptanceGuardTests.test_revoke_unknown_tool_is_an_error(self)` | 670 | راجع التنفيذ والـcallers في الملف. |
-| `LiveAcceptanceGuardTests.test_revoke_resolves_a_binary_stem(self)` | 674 | راجع التنفيذ والـcallers في الملف. |
-| `PerHostSnapshotTests.setUp(self)` | 684 | راجع التنفيذ والـcallers في الملف. |
-| `PerHostSnapshotTests._write_legacy(self, tools)` | 696 | راجع التنفيذ والـcallers في الملف. |
-| `PerHostSnapshotTests.test_migration_carries_only_this_hosts_entries(self)` | 699 | راجع التنفيذ والـcallers في الملف. |
-| `PerHostSnapshotTests.test_migration_drops_a_note_recorded_on_another_host(self)` | 713 | راجع التنفيذ والـcallers في الملف. |
-| `PerHostSnapshotTests.test_migration_keeps_a_note_that_names_this_host(self)` | 720 | راجع التنفيذ والـcallers في الملف. |
-| `PerHostSnapshotTests.test_migration_writes_the_host_file_and_leaves_the_shared_one(self)` | 729 | راجع التنفيذ والـcallers في الملف. |
-| `PerHostSnapshotTests.test_a_legacy_file_from_another_directory_is_ignored(self)` | 737 | راجع التنفيذ والـcallers في الملف. |
-| `SnapshotPathTests.test_default_snapshot_is_per_platform(self)` | 748 | راجع التنفيذ والـcallers في الملف. |
-| `VersionParsingTests.test_ip_octets_are_not_versions(self)` | 759 | راجع التنفيذ والـcallers في الملف. |
-| `VersionParsingTests.test_a_real_version_after_an_ip_is_found(self)` | 762 | راجع التنفيذ والـcallers في الملف. |
-| `VersionParsingTests.test_httpx_asks_for_its_version_banner(self)` | 765 | راجع التنفيذ والـcallers في الملف. |
-| `ApproveDriftCliTests.setUp(self)` | 771 | راجع التنفيذ والـcallers في الملف. |
-| `ApproveDriftCliTests.test_the_review_flag_is_parsed(self)` | 778 | راجع التنفيذ والـcallers في الملف. |
-| `ApproveDriftCliTests.test_approving_without_an_observed_snapshot_is_an_error(self)` | 783 | راجع التنفيذ والـcallers في الملف. |
-| `ScanHostNoteTests.test_all_missing_is_reported_as_one_line(self)` | 792 | راجع التنفيذ والـcallers في الملف. |
-| `ScanHostNoteTests.test_one_installed_scanner_suppresses_the_note(self)` | 796 | راجع التنفيذ والـcallers في الملف. |
-| `ScanHostNoteTests.test_the_budget_refusal_names_the_missing_toolchain(self)` | 801 | راجع التنفيذ والـcallers في الملف. |
-| `SearchsploitUsageExitTests.test_usage_after_exit_two_is_accepted(self)` | 808 | راجع التنفيذ والـcallers في الملف. |
-| `SearchsploitUsageExitTests.test_every_other_tool_still_requires_a_zero_exit(self)` | 811 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterRegistryTests.test_probes_are_local_introspection(self)` | 140 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterRegistryTests.test_every_contract_is_satisfiable_by_synthetic_help(self)` | 148 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterRegistryTests.test_parser_contract_coverage_map(self)` | 159 | راجع التنفيذ والـcallers في الملف. |
+| `BudgetAdmissionTests.setUp(self)` | 180 | راجع التنفيذ والـcallers في الملف. |
+| `BudgetAdmissionTests.test_bounded_sqlmap_is_admitted_by_its_metered_transport(self)` | 187 | راجع التنفيذ والـcallers في الملف. |
+| `BudgetAdmissionTests.test_without_the_gateway_the_bounded_shape_stays_blocked(self)` | 192 | راجع التنفيذ والـcallers في الملف. |
+| `BudgetAdmissionTests.test_acceptance_alone_never_admits_unbounded_commands(self)` | 195 | راجع التنفيذ والـcallers في الملف. |
+| `BudgetAdmissionTests.test_dalfox_needs_both_gateway_and_acceptance(self)` | 206 | راجع التنفيذ والـcallers في الملف. |
+| `BudgetAdmissionTests.test_other_bounded_profiles(self)` | 226 | راجع التنفيذ والـcallers في الملف. |
+| `BudgetAdmissionTests.test_local_and_introspection_paths_unaffected(self)` | 246 | راجع التنفيذ والـcallers في الملف. |
+| `BudgetAdmissionTests.test_live_verified_resolves_binary_stems_to_contracts(self)` | 251 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.setUp(self)` | 259 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests._snap(self)` | 268 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_missing_binary(self)` | 271 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_probe_nonzero_exit_is_probe_failed(self)` | 277 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_probe_failure_reason_keeps_the_tool_error(self)` | 291 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_probe_failure_without_stderr_keeps_the_plain_reason(self)` | 306 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_probe_failure_tail_is_bounded(self)` | 312 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_probe_timeout_disables(self)` | 316 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_help_exit_ok_accepts_usage_after_a_nonzero_exit(self)` | 334 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_help_exit_ok_still_requires_identity(self)` | 344 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_help_exit_ok_still_requires_every_required_flag(self)` | 352 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_other_contracts_still_reject_a_nonzero_exit(self)` | 360 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_foreign_httpx_cli_is_explicit_failure(self)` | 366 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_version_probe_overrides_a_decimal_from_help_text(self)` | 376 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_version_probe_failure_keeps_the_help_derived_version(self)` | 393 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_first_probe_with_missing_flag_is_refused(self)` | 404 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_first_seen_then_ok_against_pinned_snapshot(self)` | 414 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_drift_warn_keeps_pinned_caps_then_approve_promotes(self)` | 430 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_drift_unsafe_disables_adapter_and_shell_refuses(self)` | 461 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_probe_cache_avoids_repeated_spawns(self)` | 491 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_probe_cache_avoids_repeated_spawns.fake_run(cmd, timeout=None)` | 494 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_real_bounded_process_probe(self)` | 506 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_ensure_collectors_probes_unique_binaries(self)` | 515 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotTests.test_ensure_collectors_probes_unique_binaries.fake_verify(names, force=False)` | 518 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterWiringTests.setUp(self)` | 529 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterWiringTests._finding(self)` | 538 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterWiringTests._match(self, playbook_id, status='suggested')` | 543 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterWiringTests.test_run_check_refuses_when_adapter_disabled(self)` | 551 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterWiringTests.test_ffuf_job_refuses_when_ffuf_disabled(self)` | 569 | راجع التنفيذ والـcallers في الملف. |
+| `LiveAcceptanceTests.setUp(self)` | 587 | راجع التنفيذ والـcallers في الملف. |
+| `LiveAcceptanceTests.test_default_claim_admits_no_live_coverage(self)` | 596 | راجع التنفيذ والـcallers في الملف. |
+| `LiveAcceptanceTests.test_live_acceptance_is_explicit_and_evidenced(self)` | 599 | راجع التنفيذ والـcallers في الملف. |
+| `LiveAcceptanceTests.test_contract_probe_passing_never_claims_live(self)` | 612 | راجع التنفيذ والـcallers في الملف. |
+| `LiveExternalProbeTests.test_nmap_probe_on_real_binary(self)` | 626 | راجع التنفيذ والـcallers في الملف. |
+| `LiveAcceptanceGuardTests.setUp(self)` | 641 | راجع التنفيذ والـcallers في الملف. |
+| `LiveAcceptanceGuardTests.test_usage_template_is_refused(self)` | 648 | راجع التنفيذ والـcallers في الملف. |
+| `LiveAcceptanceGuardTests.test_placeholder_counter_is_refused(self)` | 655 | راجع التنفيذ والـcallers في الملف. |
+| `LiveAcceptanceGuardTests.test_todo_marker_is_refused(self)` | 660 | راجع التنفيذ والـcallers في الملف. |
+| `LiveAcceptanceGuardTests.test_real_note_is_recorded_and_admits_the_tool(self)` | 664 | راجع التنفيذ والـcallers في الملف. |
+| `LiveAcceptanceGuardTests.test_revoke_closes_the_gate_again(self)` | 670 | راجع التنفيذ والـcallers في الملف. |
+| `LiveAcceptanceGuardTests.test_revoke_unknown_tool_is_an_error(self)` | 676 | راجع التنفيذ والـcallers في الملف. |
+| `LiveAcceptanceGuardTests.test_revoke_resolves_a_binary_stem(self)` | 680 | راجع التنفيذ والـcallers في الملف. |
+| `PerHostSnapshotTests.setUp(self)` | 690 | راجع التنفيذ والـcallers في الملف. |
+| `PerHostSnapshotTests._write_legacy(self, tools)` | 702 | راجع التنفيذ والـcallers في الملف. |
+| `PerHostSnapshotTests.test_migration_carries_only_this_hosts_entries(self)` | 705 | راجع التنفيذ والـcallers في الملف. |
+| `PerHostSnapshotTests.test_migration_drops_a_note_recorded_on_another_host(self)` | 719 | راجع التنفيذ والـcallers في الملف. |
+| `PerHostSnapshotTests.test_migration_keeps_a_note_that_names_this_host(self)` | 726 | راجع التنفيذ والـcallers في الملف. |
+| `PerHostSnapshotTests.test_migration_writes_the_host_file_and_leaves_the_shared_one(self)` | 735 | راجع التنفيذ والـcallers في الملف. |
+| `PerHostSnapshotTests.test_a_legacy_file_from_another_directory_is_ignored(self)` | 743 | راجع التنفيذ والـcallers في الملف. |
+| `SnapshotPathTests.test_default_snapshot_is_per_platform(self)` | 754 | راجع التنفيذ والـcallers في الملف. |
+| `VersionParsingTests.test_ip_octets_are_not_versions(self)` | 765 | راجع التنفيذ والـcallers في الملف. |
+| `VersionParsingTests.test_a_real_version_after_an_ip_is_found(self)` | 768 | راجع التنفيذ والـcallers في الملف. |
+| `VersionParsingTests.test_httpx_asks_for_its_version_banner(self)` | 771 | راجع التنفيذ والـcallers في الملف. |
+| `ApproveDriftCliTests.setUp(self)` | 777 | راجع التنفيذ والـcallers في الملف. |
+| `ApproveDriftCliTests.test_the_review_flag_is_parsed(self)` | 784 | راجع التنفيذ والـcallers في الملف. |
+| `ApproveDriftCliTests.test_approving_without_an_observed_snapshot_is_an_error(self)` | 789 | راجع التنفيذ والـcallers في الملف. |
+| `ScanHostNoteTests.test_all_missing_is_reported_as_one_line(self)` | 798 | راجع التنفيذ والـcallers في الملف. |
+| `ScanHostNoteTests.test_one_installed_scanner_suppresses_the_note(self)` | 802 | راجع التنفيذ والـcallers في الملف. |
+| `ScanHostNoteTests.test_the_budget_refusal_names_the_missing_toolchain(self)` | 807 | راجع التنفيذ والـcallers في الملف. |
+| `SearchsploitUsageExitTests.test_usage_after_exit_two_is_accepted(self)` | 814 | راجع التنفيذ والـcallers في الملف. |
+| `SearchsploitUsageExitTests.test_every_other_tool_still_requires_a_zero_exit(self)` | 817 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_api_schema_exposure_probe.py
 
@@ -9610,10 +9619,10 @@
 | `BodyFormatTests.test_body_format_is_tier_b_when_the_draft_names_it(self)` | 676 | راجع التنفيذ والـcallers في الملف. |
 | `BodyFormatTests.test_a_plain_200_still_cannot_carry_a_route_word(self)` | 692 | راجع التنفيذ والـcallers في الملف. |
 | `CrawlerDualModeTests.test_both_modes_run_when_engines_fail(self)` | 706 | راجع التنفيذ والـcallers في الملف. |
-| `CrawlerDualModeTests.test_both_modes_run_when_engines_fail.fake_python(host, project, auth=True)` | 709 | راجع التنفيذ والـcallers في الملف. |
+| `CrawlerDualModeTests.test_both_modes_run_when_engines_fail.fake_python(host, project, auth=True, deadline=None)` | 709 | راجع التنفيذ والـcallers في الملف. |
 | `CrawlerDualModeTests.test_both_modes_run_when_engines_fail.no_external(*args, **kwargs)` | 713 | راجع التنفيذ والـcallers في الملف. |
 | `CrawlerDualModeTests.test_anonymous_scan_does_not_invent_an_authenticated_pass(self)` | 726 | راجع التنفيذ والـcallers في الملف. |
-| `CrawlerDualModeTests.test_anonymous_scan_does_not_invent_an_authenticated_pass.fake_python(host, project, auth=True)` | 729 | راجع التنفيذ والـcallers في الملف. |
+| `CrawlerDualModeTests.test_anonymous_scan_does_not_invent_an_authenticated_pass.fake_python(host, project, auth=True, deadline=None)` | 729 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_crawler_gateway.py
 
@@ -10735,6 +10744,52 @@
 | `FirebaseRulesTests.test_a_denied_read_is_negative(self)` | 57 | راجع التنفيذ والـcallers في الملف. |
 | `FirebaseRulesTests.test_a_non_json_answer_is_inconclusive(self)` | 60 | راجع التنفيذ والـcallers في الملف. |
 | `FirebaseRulesTests.test_a_non_firebase_host_is_blocked(self)` | 63 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_fixes_2026_12_15.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `DnsBucketTests.test_two_projects_get_separate_buckets(self)` | 25 | راجع التنفيذ والـcallers في الملف. |
+| `DnsBucketTests.test_outside_a_run_context_the_old_key_is_kept(self)` | 37 | راجع التنفيذ والـcallers في الملف. |
+| `MarkOutcomeTests.test_identical_messages_are_recorded_once(self)` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `ContentDiscoveryLimitsTests._limits(self, rate, env=None)` | 60 | راجع التنفيذ والـcallers في الملف. |
+| `ContentDiscoveryLimitsTests.test_rate_follows_the_saved_project_budget(self)` | 67 | راجع التنفيذ والـcallers في الملف. |
+| `ContentDiscoveryLimitsTests.test_default_budget_rate_is_two_not_twenty(self)` | 70 | راجع التنفيذ والـcallers في الملف. |
+| `ContentDiscoveryLimitsTests.test_fractional_budget_rate_never_drops_to_zero(self)` | 73 | راجع التنفيذ والـcallers في الملف. |
+| `ContentDiscoveryLimitsTests.test_host_cap_comes_from_the_environment(self)` | 76 | راجع التنفيذ والـcallers في الملف. |
+| `ContentDiscoveryLimitsTests.test_invalid_host_cap_falls_back(self)` | 79 | راجع التنفيذ والـcallers في الملف. |
+| `ContentDiscoveryLimitsTests.test_host_cap_is_bounded(self)` | 83 | راجع التنفيذ والـcallers في الملف. |
+| `ContentDiscoveryLimitsTests.test_feroxbuster_command_carries_the_derived_rate(self)` | 87 | راجع التنفيذ والـcallers في الملف. |
+| `PiiWindowTests.test_adjacent_account_number_is_found(self)` | 99 | راجع التنفيذ والـcallers في الملف. |
+| `PiiWindowTests.test_markup_between_label_and_value_is_allowed(self)` | 105 | راجع التنفيذ والـcallers في الملف. |
+| `PiiWindowTests.test_distant_number_after_the_label_is_not_pii(self)` | 110 | راجع التنفيذ والـcallers في الملف. |
+| `PiiWindowTests.test_stylesheet_is_never_parsed(self)` | 115 | راجع التنفيذ والـcallers في الملف. |
+| `PiiWindowTests.test_card_and_ssn_shapes_still_match(self)` | 119 | راجع التنفيذ والـcallers في الملف. |
+| `PiiWindowTests.test_without_content_type_the_old_call_shape_still_works(self)` | 126 | راجع التنفيذ والـcallers في الملف. |
+| `FrameworkSinkTests.test_angular_bypass_security_trust(self)` | 134 | راجع التنفيذ والـcallers في الملف. |
+| `FrameworkSinkTests.test_react_vue_svelte_srcdoc(self)` | 140 | راجع التنفيذ والـcallers في الملف. |
+| `FrameworkSinkTests.test_plain_text_is_still_empty(self)` | 149 | راجع التنفيذ والـcallers في الملف. |
+| `VendorTagTests.test_library_banners_are_recognised(self)` | 156 | راجع التنفيذ والـcallers في الملف. |
+| `VendorTagTests.test_application_code_has_no_vendor(self)` | 164 | راجع التنفيذ والـcallers في الملف. |
+| `BodyHashTests.test_whitespace_only_difference_hashes_equal(self)` | 172 | راجع التنفيذ والـcallers في الملف. |
+| `BodyHashTests.test_different_bodies_differ(self)` | 176 | راجع التنفيذ والـcallers في الملف. |
+| `GraphqlOperationTests.test_query_and_mutation_are_extracted_once(self)` | 184 | راجع التنفيذ والـcallers في الملف. |
+| `GraphqlOperationTests.test_template_interpolation_is_flagged(self)` | 194 | راجع التنفيذ والـcallers في الملف. |
+| `GraphqlOperationTests.test_plain_javascript_is_ignored(self)` | 200 | راجع التنفيذ والـcallers في الملف. |
+| `SecretContextTests.test_context_is_present_and_value_is_masked(self)` | 208 | راجع التنفيذ والـcallers في الملف. |
+| `SecretContextTests.test_other_secret_constructors_keep_working(self)` | 216 | راجع التنفيذ والـcallers في الملف. |
+| `EvidenceClassTests.test_graphql_operation_and_client_storage_are_static(self)` | 224 | راجع التنفيذ والـcallers في الملف. |
+| `StorageInventoryTests.test_token_shaped_key_becomes_a_finding_without_its_value(self)` | 233 | راجع التنفيذ والـcallers في الملف. |
+| `StorageInventoryTests.test_plain_preference_is_not_a_finding(self)` | 242 | راجع التنفيذ والـcallers في الملف. |
+| `StorageInventoryTests.test_garbage_input_is_ignored(self)` | 248 | راجع التنفيذ والـcallers في الملف. |
+| `WhatwebBudgetTests._ok(cmd, timeout=None, **kwargs)` | 257 | راجع التنفيذ والـcallers في الملف. |
+| `WhatwebBudgetTests.test_hosts_are_scanned_in_batches(self)` | 261 | راجع التنفيذ والـcallers في الملف. |
+| `WhatwebBudgetTests.test_hosts_are_scanned_in_batches.fake(cmd, timeout=None, **kwargs)` | 265 | راجع التنفيذ والـcallers في الملف. |
+| `WhatwebBudgetTests.test_missing_binary_returns_none(self)` | 287 | راجع التنفيذ والـcallers في الملف. |
+| `WhatwebBudgetTests.test_partial_json_from_a_timed_out_batch_is_still_parsed(self)` | 296 | راجع التنفيذ والـcallers في الملف. |
+| `WhatwebBudgetTests.test_partial_json_from_a_timed_out_batch_is_still_parsed.fake(cmd, timeout=None, **kwargs)` | 299 | راجع التنفيذ والـcallers في الملف. |
+| `WhatwebBudgetTests.test_wall_clock_budget_stops_and_logs_remaining_hosts(self)` | 313 | راجع التنفيذ والـcallers في الملف. |
+| `WhatwebBudgetTests.test_parse_whatweb_json_handles_garbage(self)` | 327 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_force_gate.py
 
@@ -12329,6 +12384,38 @@
 | `OrmInjectionTests.test_a_postgrest_filter_error_is_a_candidate(self)` | 72 | راجع التنفيذ والـcallers في الملف. |
 | `OrmInjectionTests.test_a_plain_sql_error_is_not_an_orm_error(self)` | 77 | راجع التنفيذ والـcallers في الملف. |
 | `OrmInjectionTests.test_no_parameter_is_blocked(self)` | 80 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_pacing_regressions.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_project(root: Path)` | 36 | A project whose scope carries an exclusion, a wildcard and an exact host. |
+| `TargetBudgetDenyLineTests.setUp(self)` | 51 | راجع التنفيذ والـcallers في الملف. |
+| `TargetBudgetDenyLineTests.test_a_deny_line_is_never_a_budget_host(self)` | 57 | راجع التنفيذ والـcallers في الملف. |
+| `TargetBudgetDenyLineTests.test_one_refused_identity_does_not_cancel_the_rest(self)` | 64 | راجع التنفيذ والـcallers في الملف. |
+| `TargetBudgetDenyLineTests.test_one_refused_identity_does_not_cancel_the_rest.FakeBudget.configure(self, host, **kwargs)` | 71 | راجع التنفيذ والـcallers في الملف. |
+| `TargetBudgetDenyLineTests.test_one_refused_identity_does_not_cancel_the_rest.FakeBudget.reset_adaptive(self, host, **kwargs)` | 76 | راجع التنفيذ والـcallers في الملف. |
+| `SubfinderAdmissionTests.test_subfinder_is_admitted_without_a_proxy_flag(self)` | 89 | It is passive: NO_HTTP_TOOLS, one line parser, no target request. |
+| `SubfinderAdmissionTests.test_an_admitted_tool_still_needs_its_bounded_shape(self)` | 94 | The admission is per binary, not a blanket bypass. |
+| `CrawlerPacingTests.setUp(self)` | 100 | راجع التنفيذ والـcallers في الملف. |
+| `CrawlerPacingTests.test_a_cooling_host_costs_two_waits_not_every_page(self)` | 106 | راجع التنفيذ والـcallers في الملف. |
+| `CrawlerPacingTests.test_a_cooling_host_costs_two_waits_not_every_page.fake(url, auth=True)` | 109 | راجع التنفيذ والـcallers في الملف. |
+| `CrawlerPacingTests.test_a_passed_deadline_fetches_nothing(self)` | 119 | راجع التنفيذ والـcallers في الملف. |
+| `CrawlerPacingTests.test_a_passed_deadline_fetches_nothing.fake(url, auth=True)` | 122 | راجع التنفيذ والـcallers في الملف. |
+| `CrawlerPacingTests.test_a_page_sets_and_clears_the_short_permit_wait(self)` | 132 | راجع التنفيذ والـcallers في الملف. |
+| `CrawlerPacingTests.test_a_page_sets_and_clears_the_short_permit_wait.Response.read(self, size=-1)` | 138 | راجع التنفيذ والـcallers في الملف. |
+| `CrawlerPacingTests.test_a_page_sets_and_clears_the_short_permit_wait.Response.geturl(self)` | 141 | راجع التنفيذ والـcallers في الملف. |
+| `CrawlerPacingTests.test_a_page_sets_and_clears_the_short_permit_wait.fake_urlopen(req, **kwargs)` | 145 | راجع التنفيذ والـcallers في الملف. |
+| `CrawlerPacingTests.test_the_transport_honours_the_wait_cap(self)` | 156 | راجع التنفيذ والـcallers في الملف. |
+| `CrawlerPacingTests.test_the_transport_honours_the_wait_cap.FakeBudget.acquire(self, host, source, context=None, max_wait=125)` | 160 | راجع التنفيذ والـcallers في الملف. |
+| `CrawlerPacingTests.test_the_transport_honours_the_wait_cap.FakeBudget.finish(self, *args, **kwargs)` | 165 | راجع التنفيذ والـcallers في الملف. |
+| `CrawlerPacingTests.test_the_transport_honours_the_wait_cap.Response.read(self, size=-1)` | 174 | راجع التنفيذ والـcallers في الملف. |
+| `CrawlerPacingTests.test_the_caps_are_bounded_and_non_zero(self)` | 193 | راجع التنفيذ والـcallers في الملف. |
+| `AdapterSnapshotRaceTests.test_two_runs_writing_the_snapshot_do_not_collide(self)` | 201 | A fixed `.tmp` name killed a whole scan when two projects ran. |
+| `AdapterSnapshotRaceTests.test_two_runs_writing_the_snapshot_do_not_collide.worker(n: int)` | 209 | راجع التنفيذ والـcallers في الملف. |
+| `BudgetRateFlagTests.test_the_cli_accepts_a_per_host_rate(self)` | 229 | راجع التنفيذ والـcallers في الملف. |
+| `BudgetRateFlagTests.test_absent_flag_leaves_the_project_alone(self)` | 236 | راجع التنفيذ والـcallers في الملف. |
+| `PassiveProviderChainTests.test_a_failed_crt_and_otx_falls_through_to_the_third_source(self)` | 244 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_padding_oracle_probe.py
 

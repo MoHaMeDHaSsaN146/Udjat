@@ -20,6 +20,7 @@ import logging
 import os
 import re
 import sqlite3
+import time
 import urllib.request
 from urllib.parse import urlsplit
 from app.scope import urlopen as target_urlopen
@@ -44,6 +45,11 @@ def _env_int(name: str, default: int, low: int, high: int) -> int:
 #: /24 lab or a large scope legitimately has more; the default is unchanged.
 MAX_HTTPX_HOSTS = _env_int("UDJAT_TECH_MAX_HOSTS", 50, 1, 300)
 MAX_WHATWEB_HOSTS = _env_int("UDJAT_WHATWEB_MAX_HOSTS", 20, 1, 100)
+#: The whatweb tier ran once over up to 20 hosts with a 300 s timeout, so one
+#: slow host held the whole scan for 4-6 minutes (measured 2026-12-13). It now
+#: runs in small batches under one wall-clock budget; a skipped host is logged.
+WHATWEB_BATCH = _env_int("UDJAT_WHATWEB_BATCH", 5, 1, 50)
+WHATWEB_SECONDS = _env_int("UDJAT_WHATWEB_SECONDS", 120, 10, 600)
 
 BODY_SIGNS = [
     ("WordPress", "wp-content"),
@@ -244,40 +250,12 @@ def _whatweb_plugin_value(name: str, detail) -> list[str]:
     return [name[:200]]
 
 
-def _via_whatweb(targets: list[str], workdir: Path) -> dict[str, list[str]] | None:
-    """whatweb plugin/version detection, the second opinion to httpx -td.
-
-    ``--proxy`` on whatweb takes ``host[:port]`` only: a full ``http://`` URL
-    is accepted and silently scans nothing (measured 2026-12-05: exit 0, empty
-    JSON). The shell profile therefore declares ``loopback_hostport`` and
-    injects the run's gateway without its scheme. The JSON file is the
-    parser's contract; absent/unparsable means "tier unavailable", never a
-    negative fingerprint.
-    """
-    targets = targets[:MAX_WHATWEB_HOSTS]
-    if not targets:
+def parse_whatweb_json(text: str) -> dict[str, list[str]]:
+    """whatweb --log-json text -> {host: [product version, ...]}."""
+    try:
+        data = json.loads(text or "")
+    except ValueError:
         return {}
-    outfile = workdir / "whatweb.json"
-    try:
-        outfile.unlink(missing_ok=True)
-    except OSError:
-        pass
-    cmd = ["whatweb", f"--log-json={outfile}", "--no-errors", "-q", *targets]
-    res = _shell.run(cmd, timeout=300)
-    if res.missing_binary:
-        log.info("whatweb not on PATH — second tech engine skipped")
-        return None
-    if res.timed_out:
-        log.warning("whatweb timed out — parsing the partial JSON it wrote")
-    if not outfile.is_file():
-        log.warning("whatweb wrote no JSON (exit %d): %s",
-                    res.returncode, res.stderr.strip()[:200])
-        return None
-    try:
-        data = json.loads(outfile.read_text(encoding="utf-8", errors="replace"))
-    except (OSError, ValueError) as exc:
-        log.warning("whatweb JSON unreadable: %s", exc)
-        return None
     entries = data if isinstance(data, list) else [data]
     found: dict[str, list[str]] = {}
     for entry in entries:
@@ -294,10 +272,73 @@ def _via_whatweb(targets: list[str], workdir: Path) -> dict[str, list[str]] | No
         for name, detail in plugins.items():
             names.extend(_whatweb_plugin_value(name, detail))
         if names:
-            found.setdefault(host, [])
+            bucket = found.setdefault(host, [])
             for name in names:
-                if name not in found[host]:
-                    found[host].append(name)
+                if name not in bucket:
+                    bucket.append(name)
+    return found
+
+
+def _via_whatweb(targets: list[str], workdir: Path) -> dict[str, list[str]] | None:
+    """whatweb plugin/version detection, the second opinion to httpx -td.
+
+    ``--proxy`` on whatweb takes ``host[:port]`` only: a full ``http://`` URL
+    is accepted and silently scans nothing (measured 2026-12-05: exit 0, empty
+    JSON). The shell profile therefore declares ``loopback_hostport`` and
+    injects the run's gateway without its scheme. The JSON file is the
+    parser's contract; absent/unparsable means "tier unavailable", never a
+    negative fingerprint.
+
+    Hosts are scanned in batches of WHATWEB_BATCH under one wall-clock budget
+    (WHATWEB_SECONDS). A timed-out batch still contributes its partial JSON;
+    hosts past the budget are logged as skipped, never silently dropped.
+    """
+    targets = targets[:MAX_WHATWEB_HOSTS]
+    if not targets:
+        return {}
+    deadline = time.monotonic() + WHATWEB_SECONDS
+    found: dict[str, list[str]] = {}
+    batches = 0
+    for index in range(0, len(targets), WHATWEB_BATCH):
+        remaining = deadline - time.monotonic()
+        if remaining < 5:
+            log.warning("whatweb budget (%ss) reached — %d host(s) skipped "
+                        "this run: %s", WHATWEB_SECONDS,
+                        len(targets) - index, ", ".join(targets[index:])[:200])
+            break
+        outfile = workdir / f"whatweb-{batches + 1}.json"
+        try:
+            outfile.unlink(missing_ok=True)
+        except OSError:
+            pass
+        batch = targets[index:index + WHATWEB_BATCH]
+        cmd = ["whatweb", f"--log-json={outfile}", "--no-errors", "-q", *batch]
+        res = _shell.run(cmd, timeout=max(5, int(min(remaining, 300))))
+        if res.missing_binary:
+            if batches == 0:
+                log.info("whatweb not on PATH — second tech engine skipped")
+                return None
+            break
+        batches += 1
+        if res.timed_out:
+            log.warning("whatweb batch %d timed out — parsing the partial "
+                        "JSON it wrote", batches)
+        if not outfile.is_file():
+            log.warning("whatweb wrote no JSON (exit %d): %s",
+                        res.returncode, res.stderr.strip()[:200])
+            continue
+        try:
+            text = outfile.read_text(encoding="utf-8", errors="replace")
+        except OSError as exc:
+            log.warning("whatweb JSON unreadable: %s", exc)
+            continue
+        for host, names in parse_whatweb_json(text).items():
+            bucket = found.setdefault(host, [])
+            for name in names:
+                if name not in bucket:
+                    bucket.append(name)
+    if batches == 0:
+        return None
     return found
 
 

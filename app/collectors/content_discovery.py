@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 import urllib.error
 import urllib.request
@@ -32,6 +33,8 @@ MAX_ROWS = 200
 TIMEOUT = 300
 RATE = 20
 THREADS = 4
+#: Ceiling on how many hosts one run may raise through UDJAT_CONTENT_MAX_HOSTS.
+HOST_CAP_LIMIT = 200
 UA = "Mozilla/5.0 (Udjat content_discovery)"
 SAFE = re.compile(r"[^a-z0-9_.-]+")
 KEEP_STATUS = {200, 204, 301, 302, 307, 401, 403}
@@ -113,12 +116,37 @@ def _base_for(host: str) -> str | None:
     return None
 
 
-def _engine(base: str, out: Path, words: Path) -> tuple[list[str], str] | None:
+def _limits(project: Project) -> tuple[int, int]:
+    """(max_hosts, requests_per_second) for this project.
+
+    The old constants (10 hosts, 20 req/s) ignored the project's saved target
+    budget: a programme that allows 1 req/s still got a 20 req/s bruteforce,
+    and a 70-host scope had directories on only 10 hosts (measured
+    2026-12-14 on coindcx-vdp/bitoasis-vdp). The engine rate is now capped by
+    the project's configured rate, and the host cap follows
+    UDJAT_CONTENT_MAX_HOSTS for large scopes (default MAX_HOSTS).
+    """
+    rate = float(RATE)
+    try:
+        from app import target_budget
+        rate = float(target_budget.get(project).get("rate") or rate)
+    except (ValueError, TypeError, OSError):
+        pass
+    per_second = max(1, min(RATE, int(rate)))
+    try:
+        cap = int(os.environ.get("UDJAT_CONTENT_MAX_HOSTS", MAX_HOSTS))
+    except ValueError:
+        cap = MAX_HOSTS
+    return max(1, min(HOST_CAP_LIMIT, cap)), per_second
+
+
+def _engine(base: str, out: Path, words: Path,
+            rate: int = 1) -> tuple[list[str], str] | None:
     if _shell.which("feroxbuster"):
         return ([
             "feroxbuster", "-u", base, "-w", str(words), "--json",
             "-o", str(out), "-t", str(THREADS), "-d", "1",
-            "--rate-limit", str(RATE), "--no-state", "--quiet",
+            "--rate-limit", str(max(1, int(rate))), "--no-state", "--quiet",
             "--status-codes", "200,204,301,302,307,401,403",
         ], "feroxbuster")
     if _shell.which("dirsearch"):
@@ -130,15 +158,15 @@ def _engine(base: str, out: Path, words: Path) -> tuple[list[str], str] | None:
     return None
 
 
-def _alive_hosts(project: Project) -> list[str]:
+def _alive_hosts(project: Project, cap: int = MAX_HOSTS) -> list[str]:
     try:
         summary = db.host_finding_summary(project.db_path)
     except (OSError, ValueError):
         summary = []
     alive = [row["hostname"] for row in summary if row["status"] == "alive"]
     if alive:
-        return alive[:MAX_HOSTS]
-    return (db.list_hostnames(project.db_path) or [project.root_target])[:MAX_HOSTS]
+        return alive[:cap]
+    return (db.list_hostnames(project.db_path) or [project.root_target])[:cap]
 
 
 def run(project: Project, workdir: Path) -> list[Finding]:
@@ -149,7 +177,8 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         return []
     findings: list[Finding] = []
     attempted = 0
-    for host in _alive_hosts(project):
+    cap, rate = _limits(project)
+    for host in _alive_hosts(project, cap):
         try:
             scope.check_or_raise(host, project.project_dir)
         except PermissionError as exc:
@@ -159,7 +188,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         if base is None:
             continue
         spec = _engine(base, workdir / f"content-{SAFE.sub('-', host)}.json",
-                       words)
+                       words, rate)
         if spec is None:
             log.warning("content_discovery: no engine on PATH — skipped")
             return findings
@@ -190,8 +219,9 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                                      "engine": engine,
                                      "url": row["url"]})))
     (workdir / "content_discovery.txt").write_text(
-        f"hosts={len(_alive_hosts(project))} attempted={attempted} "
-        f"findings={len(findings)}\n", encoding="utf-8")
+        f"hosts={len(_alive_hosts(project, cap))} attempted={attempted} "
+        f"findings={len(findings)} rate={rate} cap={cap}\n",
+        encoding="utf-8")
     log.info("content_discovery: %d hosts attempted, %d rows",
              attempted, len(findings))
     return findings

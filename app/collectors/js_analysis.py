@@ -15,6 +15,7 @@ hosts/endpoints/tech/findings). Returns findings for the rest.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import posixpath
@@ -159,7 +160,85 @@ _SINK_PATTERNS = {
         r"(?:\$|jQuery)\s*\([^)]{0,120}\)\s*\.\s*html\s*\(", re.I),
     "postmessage-listener": re.compile(
         r"addEventListener\s*\(\s*['\"]message['\"]", re.I),
+    # Framework escape hatches that mark a value as trusted HTML/script. A hit
+    # is still inventory, but these were invisible before (measured
+    # 2026-12-14 on bitoasis-vdp: Angular bypassSecurityTrustHtml is called
+    # 2/3/1/1 times in the app chunks and no sink row mentioned it).
+    "angular-bypass-security-trust": re.compile(
+        r"bypassSecurityTrust(?:Html|Script|Style|Url|ResourceUrl|Svg)\s*\(",
+        re.I),
+    "react-dangerously-set-inner-html": re.compile(
+        r"dangerouslySetInnerHTML"),
+    "vue-v-html": re.compile(r"\bv-html\s*=", re.I),
+    "svelte-raw-html": re.compile(r"\{@html\s"),
+    "srcdoc": re.compile(r"\.srcdoc\s*="),
 }
+
+# Vendor/library fingerprints. A sink found only inside a library (a chart
+# package, a chat widget, a replay SDK) is not the application's code: the
+# old finding could not say which, so every triage pass had to disprove each
+# row by hand (measured 2026-12-14: 17/17 js_sink rows on bitoasis-vdp were
+# vendor code). The verdict is one extra field, never a silent drop.
+_VENDOR_SIGNATURES = (
+    ("lottie", re.compile(r"lottie|bodymovin", re.I)),
+    ("sentry", re.compile(r"__SENTRY__|@sentry/|sentry\.min\.js|sentry[-_.]bundle", re.I)),
+    ("rrweb", re.compile(r"rrweb", re.I)),
+    ("tradingview", re.compile(r"charting_library|tradingview", re.I)),
+    ("jquery", re.compile(
+        r"jQuery v\d|jquery(?:[-.][\d.]+)?\.min\.js|jquery[-.]\d[\d.]*\.js", re.I)),
+    ("zendesk", re.compile(r"zendesk|helpkit", re.I)),
+    ("auth0", re.compile(r"auth0", re.I)),
+)
+
+
+def vendor_of(url: str, body: str) -> str:
+    """Library name when the URL or the body head matches a known banner."""
+    probe = str(url or "") + "\n" + str(body or "")[:6000]
+    for name, rx in _VENDOR_SIGNATURES:
+        if rx.search(probe):
+            return name
+    return ""
+
+
+def _body_hash(body: str) -> str:
+    """Whitespace-normalised SHA-256 of a file body.
+
+    Two chunk files can carry the same service code (measured 2026-12-14:
+    chunk-YQQF2ZVS.js and chunk-XQSZ2YL6.js on bitoasis-vdp), so every
+    finding inside them was counted twice.
+    """
+    normalised = re.sub(r"\s+", " ", str(body or "")[:MAX_BYTES]).strip()
+    return hashlib.sha256(normalised.encode("utf-8", "replace")).hexdigest()
+
+
+_GRAPHQL_OP_RE = re.compile(
+    r"\b(query|mutation|subscription)\s+([A-Za-z_][A-Za-z0-9_]*)"
+    r"\s*(?:\([^)]{0,400}\))?\s*(?:@[A-Za-z_][^{\n]{0,120})?\{")
+
+
+def graphql_operations(text: str, limit: int = 200) -> list[dict]:
+    """Operation inventory from JavaScript text.
+
+    The real attack surface of a GraphQL target is the named operations in the
+    client bundle; graphql_detect only probes paths (measured 2026-12-14:
+    62 queries and 63 mutations were extracted by hand from the bitoasis
+    bundles while the scanner reported none). ``interpolated`` marks a document
+    that splices a template variable into the query text — a code smell, not a
+    finding by itself.
+    """
+    out: list[dict] = []
+    seen: set[tuple[str, str]] = set()
+    for match in _GRAPHQL_OP_RE.finditer(str(text or "")):
+        kind, name = match.group(1), match.group(2)
+        if (kind, name) in seen:
+            continue
+        seen.add((kind, name))
+        window = text[match.start():match.start() + 600]
+        out.append({"kind": kind, "name": name,
+                    "interpolated": "${" in window})
+        if len(out) >= limit:
+            break
+    return out
 
 # A message listener that never reads ``event.origin`` accepts a message from
 # any window that can reach the page.  The listener and the check are two
@@ -820,9 +899,12 @@ def run(project: Project, workdir: Path) -> list[Finding]:
 
     seen_sinks: set[tuple[str, str]] = set()
     sink_count = 0
+    seen_bodies: set[str] = set()
+    seen_graphql: set[tuple[str, str, str]] = set()
+    graphql_count = 0
 
     def record_sinks(serving_host: str, url: str, body: str,
-                     inline: bool) -> None:
+                     inline: bool, vendor: str = "") -> None:
         """One finding per (url, sink); inventory only, never a suggestion."""
         nonlocal sink_count
         for sink, hits in sink_hits(body).items():
@@ -834,11 +916,33 @@ def run(project: Project, workdir: Path) -> list[Finding]:
             seen_sinks.add(key)
             sink_count += 1
             where = "inline script on" if inline else ""
+            label = f"vendor:{vendor}/{sink}" if vendor else sink
+            raw = {"sink": sink, "hits": hits, "url": url[:300],
+                   "inline": inline}
+            if vendor:
+                raw["vendor"] = vendor
             findings.append(Finding(
                 hostname=serving_host, category="INFO", kind="js_sink",
-                value=f"{sink} in {where} {url[:140]}".replace("  ", " "),
-                raw_json=json.dumps({"sink": sink, "hits": hits,
-                                     "url": url[:300], "inline": inline})))
+                value=f"{label} in {where} {url[:140]}".replace("  ", " "),
+                raw_json=json.dumps(raw)))
+
+    def record_graphql(serving_host: str, url: str, body: str) -> None:
+        """One finding per (host, operation kind, operation name)."""
+        nonlocal graphql_count
+        for op in graphql_operations(body):
+            key = (serving_host, op["kind"], op["name"])
+            if key in seen_graphql:
+                continue
+            seen_graphql.add(key)
+            graphql_count += 1
+            label = f"{op['kind']} {op['name']}"
+            findings.append(Finding(
+                hostname=serving_host, category="INFO",
+                kind="graphql_operation",
+                value=f"{label} in {url[:120]}"[:300],
+                raw_json=json.dumps({"kind": op["kind"], "name": op["name"],
+                                     "interpolated": op["interpolated"],
+                                     "url": url[:300]})))
 
     js_queue: list[tuple[str, str]] = []
     pages_done = 0
@@ -851,7 +955,8 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         pages_done += 1
         ctype = headers.get("content-type", "")
         handle_response(serving_host, final, headers, body)
-        record_sinks(serving_host, final, body, True)
+        record_sinks(serving_host, final, body, True, vendor_of(final, body))
+        record_graphql(serving_host, final, body)
         if "html" not in ctype and "text" not in ctype and ctype:
             continue
         is_js_body = ("javascript" in ctype
@@ -873,6 +978,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                 value=f"possible {secret.label} in page {url[:120]}",
                 raw_json=json.dumps({"label": secret.label,
                                      "preview": secret.preview,
+                                     "context": secret.context,
                                      "url": url[:300]})))
 
     # ---- same-root JS files only; off-domain JS is referenced, never fetched ----
@@ -895,8 +1001,17 @@ def run(project: Project, workdir: Path) -> list[Finding]:
             log.debug("js fetch failed %s: %s", js_url, exc)
             continue
         js_done += 1
+        digest = _body_hash(body)
+        if digest in seen_bodies:
+            # Same body already parsed from another chunk URL: its findings
+            # would be exact duplicates.
+            log.debug("js_analysis: duplicate bundle body skipped: %s",
+                      js_url[:150])
+            continue
+        seen_bodies.add(digest)
         handle_response(jhost, final, headers, body)
-        record_sinks(jhost, final, body, False)
+        record_sinks(jhost, final, body, False, vendor_of(js_url, body))
+        record_graphql(jhost, js_url, body)
         for ref in _jsparse.extract_refs(body, final, is_js=True):
             record(jhost, ref, final)
             rh = _jsparse.host_of(ref.url)
@@ -969,6 +1084,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                 value=f"possible {secret.label} in {js_url[:120]}",
                 raw_json=json.dumps({"label": secret.label,
                                      "preview": secret.preview,
+                                     "context": secret.context,
                                      "url": js_url[:300]})))
 
     anomalies = {k: v for k, v in map_coverage.items()

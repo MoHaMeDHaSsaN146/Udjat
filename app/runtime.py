@@ -108,7 +108,13 @@ def run_context(project, scan_id=None, scope_lines=None, session=None):
 def mark_outcome(status, reason):
     state = outcome.get()
     if state is not None:
-        state.append((status, str(reason)))
+        entry = (status, str(reason))
+        # One collector that refuses the same tool for 60 hosts produced 60
+        # identical "coverage incomplete" rows (measured 2026-12-13 on
+        # truelayer-vdp-scout: waf_detect repeated one 200-character message
+        # per host). The first copy is the signal; the repeats are noise.
+        if entry not in state:
+            state.append(entry)
 
 
 def mark_recovered(reason: str) -> None:

@@ -576,6 +576,9 @@ PII_LABEL = re.compile(
 PII_SSN = re.compile(r"\b\d{3}-\d{2}-\d{4}\b")
 PII_CARD = re.compile(r"\b(?:\d[ -]?){13,19}\b")
 PII_ACCOUNT = re.compile(r"\b\d{6,17}\b")
+#: Non-digit characters allowed between a PII label and its value. Markup
+#: such as ``</strong>: `` fits; a sentence or table cell in between does not.
+PII_GAP = 14
 
 
 def _luhn(value: str) -> bool:
@@ -592,15 +595,28 @@ def _luhn(value: str) -> bool:
     return total % 10 == 0
 
 
-def detect_pii(body, limit: int = 5) -> list[dict]:
+def detect_pii(body, limit: int = 5, content_type: str = "") -> list[dict]:
     """Labeled PII in a response body, masked — never a bare digit run.
 
     A label word must sit next to the value, cards must pass Luhn and SSNs must
     be dash-separated, so an order id or a timestamp cannot become a finding.
     The stored value keeps only the last four digits.
+
+    The value must also follow the label within PII_GAP non-digit characters:
+    the old 80-character window matched any digit run anywhere after the word,
+    so help-centre articles and a stylesheet produced 11 "labeled PII" rows in
+    which no real account number existed (measured 2026-12-14 on bitoasis-vdp).
+    Stylesheets, images and fonts are never parsed at all.
     """
     if not body:
         return []
+    if content_type:
+        ctype = content_type.lower()
+        if "css" in ctype or ctype.startswith(("image/", "font/", "audio/",
+                                               "video/")):
+            return []
+        if not any(part in ctype for part in ("html", "json", "text/")):
+            return []
     text = (body.decode("utf-8", "replace") if isinstance(body, (bytes, bytearray))
             else str(body))[:400_000]
     out: list[dict] = []
@@ -608,15 +624,19 @@ def detect_pii(body, limit: int = 5) -> list[dict]:
     for match in PII_LABEL.finditer(text):
         label = " ".join(match.group(1).split()).lower()
         window = text[match.end():match.end() + 80]
-        card = PII_CARD.search(window)
-        ssn = PII_SSN.search(window)
+        gap = re.match(r"[^0-9]{0,%d}" % PII_GAP, window)
+        if gap is None:
+            continue
+        tail = window[gap.end():]
+        card = PII_CARD.match(tail)
+        ssn = PII_SSN.match(tail)
         kind = value = ""
         if card and _luhn(card.group(0)):
             kind, value = "card", card.group(0)
         elif ssn:
             kind, value = "ssn", ssn.group(0)
         else:
-            account = PII_ACCOUNT.search(window)
+            account = PII_ACCOUNT.match(tail)
             if account and any(word in label for word in
                                ("account", "acct", "routing", "iban")):
                 kind, value = "account", account.group(0)
@@ -760,7 +780,7 @@ def capture(url: str, *, auth: bool, project, session: dict | None = None,
         # Masked, labeled PII only (see detect_pii): the matcher and the
         # operator see that the page returned an account/SSN/card, never the
         # value itself.
-        "pii": detect_pii(body),
+        "pii": detect_pii(body, content_type=content_type),
         "final_url": final_url,
         "location": location,
         "title": _title(body),

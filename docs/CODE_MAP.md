@@ -840,6 +840,7 @@
 - `tests/test_failure_marker_paging.py` — Failure marker outside the DB + paged project list.
 - `tests/test_feature_flag_bypass_probe.py` — An invented flag name that changes the page means the client picks flags.
 - `tests/test_firebase_rules_probe.py` — Firebase rules: a shallow read that succeeds is the proof; a denial is not.
+- `tests/test_fixes_2026_12_15.py` — Regression tests for the 2026-12-13/14 defect audit (fixed 2026-12-15).
 - `tests/test_force_gate.py` — بدون وصف على مستوى الملف
 - `tests/test_form_probe.py` — form_probe: only GET forms, only real parameters, and a marker that must survive raw.
 - `tests/test_format_string_probe.py` — A conversion that prints something is the finding; a literal echo is not.
@@ -932,6 +933,7 @@
 - `tests/test_oracles.py` — Regression tests for app.oracles: every branch of the decision rule.
 - `tests/test_origins.py` — بدون وصف على مستوى الملف
 - `tests/test_orm_injection_probe.py` — ORM injection: the parser's own error is the signal, never a valid clause.
+- `tests/test_pacing_regressions.py` — Pacing regressions measured on a live program (coindcx_vdp, 2026-12-13).
 - `tests/test_padding_oracle_probe.py` — Padding oracle: dossier, a distinct padding error, and a generic rejection.
 - `tests/test_param_discovery_deadline.py` — بدون وصف على مستوى الملف
 - `tests/test_param_entity_decode.py` — G-14: an escaped ampersand must not invent a parameter.
@@ -1547,6 +1549,7 @@
 - `UDJAT_BUDGET_DB` → `app/budget.py`
 - `UDJAT_CAPTURE_DRAIN_WAIT` → `app/endpoint_capture.py`
 - `UDJAT_CAPTURE_TTL_SECONDS` → `app/db.py`
+- `UDJAT_CONTENT_MAX_HOSTS` → `app/collectors/content_discovery.py`
 - `UDJAT_DB_DIR` → `app/db.py`
 - `UDJAT_DB_DIR` → `app/web.py`
 - `UDJAT_DEEP_ENUM` → `app/collectors/subdomain_enum.py`
@@ -1948,6 +1951,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/cache-poisoning-probe.yaml`
 - `playbooks/captcha-reuse.yaml`
 - `playbooks/client-side-path-traversal.yaml`
+- `playbooks/client-side-redirect-sink.yaml`
 - `playbooks/command-injection-probe.yaml`
 - `playbooks/command-injection.yaml`
 - `playbooks/comment-disclosure.yaml`
@@ -2005,6 +2009,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `playbooks/method-override.yaml`
 - `playbooks/mixed-content.yaml`
 - `playbooks/oauth-redirect-uri-check.yaml`
+- `playbooks/oauth-refresh-survives-logout.yaml`
 - `playbooks/oauth-state-binding.yaml`
 - `playbooks/object-existence-oracle.yaml`
 - `playbooks/oidc-discovery.yaml`

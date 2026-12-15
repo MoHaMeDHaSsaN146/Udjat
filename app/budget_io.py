@@ -13,6 +13,26 @@ def unsupported(label):
     raise PermissionError(reason)
 
 
+def dns_bucket(address: str) -> str:
+    """Budget key for one resolver, isolated per project.
+
+    A shared store keyed only by the resolver address let one project's
+    adaptive cooldown (``dns:1.1.1.1`` at rate 0.25, circuit open) stall every
+    other project on the same machine: measured 2026-12-13, a concurrent scan
+    waited 21 minutes on a futex with zero sockets open. The project name is
+    now part of the key; a call outside any run context keeps the old
+    address-only key.
+    """
+    name = ''
+    try:
+        from app.runtime import current
+        ctx = current.get() or {}
+        name = str(getattr(ctx.get('project'), 'name', '') or '').strip()
+    except Exception:
+        name = ''
+    return f'dns:{name}:{address}' if name else 'dns:' + str(address)
+
+
 def dns_call(function, *args, resolver=None, **kwargs):
     """Resolve through nameserver transports that charge every UDP/TCP query."""
     import copy
@@ -24,7 +44,7 @@ def dns_call(function, *args, resolver=None, **kwargs):
     class Nameserver(dns.nameserver.Do53Nameserver):
         def query(self, *query_args, **query_kwargs):
             budget = Budget()
-            key = 'dns:' + self.address
+            key = dns_bucket(self.address)
             token = budget.acquire(key, 'dns-query')
             failed = True
             try:

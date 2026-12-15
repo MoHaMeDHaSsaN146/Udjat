@@ -1,5 +1,128 @@
 # PROGRESS.md — Udjat build log
 
+## 2026-12-15 — إصلاح عيوب الأداة اللي اتأكدت في مراجعة 13–14 ديسمبر
+
+**الطلب:** خلّص كل المشاكل المؤكدة من مراجعة الزمايل، وجربها. **التفاصيل في
+`agent work/Buffy/fixes-2026-12-15.md`.** كل التنفيذ على Kali من المشاركة.
+
+**اتصلّح (11 بند، 37 اختبار جديد في `tests/test_fixes_2026_12_15.py`):**
+- `app/budget_io.py`: مفتاح DNS budget بقى فيه اسم المشروع (`dns:<project>:<addr>`)؛
+  برة سياق التشغيل بيفضل المفتاح القديم (اختبار `test_budget.py` القديم سليم).
+- `app/runtime.py`: `mark_outcome` مش بيكرر نفس `(status, reason)`.
+- `app/collectors/content_discovery.py`: معدل الطلبات = min(20, budget) والحد الأدنى 1؛
+  سقف المضيفات من `UDJAT_CONTENT_MAX_HOSTS` (افتراضي 10، أقصى 200)؛ الـartifact بيسجل rate/cap.
+- `app/crawl_modes.py`: `detect_pii` بقى يشترط إن الرقم ييجي بعد اللابل خلال ≤14 حرف
+  غير رقمي، وبيبعت `content_type`؛ CSS/صور/خطوط مش بتتفحص.
+- `app/collectors/js_analysis.py`: sinks الأطر (`bypassSecurityTrust*`,
+  `dangerouslySetInnerHTML`, `v-html=`, `{@html`, `.srcdoc=`), تصنيف vendor للمكتبات
+  (`vendor_of` + `vendor:` في القيمة و`raw_json.vendor`), منع تكرار نفس الـJS body
+  بالـhash, جرد عمليات GraphQL (`graphql_operation` + فلاج `interpolated`),
+  وسياق مقنع للماتش في `js_secret`.
+- `app/collectors/_jsparse.py`: `Secret.context` (سنيبت مقنع ±40 حرف).
+- `app/collectors/browser_discovery.py`: `STORAGE_JS` + `parse_storage` → finding
+  `client_storage` (area/key/length/shape بس، مفيش قيمة).
+- `app/collectors/tech_fingerprint.py`: whatweb بقى دفعات (5) تحت ميزانية 120 ثانية،
+  الـJSON الجزئي بيتقرا، والمضيفات المتخطية بتتسجل في اللوج؛ `parse_whatweb_json`.
+- `app/evidence_class.py`: `graphql_operation` و`client_storage` ضمن `STATIC_KINDS`.
+
+**التحقق على Kali:** `test_fixes_2026_12_15.py` 37 OK؛ المجموعات المرتبطة
+(js_sink_inventory 13، js_client_rules 11، content_nikto 10، evidence_class 9،
+browser_discovery_collector 7، crawl_modes 59، encoder 19، tech_fingerprint_dedup 3،
+tech_fusion 25، transport_profiles 16) كلها OK؛ `update_docs.py` ثم `--check` =
+Documentation is current.
+
+**Full suite (Kali، `/tmp/udjat-full-20261215.log`):** 5021 اختبار في 2901.984s،
+`FAILED (failures=4, errors=1, skipped=2)` — ولا واحد منهم في ملف اتغير الجولة دي:
+`test_curriculum_index` (2) بسبب 3 playbooks غير متتبعة مش في الفهرس ⇒
+`build_curriculum_index.py` (بقى current)؛ `test_phase16` (2) بسبب
+`prelogin-account-secret-image.yaml` (tier: draft) اللي كان في `playbooks/` ⇒
+اتنقل لـ`playbooks_drafts/`؛ `test_race` (1) عدّى لوحده (5 OK في 25s) ⇒ تقلب تحت
+الحمل. إعادة التشغيل: curriculum_index 4 OK، phase16 58 OK، race 5 OK؛ والـcheck
+بتاع الفهرس current.
+
+**متحلّش لسه (محتاج قرار المشغل — مسجل في `fixes-2026-12-15.md`):**
+`crawler.py` (K4/C3, C2, C4) و`_shell.py` (K3, S2) عليهم تعديلات غير ملتزمة لوكيل تاني
+(`WorkBuddy`، 13 ديسمبر) فمش اتمسّوا؛ C5 محتاج templates (نفس السبب)؛ B2 وP3 قرار
+تصميم؛ والتأكيد الحيّ للكشف الجديد محتاج سكان جديد/جلسة.
+
+## 2026-12-15 — مراجعة عيوب الأداة اللي كتبها الزمايل (13–14 ديسمبر) والتحقق منها اللي كتبها الزمايل (13–14 ديسمبر) والتحقق منها
+
+**الطلب:** راجع كل مشاكل Udjat اللي كتبها الوكلاء في الفترة الأخيرة وتأكد منها.
+**بدون تعديل كود** — قراءة كود + استعلام قراءة فقط على قواعد `bitoasis-vdp` و`coindcx-vdp` على Kali.
+
+**النتيجة** (التفاصيل والجدول في `agent work/Buffy/issue-audit-2026-12-15.md`):
+- **مؤكد:** تخزين DNS budget مشترك بين المشاريع (`dns:<resolver>` بدون اسم مشروع)؛
+  `waf_detect` متوقف صح لأن `wafw00f -H` بياخد ملف مش `Name: value` (سلوك مقصود)؛
+  `hakrawler` بيرجع partial على مضيفات redirect لـwww بدون إعادة محاولة؛
+  `waf_detect` بيكرر نفس رسالة partial لكل مضيف؛ `content_discovery` ثابت على 10 مضيفات
+  و20 req/s؛ `crawler` سقف 600 ثانية بدون تسجيل المضيفات المتخطية؛ `katana` timeout
+  = partial دايم؛ مفيش GraphQL operation inventory؛ `js_sink` مش بيفرّق vendor؛
+  sinks بتاعة الأطر (bypassSecurityTrust*/dangerouslySetInnerHTML) ناقصة؛ مفيش جرد
+  localStorage؛ `pii_exposure` ضجيج على صفحات Zendesk؛ `external_ref` بيغرق الجراف؛
+  collectors مش معزولة لكل هدف؛ whatweb بياخد لحد 300s.
+- **جزئي/غير مؤكد:** فريم العمل ناقص hash للـbundles بس مش لاقي الدليل في الDB؛
+  `js_secret` AWS: السبب مش نقص prefix/length (الـregex فيه الاتنين) لكن مفيش طباعة
+  للماتش؛ شاشة الـlive بتوري warnings لكل collector لكن الـstatus المنتهي لأ.
+- **غلط (مش مدعوم بالكود/الDB):** «الـquery strings بتتشال من الـendpoints» — فيه عمود
+  `query` منفصل و`endpoint_params` (bitoasis 108 صف، coindcx 128؛ 9 و30 endpoint فيهم query).
+  و«discovered_cookie بيخزن الاسم بس» — الـ`raw_json` فيه httponly/secure/samesite.
+- **اتصلّح في الشجرة قبل المراجعة (تعديلات غير ملتزمة):** `target_budget.hosts()` بيتخطى
+  قواعد `!`؛ crawler بقى له سقف انتظار permit وdeadline؛ `budget_http` فيه `acquire_max_wait`.
+
+## 2026-12-13 — جولة جديدة على TrueLayer VDP (مشروع `truelayer-vdp-buffy`)
+
+**الطلب:** سكان جديد على برنامج TrueLayer VDP من Kali `192.168.211.128` + قراءة شغل الوكلاء
+السابقين. **بدون أي تعديل كود في الجولة دي.**
+
+**اللّي اتعمل:** مشروع جديد `truelayer-vdp-buffy`، `.scope` مبني من صفحة البرنامج (allow + deny
+صريح للـcontact form و8 مضيفات CNAME لطرف تالت)، وبروفايل هيدر `intigriti-required`
+(`required: true`) مربوط بالمشروع؛ `--verify-headers` = ok. الأدوات اللي مش قادرة تحمل الهيدر
+**ما اشتغلتش** (`HEADER NOT APPLIED`) — يعني قيد المشغل «اتخطَّى الأداة» اتنفّذ بالكود مش بالنوايا.
+
+**النتيجة المُقاسة:** 5 سكانات على 7 مضيفات: 3 `partial`، و2 `aborted` (تعليق في `crawler`
+SYN-SENT، وتعليق 8 دقايق في مطابقة الـplaybooks). **16 مضيف، 507 endpoint، 119 صف تقنيات،
+773 finding، 244 اقتراح** — كلها `suggested` ولم يُنفَّذ أي واحد. الفحص اليدوي (153 GET، 1/ث):
+`payment`/`pay-mock-*` = SPA catch-all، `users-api` 403 RBAC، `checkout-assets` 403 S3،
+`backoffice-api` 401. **صفر ثغرة مؤكدة جديدة ولا شيء صالح للتقديم.**
+
+**الاقتراحات:** كلها فئات مستثناة من البرنامج (HSTS/headers، clickjacking، CORS، SRI) أو ضجيج
+ماتشر مبني على finding `cdn` أو URL من wayback — مفيش اقتراح يستحق dossier.
+
+**جولة تحقق ثانية (نفس اليوم، بعد قراءة صفحة البرنامج من المتصفح):** صفحة البرنامج
+**Public/Open** ومطابقة للـ`.scope`. **~98 طلب GET** إضافي (1/ث، بالهيدر، صفر كتابة):
+- **الـopen redirect مؤكد بمتصفح حقيقي (Chromium headless):** `START_URL` =
+  `api-v2.zimpler.net/api/checkout/bank-app-redirect?url=https%3A%2F%2Fexample.com%2F` ⇒
+  `FINAL_URL` = `https://example.com/` و`TITLE: Example Domain`. الكود بيفحص
+  `protocol === "https:"` بس ومفيش allowlist للهوست. الصفحة موجودة على `api-v2` فقط
+  (`sandbox`/`staging` = NXDOMAIN، `api.zimpler.net` = 404).
+- **CORS سلبي:** 20 طلب × 5 origins (`zimpler.evil.example`, `evil-zimpler…`,
+  `notzimpler…`, `truelayer.evil…`, `null`) — **صفر انعكاس**؛ الموجود `*` بدون
+  `allow-credentials` على 6 مضيفات.
+- **تخطي RBAC بالهيدرز سلبي:** `X-Original-URL`/`X-Rewrite-URL`/`X-Forwarded-For`/
+  `X-Forwarded-Host` ما غيّروش 403/404/401. مفيش أي WAF evasion (خارج نطاق البرنامج).
+- **reflected XSS سلبي:** marker مش بينعكس في shell الـSPA (`payment`).
+- **MCP:** `GET /mcp` = **401** بـ`www-authenticate: Bearer … scope="accounts:read
+  accounts:connect"` ⇒ محتاج توكن/حساب مؤكد، مش افتراض.
+- **6 مضيفات `.zimpler.com`** (checkout-playground, devdocs, okta-oauth2, swish-playground,
+  zimpler-merchant) بترجع **302 إلى `zimpler.okta.com`** ⇒ طرف تالت، توقفت عند الـ302
+  ومش هتتفحص. `*.mtls` بيطلب client cert، `sftp.reports` مش HTTP.
+- الدوسيه: `agent work/Buffy/dossier-account-gated-2026-12-13.md` (T1 MCP DCR/redirect_uri،
+  T2 IDOR/BOLA بحسابين، T3 Zimpler blocked).
+- **فحص الدوكس:** `python3 scripts/update_docs.py --check` على Kali رجّع
+  `Documentation is stale: CODE_MAP.md` (rc=1). السبب تعديلات `templates/*` غير الملتزمة
+  لوكيل آخر — `git status` بيوري إن الملف المتعقّب الوحيد بتاعي هو `PROGRESS.md`.
+  **مولّدتش الملفات** (خارج ملكيتي) وسجّلت الحالة هنا.
+
+**عيوب أداة اتشافت (مسجّلة، لم تُصلَح):** `crawler` بيعلّق في `SYN-SENT` بدون timeout؛
+`tech_fingerprint` 4–6 دقايق لكل scan بسبب whatweb؛ مطابقة الـplaybooks ~8 دقايق على 700 finding؛
+`target_budget.apply` لسه بيفشل بـ`invalid target hostname` على قواعد `!` (البند P0-6)؛
+`subdomain_enum` بيضيّع ~25 ثانية لكل هدف رغم إن الأهداف مضيفات محددة؛ الـcollectors مش معزولة
+لكل هدف فبتعيد فحص كل المضيفات.
+
+**التقرير:** `TrueLayer-VDP-Buffy-2026-12-13.md`. اللوج: `agent work/Buffy/work-log.txt`.
+
+**التالي:** لا تقديم من الجولة دي؛ التغطية الحقيقية محتاجة حساب Console بإيميل `@intigriti.me`.
+
 ## 2026-12-08 — تشغيل حي على TrueLayer VDP (Intigriti) + إصلاح انهيار التغطية
 
 **الطلب:** تشغيل Udjat على هدف حقيقي (برنامج TrueLayer VDP على Intigriti) من Kali
@@ -9597,3 +9720,252 @@ Kali: `192.168.211.128` (دخول بكلمة المرور عبر SSH_ASKPASS). �
   OK (skipped=2)**. الفشل المرتبط بالترتيب في `test_technique_oracle_headers`
   لم يتكرر هذه المرة. `checks.py` لم يُعدَّل.
 - **لم يُعمل commit**: الشجرة ما زالت غير ملتزمة (25 ملفًا معدّلًا + الجديد).
+
+## 2026-12-09 (جولة 7) — أول تشغيل حقيقي على برنامج Intigriti (TrueLayer VDP)
+
+Kali `192.168.211.128`، المشروع `truelayer-vdp-anubis`. مشروع منفصل تمامًا عن
+مشاريع الوكلاء الآخرين (`truelayer-deepseek`, `truelayer-vdp-mimo`) — لم يُقرأ
+أي منها.
+
+- **الاسكوب**: `.scope` بقائمة البرنامج فقط (`*.truelayer.com`, `*.zimpler.net`,
+  `*.truelayer-sandbox.com`, و6 مضيفين على `zimpler.com`) + `!=truelayer.com`
+  لأن الـapex خارج الـwildcard. `program.yaml` بإعدادات البرنامج (rate_cap=10،
+  CONFIG/CLIENT مستثناة، third_party=deny_unverified).
+- **النتيجة**: 254 مضيف (106 حيّ)، 461 صف تقنية، 50 WAF، 33 endpoint،
+  1155 finding، 223 suggestion — **صفر ثغرة مؤكدة**. المرشّحان اللي اتفحصوا
+  يدويًا (Grafana CVE-2021-43798 وCORS على api) طلعوا سلبيين بدليل.
+- **البوابات اشتغلت صح**: apex اترفض في كل مرة (صفر طلبات)، وإعادة توجيه
+  `analytics-mcp` لـ`cloudflareaccess.com` اترفضت، وCNAME لـGitHub Pages
+  اتسجل واتمنع.
+- **أربع مشاكل في الأداة اتوثّقت** (مش اتصلحت في الجولة دي):
+  1. `subfinder` مش في `local_or_passive` في `_shell.budget_blocked` ⇒ كل
+     `subdomain_enum` بيفشل (crt.sh 502/OTX 403) ⇒ صفر مضيفين. اتعمل شغل
+     مؤقت بـ`--accept-live` + استيراد يدوي.
+  2. `tech_fingerprint` بيموت كله لما مضيف واحد عنده CNAME لطرف تالت
+     (`docs.houston.truelayer.com`) — `PermissionError` مش متلقط per-host.
+  3. `target_budget.hosts()` مش بيشيل `!` من قاعدة deny ⇒
+     `invalid target hostname` ⇒ `apply()` كله بيتخطى والمعدل يفضل الافتراضي.
+  4. الزحف ~6 دقائق/مضيف ⇒ غير عملي على 106 مضيف.
+- **التفاصيل**: `TrueLayer-VDP-Anubis-2026-12-09.md` و
+  `agent work/Anubis/work-log.txt`. لا تعديل على `app/` في هذه الجولة.
+
+## 2026-12-10 — جولة التوسّع + backlog من التجربة الحقيقية
+
+- **التوسّع:** `subfinder -all -recursive` جاب صفر جديد (الـinventory وصل
+  سقفه عند 260). اللي فتح تغطية كان **تحليل حزم JS**: سحب HTML كل مضيف حيّ
+  (128) + 3 حزم، واستخراج أسماء المضيفين من الكود ⇒ **10 مضيفين جدد** مش
+  موجودين في CT (`authentication-api.*`, `backoffice-api.*`,
+  `backoffice.staging/sandbox`, `checkout-assets`) — كلهم `*.zimpler.net`
+  وداخل الاسكوب. اتضافوا واتفحصوا: 401/404/403 وlogin pages، مفيش سطح مكشوف.
+- **مسح أسرار** على 128 مضيف: صفر جديد. علامة PEM في `console.truelayer.com`
+  اتحددت في `/222.fd3d66c251a7a274bdda.js` اللي فيه `PKCS`+`pkcs8` ⇒
+  الأرجح مكتبة تشفير مش مفتاح مسرّب.
+- **`env-config.js`** للكونسول عام بالتصميم (Auth0 client_id وanalytics tokens).
+- **الأرقام:** 270 مضيف / 138 حيّ / 2378 finding / 500 suggestion.
+- **backlog كامل (20 بند) في `IMPROVEMENTS_2026-12-10.md`** — أهمها:
+  مفيش سقف معدل **عالمي** (البرامج بتحدد إجمالي مش لكل مضيف)،
+  و`program.yaml` بيقرأ `required_headers`/`rate_cap` ويسجلهم **من غير ما
+  يطبقهم**، و`out_of_scope_classes` كود ميت (صفر استدعاء)، و`subfinder`
+  مرفوض من البوابة، و`tech_fingerprint` بيموت على مضيف طرف تالت واحد،
+  و`target_budget` بيفشل على قاعدة deny.
+
+## 2026-12-13 — جولة Scout: أول scan بالهيدر الإلزامي
+
+- **الجديد في التشغيل:** الهيدر `X-Intigriti-Username` اتفعّل كـprofile
+  `intigriti-required` (required=true) على مشروعين، و`--verify-headers` رجّع
+  `ok:true`. الأدوات اللي مبتعرفش تحمله **اتمنعت** بدل ما تبعت من غيره:
+  `wafw00f` سجّل `HEADER NOT APPLIED … it was not run (fail-closed)`،
+  و`hakrawler`/`katana` اشتغلوا ومعاهم `-h X-Intigriti-Username: …`.
+- **Scan 1** (`truelayer-vdp-scout`, 60 مضيف مستوردين من inventory الجولات
+  السابقة، 18 دقيقة، partial): 34 حيّ / 21 ميت / 5 مجهول · 64 tech · 50 waf ·
+  7 cdn · **finding واحد** غير INFO (`agents.truelayer.com` ناقص CSP+XFO،
+  فئة CONFIG مستثناة) · **صفر suggestions**.
+- **Scan 2** (`truelayer-vdp-scout-deep`, 3 مضيفين): crawler+js_analysis+
+  param_discovery+bypass_probes ⇒ 48 endpoint (أصول ثابتة) · 0 params ·
+  0 findings.
+- **تأكيد مهم:** ثغرة MiMo لسه حيّة في البيلد الحالي `378bde03`:
+  `api-v2.zimpler.net/api/checkout/bank-app-redirect?url=` بيعمل
+  `location.href = new URL(url).href` لأي https، وفحص الـorigin
+  `includes("zimpler")||includes("localhost")` موجود في **مكانين**،
+  وصفحة الدفع بدون XFO/frame-ancestors. الثغرة مش تاريخ.
+- **عيوب ظهرت:** `target_budget.apply()` لسه بيتخطى بسبب `!` في قاعدة deny
+  (فـ`rate_cap:10` مش بيتطبق) · `tech_fingerprint` علّق 13+ دقيقة بدون لوج
+  واتقتل يدويًا · `param_discovery` علّق برضه (0 صف، مفيش x8/arjun) ·
+  `waf_detect` بيكرر رسالة الـfail-closed لكل مضيف.
+- **سلبي بدليل:** `mcp.internal.truelayer.com` ورا Cloudflare Access (401) ·
+  `aws-elevation` كل المسارات 403 · Okta رفض تلاعب `redirect_uri` (403) ·
+  source maps على `checkout-assets` 403 · `console-backend` 404 ·
+  `api.truelayer.com` 401 · جلسات identify عشوائية 20 hex (مش قابلة للتعداد) ·
+  CRLF في `?s=` بيرجع 500 (مش قابل للاستغلال).
+- **التفاصيل:** `TrueLayer-VDP-Scout-2026-12-13.md` و
+  `agent work/Scout/work-log.txt`. لا تعديل على `app/` في هذه الجولة.
+
+- **CoinDCX VDP — 2026-12-14 (Buffy):** اتقفل السطح اللي يتفحص من غير حساب.
+  فحص subdomain takeover لكل الـ133 مضيف بالـDNS بس = صفر (الـCNAME الوحيد لطرف
+  تالت `support.bitoasis.net → freshdesk` وهو مستخدَم وخارج الاسكوب). ملفات الـJS
+  كلها (main + 10 chunks) = مفيش سر ولا API base. لقينا سطح جديد مش في التوثيق:
+  `POST https://api.bitoasis.net/graphql` (Apollo) — `profile` موجود بس بيرجع
+  `User is not logged in!`، والـintrospection مقفول. اللوجين مستحيل يتأتمت
+  (hCaptcha + OTP). `coindcx.com` لسه 403 على مستوى الـIP مش الـUA.
+  **التفاصيل:** `agent work/Buffy/dossier-bitoasis-idor-2026-12-13.md` §3bis.
+
+- **CoinDCX VDP — 2026-12-14 (Buffy, جلسات حقيقية):** اتأكد موديل المصادقة
+  (`Bearer` + `x-bo-session-id`) واستخرجت **كل** سطح GraphQL من الـ68 chunk من غير
+  ترافيك: 62 query و63 mutation. تست IDOR على `accessTokenRequestDetail` **سلبي
+  ومعاه control** (B على id بتاع A رجّع نفس خطأ الـUUID العشوائي ⇒ في فلتر ملكية).
+  اللي اتبقى ملاحظات خفيفة: null-deref على id مش موجود، وأخطاء GraphQL بترجع نص
+  الاستعلام واسم الخدمة ورسالة الـJS. الحسابين إيميل بس (مفيش تداول/KYC) فمفيش
+  object تاني نختبر عليه. **التفاصيل:** نفس الملف §3quater.
+
+- **CoinDCX VDP — 2026-12-14 (Buffy, جولة تانية بجلسات):** لقينا حاجة حقيقية (منخفضة):
+  `referrerDetail(referralId)` على `/graphql` بيرد باسم أول المستخدم لما يتنادى **من
+  غير أي توكن** (والـcontrol بكود غلط بيرجع `null`، و`profile` بدون توكن بيرفض) —
+  ده user enumeration + oracle. ثغرة بسيطة: اسم أول + tags بس. الـprice alerts
+  اتأكد إنها معزولة (قراءة ومسح) فمفيش IDOR. اتلغى طلب الـtoken المعلق واتمسح
+  الـalert التجريبي. **التفاصيل:** نفس الملف §3quinquies.
+
+- **CoinDCX VDP — 2026-12-14 (Buffy):** تفاصيل `referrerDetail`: الرد المجهول
+  `{"referrerDetail":{"firstName":"Mohamed","tags":[]}}` — النوع `ReferrerDetails`
+  فيه `firstName` و`tags` بس (لا email/phone/id). الأهم: الـaliases بتسمح بأكتر من
+  كود في نفس الطلب بدون توكن، والكود case-insensitive، والبريفكس لأ.
+
+- **CoinDCX VDP — 2026-12-14 (Buffy):** أفعال HTTP على `api.bitoasis.net` مقفولة:
+  PATCH/PUT على `/graphql` = 404 (Spring Boot، الطريقة معلنة بس مش موجهة)، TRACE =
+  405 في كل مكان (مفيش XST)، والـCORS `*` بدون `allow-credentials` فمش قابل
+  للاستغلال. الفايدة الوحيدة: `allow-methods` بتعلن PUT/DELETE مش موجودين.
+
+- **CoinDCX VDP — 2026-12-14 (Buffy):** `api.coindcx.com` رجع شغال من كالي (200).
+  سكان 6 بطيء (1 req/s): 44 سب دومين، 37 حي من 70، 307 finding، 22 suggestion، بدون
+  حجب. سطوح جديدة: `apigw` (نفس الداتا العامة)، `custody-gw` = Kong ("no Route
+  matched")، `config` = OK، `pay` = تطبيق Angular، `preproduction` = 403.
+  الـOTP اتقفل: حد 10 محاولات والطلب بيتمسح بعدها. سكان 6 فاضل `running` في الداتا
+  (نفس مشكلة سكان 5).
+
+## 2026-12-14 — bitoasis: سيكرت OAuth متأكد + خرائط الكراولر
+
+- **ثغرة مؤكدة**: `client_secret` بتاع عميل الويب مكتوب نصاً في باندل `api.bitoasis.net`.
+  الكابتشا على مسار `password` كانت بتخفي التحقق، لكن مسار `refresh_token` مش عليه كابتشا
+  وبيفرّق: سيكرت صح = 400 `invalid_grant`، سيكرت غلط أو ناقص حرف = 401 `invalid_client`.
+  (الدوسيه §3undecies). مفيش refresh token حقيقي، فمفيش توكن وصول.
+- **كشف من باندل account.coindcx.com**: فيه 3 بيئات `pre-production.coindcx.com` و
+  `api.coindcx.com` و`api.dcxstage.com` (الأخيرة خارج الاسكوب). pre-production بيحل DNS
+  لكن Cloudflare بيرد 403 على كل المسارات.
+- `api.coindcx.com/api/v1/experiments/variant` = 200 بدون توكن و11.5KB أسماء feature flags
+  داخلية. `ui_config` = 422 (محتاج باراميتر).
+- الكراولر: coindcx 217 endpoint، bitoasis 504. الـdir scan على 16 مضيف خلص؛ النتايج كلها
+  403 من Cloudflare ما عدا `apigw.coindcx.com/health` (200).
+
+## 2026-12-14 — ثغرة مؤكدة على CoinDCX: صورة الأمان (anti-phishing) بلا مصادقة
+
+- **الإندبوينت**: `GET https://api.coindcx.com/api/v2/users/get_anti_phishing_image?email=<RSA>&piie=true`.
+  بيرد `200` بدون كوكي/توكن/كابتشا وبيرجّع `{"image_url":"<name>.jpg"}`.
+- **الإيميل مشفّر في العميل بس**: مفتاح RSA العام مكتوب في باندل `account.coindcx.com`
+  (module `6907`، `AF`)، فأي حد يقدر يشفّر أي إيميل. الإيميل الخام بيرد `422`.
+- **الإثبات**: إيميل الحساب B → `flowers.jpg`، وصفحة اللوجين بتعرض نفس صورة الزهور
+  (سكرين شوت من الأوبريتور). حساب A → `aura.jpg`. عناوين وهمية بتاخد صور ثابتة
+  (`mountain.jpg`, `road.jpg`) عشان كده **مفيش ادعاء بـenumeration**.
+- **الأثر**: صورة الأمان هي إثبات إن الموقع حقيقي؛ بقت متاحة لأي حد يعرف الإيميل،
+  فصفحة تصيّد تقدر تعرضها للمستخدم وتبطّل الحماية. التقييم المقترح **Medium**.
+- **التوثيق**: `agent work/Buffy/dossier-coindcx-2026-12-14.md` (الدوسيه) و
+  `agent work/Buffy/report-coindcx-antiphishing-2026-12-14.md` (تقرير HackerOne).
+- **بند اتقفل سالب**: `accessTokenRevoke` على bitoasis مش محمي غلط — التوكن فضل ACTIVE بعد
+  النداء الـanon، فالخدمة رفضته؛ اللي بيفضل بس تسريب `localhost:8081/...` (Low).
+- الكود مش اتغيّر في الجولة دي.
+
+## 2026-12-14 — تقرير bitoasis OAuth جاهز (Medium) + تأكيد الـoracle
+
+- **الطلب/الرد الأصليين اتسجلوا تاني** (طلبين بفاصل 4 ثواني، هيدر `X-HackerOne-Research`):
+  سيكرت صح + `refresh_token=junk123` → `400 invalid_grant`، وسيكرت ناقص حرف → `401 invalid_client`.
+  يعني التحقق من العميل بيحصل فعلاً على مسار `refresh_token` (بدون كابتشا).
+- **تقرير HackerOne جديد**: `agent work/Buffy/report-bitoasis-oauth-2026-12-14.md`
+  — عنوان، خطوات بـcurl، جدول أدلة، أثر، إصلاح (PKCE + إخراج التوكن من localStorage)،
+  وحدود مكتوبة (Medium مش High، لأن المدخل — XSS أو جهاز مسروق — مش مثبت).
+- **إعادة تأكيد إعادة النداء**: طلب `accessTokenRevoke` الـanon اتعاد مرة واحدة؛ نفس الرد
+  `[object Object]`، والتوكن فضل ACTIVE → البند يفضل **negative**. الباقي الوحيد:
+  تسريب `http://localhost:8081/token-management/access-token/` → **Low/Info**.
+- الكود مش اتغيّر، فمفيش `update_docs` ولا سويت في الجولة دي.
+
+## 2026-12-14 — ثغرة مؤكدة على bitoasis: logout مش بيلغي الـrefresh token
+
+- **السلسلة** (5 طلبات، 4 ثواني بينهم، حساب الأوبريتور `user_id` 951065):
+  `rt1` → `200` توكن جديد، كونترول `at1` = `200`، `POST /oauth/logout` بـ`at1`،
+  `at1` بعد الخروج = **`401`**، وبعدها `rt2` (نفس الجلسة) = **`200`** وتوكن جديد.
+- **المعنى**: تسجيل الخروج بيلغي توكن الوصول بس. سلسلة الـrefresh بتفضل حية وبتمنح
+  جلسة كاملة (`scope: ALL`) بدون كابچا، فالتوكن المسروق بيعيش بعد خروج الضحية.
+- **التدوير مش إصلاح**: المهاجم بياخد أحدث توكن كل مرة (`rt1` القديم بقى `400 invalid_grant`).
+- **التقييم Medium** — المدخل لازم توكن مسروق. الأثر: جلسة مبتنتهيش.
+- **التوثيق**: `agent work/Buffy/report-bitoasis-logout-refresh-2026-12-14.md` (تقرير)،
+  الدوسيه §3quinquiesdecies، وبلاي بوك `playbooks/oauth-refresh-survives-logout.yaml`
+  (`auto_try: false`, `requires_second_confirmation: true` — لأنه بينهي جلسة).
+- الكود مش اتغيّر. البلاي بوك لازم يتأكد على كالي (`update_docs --check` + فحص شكل الـYAML).
+
+## 2026-12-14 — تقوية تقرير logout بمعايير صناعية
+
+- التقرير `agent work/Buffy/report-bitoasis-logout-refresh-2026-12-14.md` اتكتب تاني بحيث
+  ميبقاش مبني على "لازم توكن مسروق الأول": قسم كامل يشرح إن الخلل في **الكontrol** نفسه،
+  وإن الـrotation وendpoint الخروج بتاعهم بيثبتوا إنهم بيعتبروا التوكن المسروق تهديد حقيقي.
+- جدول معايير متأكد منه: ASVS 5.0 **V7.4.1 (Level 1)**، ASVS 4.0.3 V3.3.1، ASVS 5.0
+  V10.4.9/V7.4.3، WSTG (اختبار إعادة استخدام refresh token بعد الخروج)، OWASP Session
+  Management Cheat Sheet (إلغاء كل توكنز الجلسة الواحدة بما فيها المتدوّرة)، RFC 7009 §2.1
+  (`MUST` دعم إلغاء refresh tokens — و`/oauth/revoke` عندهم `404`)، RFC 10017 §6.3.2.3
+  (ربط عمر التوكن بجلسة الـAS)، RFC 9700 §4.14.2، NIST 800-63B، CWE-613.
+- CVSS مقترح: `AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N` = **6.5 Medium** (لو اعتبروا أفعال
+  الحساب أثر على الـintegrity → 8.7 High).
+- مفيش ترافيك جديد في الجولة دي، والكود مش اتغيّر.
+
+## 2026-12-14 — ثغرة bitoasis بقيت أقوى: تغيير كلمة السر مش بيقطع الجلسة
+
+- **تجربة على حساب الأوبريتور**: توكن اتولد **قبل** تغيير الباسورد، وبعد التغيير رجع
+  `200` وتوكن جديد (`user_id` 951065، `scope: ALL`). الكونترول `junk123` = `400`.
+- **التوقيت**: ملف الـcapture اتعمل `17:13:29 +0200`، والـreplay بعده. التوكن عاش بعد التغيير.
+- **ملاحظة قراءة**: التوكن بقى `400` **بعد** الاختبار، لكن بسبب التدوير (الـreplay استهلكه)
+  مش بسبب تغيير الباسورد. ده متوضح في التقرير عشان الترايجير ميقراهاش غلط.
+- **اكتشاف جديد**: `api.bitoasis.net/graphql` بيرفض `access_token` لوحده
+  (`401 Session ID is not provided`)؛ لازم `X-BO-SESSION-ID`، وهو موجود في **نفس** كائن
+  `localStorage` مع التوكنز. يعني اللص بياخد الاتنين مرة واحدة.
+- **الأثر**: مفيش أي إجراء في المنتج يقطع جلسة المهاجم (خروج لا، تغيير باسورد لا،
+  `/oauth/revoke` = `404`) → التقرير بقى **Medium** بحجة أثر مثبت.
+- التقرير اتحدّث: `agent work/Buffy/report-bitoasis-logout-refresh-2026-12-14.md`
+  (خطوات 7-8 للباسورد، صفوف أدلة جديدة، V7.4.3 بقى Fail).
+
+- **إضافة مهمة**: بعد تغيير كلمة السر بحوالي 30 ثانية، الكلاينت قطّع جلسة المتصفح ورجّع
+  الأوبريتور لصفحة اللوجين. يعني الواجهة بتقول "خرجت/جلساتك اتقفلت"، والتوكن القديم لسه
+  بيقبل. اتضاف كدليل (صف `6b`) في التقرير مع تنويه إنه رصد الأوبريتور مش رد سيرفر.
+
+## 2026-12-14 — رسالة إرسال واحدة جاهزة: مفيش أي مسار عند المستخدم يلغي التوكن
+
+- **ملف جديد**: `agent work/Buffy/submission-bitoasis-session-revocation-2026-12-14.md` —
+  الرسالة النهائية اللي تتلصق في فورم HackerOne. دمجت تقرير الخروج + اختبار تغيير كلمة
+  السر في **تقرير واحد** (نفس الخلل: عيلة الـrefresh مبتتلغيش)، بخطوات 1–14 وجدول أدلة واحد.
+- **الـplaceholders اتشالت**: `client_secret` = `7kNQtZsoZkaf8GnQZfMMhnJZ4DpzDm9y`،
+  `client_id` = `bitoasis-webapp`، والأصل `https://api.bitoasis.net`.
+  التوكنز نفسها (`rt1`/`at1`/`rt2`/`rt_pre`) اتسابت كرموز بجدول فوق الخطوات بيقول
+  مصدر كل واحد بالظبط في `localStorage` — لأن التدوير بيقتل التوكن بعد استخدامه،
+  فأي قيمة ملزوقة بتبقى ميتة. `user_id` 951065 (حسابي).
+- **جديد في الصياغة**: قسم "Values used in the requests below"، وملاحظة الصدق العلمي عن
+  محاولة الـreplay الفاشلة اللي اتشالت، وإن الـ30 ثانية رصد كلاينت مش رد سيرفر.
+- الكود مش اتغيّر → مفيش `update_docs` ولا unittest. التقريرين القديمين زي ما هما،
+  وده الملف اللي يتبعت.
+
+### 2026-12-14 — نسخة نهائية: تقرير واحد يتلصق في الديسكريبشن
+
+- الأوبريتور طلب تقرير **واحد** كوبي: يبدأ بالخروج (النص اللي بعته) وبعده على طول اختبار
+  كلمة السر، عشان يثبت مكان الديسكريبشن في الفورم. الملف اتكتب تاني بالشكل ده.
+- الشكل الجديد: Title + Asset/Weakness → وصف → قسم 1 (الخروج، 6 خطوات) → قسم 2
+  (تغيير كلمة السر، 12)→ **Expected vs Actual** (أربع حالات) → جدول أدلة واحد (11 صف) →
+  Why valid (خمس نقاط مختصرة) → Impact + CVSS → Fix → Limitations.
+- **اختصار الـverbose** حسب ملاحظة مراجعة HackerOne: جدول الـ12 معيار اتقلّص لنجوم
+  ASVS 5.0 V7.4.1 (L1)، ASVS 4.0.3 V3.3.1، V10.4.9، RFC 7009 §2.1، WSTG — في فقرة واحدة.
+- **كل البلاسهولدرز اتشالت**: `client_secret` الحقيقي جوه كل أمر، ومكان قراءة كل توكن
+  مكتوب في الوصف (`localStorage['token']` → `{accessToken,refreshToken,sessionId}`).
+- باقي ملاحظتين من المراجعة للأوبريتور مش للتقرير: الـAsset لازم يبقى `api.bitoasis.net`
+  مش `bitoasis.net`، والدرجة Medium لازم تتكتب في فورم السيڤرتي بتاع الموقع.
+
+### 2026-12-14 — نسخة مختصرة بعد مراجعة HackerOne التانية
+
+- المراجعة التانية: مفيش حاجة مانعة للإرسال. ٤ ملاحظات: الأصل لسه مش متطابق، التقييم عندها
+  Low (بسبب شرط التوكن المسروق)، العنوان اتقطع في الفورم، وأقسام مكررة.
+- التقرير ات rewrite في نفس الملف: عنوان أقصر (اقتراح المراجعة)، **جدول الأدلة الـ11 اتشال**
+  لأن كل خطوة بقى فيها ردها جنبها، وقسم "Why this is valid" اتضغط، و"Limitations" اتسمّى
+  "Limits of this test" واتقصّر. الخطوات اعيد ترقيمها 1–11.
+- التقييم لسه **Medium** حسب قرارنا؛ رأي المراجعة Low مش مانع للإرسال.

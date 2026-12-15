@@ -47,7 +47,8 @@ INVENTORY_KINDS = frozenset({
 
 STATIC_KINDS = frozenset({
     "js_sink", "js_secret", "js_endpoint", "source_map",
-    "graphql_endpoint", "graphql_introspection", "robots", "sitemap",
+    "graphql_endpoint", "graphql_introspection", "graphql_operation",
+    "client_storage", "robots", "sitemap",
     "content_discovery", "config_surface", "cdn_bypass",
     "header_override", "security_headers", "cors_policy",
 })

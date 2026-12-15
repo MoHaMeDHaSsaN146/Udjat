@@ -359,6 +359,7 @@ _PLACEHOLDER_RES = [re.compile(p, re.IGNORECASE) for p in
 class Secret:
     label: str
     preview: str  # truncated — full value goes to raw_json, never to logs
+    context: str = ""  # masked source text around the match (false-positive triage)
 
 
 def extract_secrets(text: str) -> list[Secret]:
@@ -389,7 +390,12 @@ def extract_secrets(text: str) -> list[Secret]:
                     continue
                 seen.add(val)
                 preview = (val[:4] + "…" + val[-2:]) if len(val) > 8 else val[:8]
-                found.append(Secret(label, preview))
+                # The surrounding text makes a template match (for example an
+                # AWS documentation example key on a help-centre page) obvious
+                # without opening the page. The value itself stays masked.
+                snippet = body[max(0, m.start() - 40):m.end() + 40]
+                snippet = re.sub(r"\s+", " ", snippet.replace(val, preview)).strip()
+                found.append(Secret(label, preview, snippet[:160]))
     return found
 
 

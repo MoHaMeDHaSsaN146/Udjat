@@ -1,0 +1,28 @@
+id: client-side-redirect-sink
+category: INPVAL
+trigger:
+  indicator: "a js_sink finding of kind location-assign / location-replace / location-href whose surrounding bundle code reads a value from window.location.search, a router location state, or localStorage and assigns it to a navigation sink"
+  context: "js_analysis sinks on a SPA bundle where the source is a named query parameter rather than a server response field"
+technique: "Read-only source-to-sink pairing inside an already-downloaded JavaScript bundle: locate every navigation sink (location.href / location.assign / location.replace / window.open / parent.location.href), then walk backwards to the value it is assigned and decide whether that value originates from a request the attacker controls (query string, fragment, path segment, storage key written from one of those) or from a server response the attacker cannot influence. No request beyond the bundle fetch is required, and no navigation is performed."
+tool_hint: "js_analysis collector sinks plus a manual read of the downloaded bundle; the existing open-redirect-probe playbook cannot see this because it only reads a Location header"
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "Gap found 2026-12-13: the open-redirect technique card and the open-redirect-probe playbook both require a server-sent Location header, so a SPA that assigns a query parameter to window.location.href is invisible to them and is reported only as an unpaired js_sink candidate. This playbook records the pairing step. Suggestions only — execution requires approval, and the browser click-through is never automated."
+steps:
+  - "Confirm the sink is application code, not a bundled library. A sink inside a vendor chunk (Auth0 SDK, Sentry, rrweb, Lottie, axios) is not this finding."
+  - "Identify the source. A query parameter, a fragment, or a localStorage key that is written from one of those is attacker-influenced. A value that only ever arrives in an API response body is not."
+  - "Check for a validator between source and sink: an origin allowlist, a startsWith('/') test, a same-origin URL parse, or a signed state check. Any one of these closes the finding."
+  - "Confirm the route that renders the sink is reachable and note whether it needs an authenticated session. An authenticated-only open redirect is still reportable; say so explicitly."
+  - "Record the bundle URL, the byte offset or the verbatim minified expression, the parameter name, and the component that performs the assignment."
+  - "Do not click through the sink to prove it. The final navigation is a state change in the victim's session and belongs to the operator."
+verification:
+  true_positive: "A named request parameter reaches a navigation sink with no origin or path validation between them, and the minified expression is quoted verbatim from the shipped production bundle. Impact is stated as a candidate until the operator performs the click-through."
+  false_positive: "The sink is library code, the value comes only from an API response, a validator (allowlist, startsWith('/'), URL parse with an origin check, or a state/nonce comparison) sits between source and sink, or the parameter is written to storage but never read back into a navigation."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/11-Client-side_Testing/04-Testing_for_Client-side_URL_Redirect"
+  - "https://portswigger.net/web-security/dom-based/open-redirection"
+  - "https://cwe.mitre.org/data/definitions/601.html"
+  - "https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html"

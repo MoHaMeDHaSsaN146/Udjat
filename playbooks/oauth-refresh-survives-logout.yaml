@@ -1,0 +1,14 @@
+id: oauth-refresh-survives-logout
+category: SESS
+trigger:
+  indicator: "an OAuth 2 token endpoint (/oauth/token or equivalent) and a logout/revoke endpoint are both observed for the same client"
+  context: "any refresh_token grant that runs without captcha (a public or leaked client_secret makes step 2 reachable)"
+technique: "Take the refresh_token of a session you own, exchange it once for a new pair, log out with the access token, confirm the access token is now rejected (401), then exchange the refresh_token again. A 200 with a fresh pair proves logout does not revoke the token family. A 400 invalid_grant proves revocation works."
+tool_hint: "authorised test script: POST /oauth/token (grant_type=refresh_token) -> POST /oauth/logout (Bearer) -> POST /graphql control (expect 401) -> POST /oauth/token again; keep requests 4s apart"
+confidence: high
+severity: medium
+auto_try: false
+requires_second_confirmation: true
+source: "manual"
+notes: "Critical check: it ends a session, so it runs only against the operator's own account and only from a dossier. The control is essential — without a 401 on the access token after logout, the 200 that follows proves nothing (logout may have failed). Rotation alone is not a fix: the holder gets the newest token each time, so the chain survives. Reuse detection that only rejects the old token is not revocation either. Do not test password change or logout-all unless the operator asks, because it changes account state."
+body_formats: []
