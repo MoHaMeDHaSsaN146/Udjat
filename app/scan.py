@@ -3755,21 +3755,36 @@ def _run_scan(
                         _, outcome = future.result()
                     except Exception as exc:
                         log.exception("collector %s crashed: %s", cname, exc)
+                        try:
+                            db.mark_checkpoint_result(project.db_path, scan_id, cname,
+                                                      "failed", str(exc)[:300])
+                        except (OSError, ValueError):
+                            pass
                         failed.append(cname)
                         _emit(on_progress, cname, "finished",
                               {"error": str(exc)[:200]})
                         continue
                     if isinstance(outcome, BaseException):
-                        db.mark_checkpoint_result(project.db_path, scan_id, cname, "failed")
+                        error_text = (_readable_error(outcome) + (f" (at {_error_site(outcome)})" if _error_site(outcome) else ""))
+                        try:
+                            db.mark_checkpoint_result(project.db_path, scan_id, cname,
+                                                      "failed", error_text[:300])
+                        except (OSError, ValueError):
+                            db.mark_checkpoint_result(project.db_path, scan_id, cname, "failed")
                         failed.append(cname)
                         _emit(on_progress, cname, "finished",
-                              {"error": (_readable_error(outcome) + (f" (at {_error_site(outcome)})" if _error_site(outcome) else ""))[:200]})
+                              {"error": error_text[:200]})
                         continue
                     findings = outcome
                     try:
                         _persist(project, scan_id, findings)
                     except (OSError, ValueError) as exc:
                         log.exception("persist failed for %s: %s", cname, exc)
+                        try:
+                            db.mark_checkpoint_result(project.db_path, scan_id, cname,
+                                                      "failed", f"persist: {exc}"[:300])
+                        except (OSError, ValueError):
+                            pass
                         failed.append(cname)
                         _emit(on_progress, cname, "finished",
                               {"error": f"persist: {exc}"[:200]})
@@ -3782,7 +3797,9 @@ def _run_scan(
                         blocking = [m for m in messages
                                     if str(m[0]) not in ("note",)]
                         status = "partial" if blocking else "done"
-                        db.mark_checkpoint_result(project.db_path, scan_id, cname, status)
+                        detail = "; ".join(str(m[1]) for m in blocking)[:600]
+                        db.mark_checkpoint_result(project.db_path, scan_id, cname,
+                                                  status, detail or None)
                         if blocking:
                             failed.append(cname)
                             log.warning("collector %s coverage incomplete: %s", cname, blocking)

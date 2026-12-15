@@ -364,6 +364,7 @@ CREATE TABLE IF NOT EXISTS scan_checkpoints (
   status TEXT NOT NULL,                 -- done
   started_at TEXT,                      -- Phase 10: set at tier submit (nullable for old rows)
   finished_at TEXT NOT NULL,
+  detail TEXT,                          -- blocking reasons why a row is partial/failed
   UNIQUE(scan_id, collector_name)
 );
 
@@ -463,12 +464,16 @@ def ensure_scan_checkpoints_started(db_path: Path) -> None:
         return
     conn = get_conn(db_path)
     try:
-        try:
-            conn.execute("ALTER TABLE scan_checkpoints ADD COLUMN started_at TEXT")
-            conn.commit()
-        except sqlite3.OperationalError as exc:
-            if "duplicate column" not in str(exc).lower():
-                raise
+        for statement in (
+            "ALTER TABLE scan_checkpoints ADD COLUMN started_at TEXT",
+            "ALTER TABLE scan_checkpoints ADD COLUMN detail TEXT",
+        ):
+            try:
+                conn.execute(statement)
+                conn.commit()
+            except sqlite3.OperationalError as exc:
+                if "duplicate column" not in str(exc).lower():
+                    raise
         _ALTERED.add(key)
     finally:
         conn.close()
@@ -3331,9 +3336,9 @@ def mark_checkpoint_done(db_path: Path, scan_id: int, collector_name: str) -> No
     try:
         conn.execute(
             "INSERT INTO scan_checkpoints(scan_id, collector_name, status, "
-            "finished_at) VALUES(?, ?, 'done', ?) "
+            "finished_at, detail) VALUES(?, ?, 'done', ?, NULL) "
             "ON CONFLICT(scan_id, collector_name) DO UPDATE SET "
-            "status='done', finished_at=excluded.finished_at",
+            "status='done', finished_at=excluded.finished_at, detail=NULL",
             (scan_id, collector_name, now_iso()),
         )
         conn.commit()
@@ -3407,12 +3412,40 @@ def collector_duration_estimate(db_path: Path, collector_name: str) -> float | N
         conn.close()
 
 
-def mark_checkpoint_result(db_path: Path, scan_id: int, collector_name: str, status: str) -> None:
-    """Record done/partial/failed without claiming incomplete collectors succeeded."""
+def mark_checkpoint_result(db_path: Path, scan_id: int, collector_name: str,
+                           status: str, detail: str | None = None) -> None:
+    """Record done/partial/failed without claiming incomplete collectors succeeded.
+
+    C5: detail keeps the blocking reasons in the database, so a finished scan
+    still says why a collector is partial after the in-memory events are gone.
+    """
+    text = str(detail or "").strip()[:600] or None
+    if status == "done":
+        text = None
     conn = get_conn(db_path)
     try:
-        conn.execute("UPDATE scan_checkpoints SET status=?, finished_at=? WHERE scan_id=? AND collector_name=?", (status, now_iso(), scan_id, collector_name))
+        conn.execute(
+            "UPDATE scan_checkpoints SET status=?, finished_at=?, detail=? "
+            "WHERE scan_id=? AND collector_name=?",
+            (status, now_iso(), text, scan_id, collector_name))
         conn.commit()
+    finally:
+        conn.close()
+
+
+def scan_coverage(db_path: Path, scan_id: int) -> list[dict]:
+    """Per-collector status and detail for one scan, oldest row order by name."""
+    conn = get_conn(db_path)
+    try:
+        rows = conn.execute(
+            "SELECT collector_name, status, detail, started_at, finished_at "
+            "FROM scan_checkpoints WHERE scan_id=? ORDER BY collector_name",
+            (scan_id,)).fetchall()
+        return [{"collector_name": str(r["collector_name"]),
+                 "status": str(r["status"]),
+                 "detail": str(r["detail"] or ""),
+                 "started_at": r["started_at"],
+                 "finished_at": r["finished_at"]} for r in rows]
     finally:
         conn.close()
 

@@ -501,9 +501,14 @@ def _scan_snapshot(project: Project, scan_id: int) -> dict:
     sugg = [m for m in db.list_matches(project.db_path, "suggested")
             if m["scan_id"] == scan_id]
     eta = _scan_eta(project, scan_id, st)
+    try:
+        coverage = db.scan_coverage(project.db_path, scan_id)
+    except (OSError, ValueError):
+        coverage = []
     return {"scan": scan, "events": st["events"], "done": st["done"],
             "error": st["error"], "counts": counts,
             "suggestions": len(sugg), "total": st["total"], "eta": eta,
+            "coverage": coverage,
             "stopping": bool(st.get("stopping")),
             "liveness": _scan_liveness(project.db_path, scan_id, scan)}
 
@@ -1007,6 +1012,13 @@ def create_app() -> FastAPI:
 
         project = get_project_or_404(name)
         scans = db.list_scans(project.db_path, 10)
+        latest_coverage = []
+        if scans:
+            try:
+                latest_coverage = [row for row in db.scan_coverage(
+                    project.db_path, scans[0]["id"]) if row["status"] != "done"]
+            except (OSError, ValueError):
+                latest_coverage = []
         recent = db.query_findings(project.db_path, limit=20)
         counts = {t: db.count_table(project.db_path, t)
                   for t in ("hosts", "endpoints", "tech_stack", "findings")}
@@ -1019,6 +1031,7 @@ def create_app() -> FastAPI:
         return templates.TemplateResponse(request, "project_detail.html", {
             "request": request, "project_name": name,
             "target": project.root_target, "scans": scans, "recent": recent,
+            "latest_coverage": latest_coverage, "latest_scan_id": scans[0]["id"] if scans else None,
             "counts": counts, "suggested": suggested, "scope_lines": scope_lines,
             "targets": targets, "breakdown": breakdown,
             "schedule": scheduler.get_schedule(project.db_path),

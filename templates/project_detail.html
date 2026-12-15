@@ -98,6 +98,15 @@
 {% else %}<tr><td colspan="6" class="muted">no scans yet</td></tr>
 {% endfor %}
 </table>
+{% if latest_coverage is defined and latest_coverage %}
+<h4>Last scan partial or failed collectors <span class="muted">(scan {{ latest_scan_id }})</span></h4>
+<table>
+<tr><th>collector</th><th>status</th><th>reason</th></tr>
+{% for c in latest_coverage %}
+<tr><td><code>{{ c.collector_name }}</code></td><td><span class="badge {{ c.status }}">{{ c.status }}</span></td><td class="muted">{{ c.detail or "—" }}</td></tr>
+{% endfor %}
+</table>
+{% endif %}
 
 <!-- 5 · recent findings -->
 <h3>Recent findings</h3>

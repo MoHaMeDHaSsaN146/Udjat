@@ -230,9 +230,35 @@ Status: <b id="status">{{ snap.scan.status if snap.scan else "?" }}</b>
     el.addEventListener("click", function(ev){ ev.preventDefault(); showTab(el.getAttribute("data-tab")); });
   });
 
+  function renderCoverage(rowsList){
+    if(!rowsList || !rowsList.length) return;
+    rowsList.forEach(function(r){
+      var name = r.collector_name;
+      var tr = rows[name];
+      if(!tr){ tr = document.createElement("tr"); rows[name]=tr; table.appendChild(tr); }
+      tr.innerHTML = "";
+      var td0=document.createElement("td"); var c=document.createElement("code");
+      c.textContent=name; td0.appendChild(c); tr.appendChild(td0);
+      var td1=document.createElement("td");
+      var badge=document.createElement("span");
+      badge.className="badge "+r.status; badge.textContent=r.status;
+      td1.appendChild(badge); tr.appendChild(td1);
+      var td2=document.createElement("td"); var took=null;
+      if(r.started_at && r.finished_at){
+        var ms = new Date(r.finished_at).getTime() - new Date(r.started_at).getTime();
+        if(!isNaN(ms) && ms >= 0) took = ms;
+      }
+      td2.textContent = took!=null ? fmt(took) : "—"; tr.appendChild(td2);
+      var td3=document.createElement("td"); td3.textContent="—"; tr.appendChild(td3);
+      var td4=document.createElement("td"); td4.className="muted";
+      td4.textContent = r.detail || ""; tr.appendChild(td4);
+    });
+  }
+
   var initial = {{ snap.events|tojson }};
   estMap = {{ (snap.eta.per_collector if snap.eta else {})|tojson }};
   handleItems(initial);
+  renderCoverage({{ snap.coverage|tojson }});
   render(initial, {{ snap.total or 0 }});
   var ws;
   try { ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "{{ ws_url }}"); }
@@ -249,6 +275,7 @@ Status: <b id="status">{{ snap.scan.status if snap.scan else "?" }}</b>
     document.getElementById("sugg").textContent = s.suggestions;
     handleItems(s.events);
     if (s.eta && s.eta.per_collector) estMap = s.eta.per_collector;
+    renderCoverage(s.coverage || []);
     render(s.events, s.total||0);
     if (s.eta && s.eta.total){
       document.getElementById("etaline").textContent =
