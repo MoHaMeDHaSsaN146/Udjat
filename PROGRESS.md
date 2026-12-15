@@ -10143,3 +10143,35 @@ Kali `192.168.211.128`، المشروع `truelayer-vdp-anubis`. مشروع من�
   `content_discovery_state.json` كلها `done=true`. مرحلة الـbridges بعد الـplaybook engine
   خدت ~2 دقيقة (مش hang، scan 6 اتقتل بدري). بروبات verify-ip (15:13 و15:48 UTC) لسه
   بترجع `REQUEST_NEW_VALIDATION`.
+- تكملة 2026-12-15 (بعد ريكويست الأوبريتور التاني): البروبات في 18:23 UTC رجعت
+  `REQUEST_NEW_VALIDATION` برضه ("There is no login request to be confirmed")، وبعدين
+  السيرفر رد `Attempt limit reached, please try again later.` ثم في 18:24:54 UTC:
+  `Your IP address 149.34.249.108 was banned for 24 hours` (امتداد
+  `DOWNSTREAM_SERVICE_ERROR` من خدمة `bit-oasis`). بعدها `api.bitoasis.net/doc/swagger.json`
+  و`bitoasis.net/en/home` بقوا 403 Cloudflare "Attention Required!" بدل 200. السبب: تكرار
+  بروبات `confirmIpAddress` (٤ بروبات × ٥ لفات + بروبات قبلها). لازم نوقف أي طلبات على
+  bitoasis لحد ما الحظر يروح (24 ساعة) أو الأوبريتور يغيّر الـIP. اختبار الميثودز
+  (`/tmp/method_matrix.py`: GET/HEAD/OPTIONS/TRACE/PUT/PATCH/POST على 18 مسار
+  `/v1/exchange/*` بدون DELETE وبـbaseline guard) جاهز على كالي لكن **لم يتشغل** بسبب الحظر.
+- تحليل JS أوفلاين (69 ملف: 67 chunk في `/tmp/ch` + `main-PQFN5HXW.js` + `scripts-ALVAQIOW.js`،
+  5.79 MB): 125 عملية GraphQL (62 query + 63 mutation)، 50 مضيف في الـbundles كلهم معروفين
+  (bitoasis.net + third parties عامة)؛ الأسرار: `client_secret` 7kNQ…Dm9y (معروف)، Google API
+  key AIzaSy… (Firebase عام)، Tap live public key pk_live_wI1… (عام)؛ صفر AWS/JWT/PEM
+  private key في حزم bitoasis (علامات PEM/PKCS في TrueLayer `222.js` طلعت كود مكتبة
+  تشفير مش مفتاح). 99 Angular route مستخرجة (`/tmp/main-PQFN5HXW.js`)؛ مفيش admin/internal
+  غير `verify-ip-address` و`order-test`.
+- تدفق verify-ip مؤكد من الـJS: route `verify-ip-address` (guest-only) بيقرا `email` و`token`
+  من query params وبينادي `verifyIp(email, token)` في `ngOnInit` → mutation `confirmIpAddress`
+  (anon، والـemail/token محقونين نصاً في نص الاستعلام)؛ النجاح بينقل لـ`/login`، والخطأ
+  بيعرض الرسالة. مفاتيح الرد: `OK`, `REQUEST_NEW_VALIDATION`, `EXPIRED_TOKEN`,
+  `INVALID_TOKEN`, `DIFFERENT_IP_ADDRESS`, `ALREADY_CONFIRMED`. فتح لينك الإيميل بينفّذ
+  الـmutation ويستهلك الطلب المعلّق قبل أي بروب مننا. `POST /oauth/token` بيرجع 403 مع هيدرات
+  `X-BO-IP-VERIFIED` و`X-BO-IP-VERIFICATION-SENT` و`X-BO-OTP-SUPPORTED-TYPES` في حالة
+  انتظار التحقق.
+- عرض الـFindings في الـweb UI: `app/web.py` + `templates/findings.html` بقوا يدمجوا نفس
+  الـ(host, category, kind, value, endpoint_path) في صف واحد بدل تكراره لكل سكان/مصدر؛
+  عمود "found by" صغير على الشمال بيعرض أسماء المصادر من `raw_json.sources/source` + كل
+  أرقام السكانات. الـlimit اتزود 500→5000. على bitoasis-vdp: 2733 صف → **787 finding فريد**.
+  اختبارات `tests.test_web_exports` + `tests.test_a9_a10_a14` = 17 OK؛ `update_docs.py --check`
+  = current؛ الـweb اتعمل restart (PID 621768) واتأكد من الـHTML (مثال: `endpoint, katana`
+  ثم `scan 2, 3, 4`).

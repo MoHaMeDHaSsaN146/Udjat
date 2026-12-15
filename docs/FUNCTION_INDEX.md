@@ -7153,113 +7153,113 @@
 | `create_app.active_web_run_api(name: str, check_id: str)` | 1724 | راجع التنفيذ والـcallers في الملف. |
 | `create_app.active_web_runs_api(name: str, limit: int=100, check_id: str='', scan_id: int | None=None)` | 1739 | راجع التنفيذ والـcallers في الملف. |
 | `create_app.findings(request: Request, name: str, category: str='', kind: str='', scan_id: str='', q: str='', evidence: str='')` | 1749 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.third_party_decision(request: Request, name: str, host: str)` | 1794 | Operator decision for one third-party CNAME host ([7]). |
-| `create_app.findings_csv(name: str, category: str='', kind: str='', scan_id: str='', q: str='')` | 1824 | The current filtered view as CSV (redacted, formula-safe). |
-| `create_app._finding_page_context(project, finding: dict, message: str='')` | 1869 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.finding_detail(request: Request, name: str, finding_id: int)` | 1906 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.finding_lifecycle(request: Request, name: str, finding_id: int)` | 1916 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.suggestions(request: Request, name: str, show: str='suggested')` | 2001 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.purge_suggestions(name: str, playbooks: str=Form(''))` | 2030 | Clear stale pending suggestions for named playbooks (history kept). |
-| `create_app.collapse_suggestions(name: str)` | 2043 | Reject the redundant pending rows, keeping the newest per slot. |
-| `create_app.exclude_save(name: str, match_id: int, pattern: str=Form(''))` | 2059 | 16.2 negative memory: operator-approved exclude pattern → YAML. |
-| `create_app.reject_match(name: str, match_id: int, approved_by: str=Form('operator'))` | 2084 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.approve_form(request: Request, name: str, match_id: int)` | 2105 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.approve_run(request: Request, name: str, match_id: int)` | 2130 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.manual_verdict(request: Request, name: str, match_id: int)` | 2217 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.oast_page(request: Request, name: str)` | 2245 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.oast_action(request: Request, name: str)` | 2260 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.sessions_page(request: Request, name: str)` | 2294 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.crawl_modes_page(request: Request, name: str, scan_id: int | None=None)` | 2306 | Anon-vs-session comparison: the data behind the dual-mode rule. |
-| `create_app.endpoints_page(request: Request, name: str, scan_id: int | None=None, view: str='all')` | 2322 | EVERY discovered endpoint with modes, forms, params and matches. |
-| `create_app.chains_page(request: Request, name: str)` | 2352 | Recorded exploit chains for this project. |
-| `create_app.chains_recompute(request: Request, name: str)` | 2369 | Refresh the correlation table. POST because it writes. |
-| `create_app.request_endpoint_test(name: str, endpoint_id: int, playbook_id: str=Form(...), param: str=Form(''))` | 2384 | Queue ONE operator-requested test; never execute it here. |
-| `create_app.sessions_action(request: Request, name: str)` | 2454 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.sessions_action._crawl()` | 2516 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.api_specs_page(request: Request, name: str)` | 2574 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.api_specs_action(request: Request, name: str)` | 2583 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.api_specs_action._run(fn)` | 2589 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.advanced_page(request: Request, name: str)` | 2635 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.advanced_action(request: Request, name: str)` | 2643 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.evidence_page(request: Request, name: str, q: str='')` | 2670 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.evidence_detail(request: Request, name: str, identifier: int)` | 2684 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.evidence_action(request: Request, name: str)` | 2696 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.priorities_page(request: Request, name: str)` | 2717 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.priorities_action(request: Request, name: str)` | 2725 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_page(request: Request, show: str='unack')` | 2742 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_sync()` | 2761 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_sync._bg()` | 2769 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_sync._bg._progress(cur: int, total: int, label: str)` | 2772 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_status()` | 2810 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_ack(alert_id: int)` | 2815 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.watchlist_ack_bulk(request: Request)` | 2823 | Acknowledge many alerts in one confirmed action. |
-| `create_app.fuzzer_page(request: Request, name: str, target: str='', method: str='GET', data: str='', bundle: int=0)` | 2845 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.wordlist_preview(name: str, names: str='', sort: bool=False, include: str='', exclude: str='')` | 2878 | What a merge of ``names`` would produce — no file, no request. |
-| `create_app.wordlist_create(request: Request, name: str)` | 2893 | Add an operator payload list to an existing class (XSS, LFI, ...). |
-| `create_app.wordlist_delete(request: Request, name: str)` | 2910 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.bundle_create(request: Request, name: str)` | 2925 | Save a multi-source selection (e.g. all XSS payloads) once. |
-| `create_app.bundle_delete(name: str, bundle_id: int)` | 2948 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.preset_create(request: Request, name: str)` | 2955 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.preset_delete(name: str, preset_id: int)` | 3018 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzzer_start(request: Request, name: str)` | 3025 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzzer_start._bg()` | 3095 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzzer_start._bg._on_event(ev: dict)` | 3102 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzzer_lfi_sweep(request: Request, name: str)` | 3129 | Built-in "LFI sweep" Saved Mode: one job per parameterized endpoint |
-| `create_app.fuzzer_lfi_sweep._bg()` | 3142 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzz_job_page(request: Request, name: str, job_id: int)` | 3152 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzz_job_status(name: str, job_id: int)` | 3163 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.fuzz_job_ws(websocket: WebSocket, name: str, job_id: int)` | 3177 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_library(request: Request, q: str='', category: str='', tier: str='')` | 3207 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_new_form(request: Request)` | 3240 | Add one scenario by hand: no write-up and no model call needed. |
-| `create_app.import_form(request: Request)` | 3258 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.import_run(request: Request)` | 3267 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.import_offline_run(request: Request)` | 3333 | 16.3 offline parse: same three inputs, zero model calls. |
-| `create_app.save_raw(request: Request)` | 3388 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_draft_save(request: Request)` | 3417 | Save a reviewed draft as a NEW playbook file. |
-| `create_app.playbook_draft_save._form_error(message: str)` | 3427 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_view(request: Request, playbook_id: str, notice: str='')` | 3446 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_reject(request: Request, playbook_id: str)` | 3464 | The ONE confirmed reject control (A7 + M-3): drafts dir only. |
-| `create_app.playbook_bulk_reject(request: Request)` | 3494 | Reject several machine drafts at once (drafts directory only). |
-| `create_app.playbook_edit_form(request: Request, playbook_id: str)` | 3531 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_edit_save(request: Request, playbook_id: str)` | 3545 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.playbook_edit_save._form_error(message: str)` | 3558 | راجع التنفيذ والـcallers في الملف. |
-| `create_app._technique_form(request: Request, vals: dict, error: str, warnings: list[str] | None=None)` | 3577 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.technique_library(request: Request, saved: str='')` | 3587 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.technique_new_form(request: Request)` | 3601 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.technique_new_save(request: Request)` | 3607 | One hand-written card: validate, then write.  No LLM, no htmx. |
-| `create_app.project_techniques(request: Request, name: str, ran: str='')` | 3650 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.project_techniques_action(name: str, action: str=Form(''), policy: str=Form(''), pack_id: str=Form(''), endpoint: str=Form(''), approved: str=Form(''))` | 3663 | Policy change or one explicit run (sync: FastAPI threadpool). |
-| `create_app.diff_view(request: Request, name: str, a: str='', b: str='')` | 3698 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.report_view(request: Request, name: str)` | 3721 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.report_markdown(name: str)` | 3731 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.report_csv(name: str)` | 3741 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.report_json(name: str)` | 3753 | The same plain-data report the HTML page renders, for scripts. |
-| `create_app.report_sarif(name: str)` | 3761 | SARIF 2.1.0 for CI/code-scanning import (no re-test, local data). |
-| `create_app.report_jira_csv(name: str)` | 3773 | Jira-compatible import file, generated locally — no Jira API call. |
-| `create_app.chat_form(request: Request, project: str='', session_id: str='')` | 3789 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.ai_actions(name: str)` | 3806 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.chat_run(request: Request)` | 3811 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.chat_run.render(answer='', trace=None, error='', standby='')` | 3824 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.encoder_form(request: Request)` | 3868 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.encoder_run(request: Request)` | 3876 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.encode_api(request: Request)` | 3894 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.system_mutation()` | 3917 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.configure_mutation(request: Request)` | 3923 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.system_budgets()` | 3934 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.configure_budget(request: Request)` | 3939 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.browser_page(request: Request, name: str)` | 3957 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.browser_run(request: Request, name: str)` | 3973 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.browser_run._run()` | 4023 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.http_probe_page(request: Request, name: str)` | 4048 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.http_probe_run(request: Request, name: str)` | 4060 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.http_probe_run.permit()` | 4104 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.ws_probe_run(request: Request, name: str)` | 4146 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.ws_probe_run.fail(message: str, status: int=400)` | 4156 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.technique_metrics_page(request: Request)` | 4203 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.system_page(request: Request)` | 4211 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.system_logs(request: Request, level: str='', q: str='', limit: int=200, source: str='app')` | 4224 | Read-only view of the captured app log or the raw terminal tail. |
-| `create_app.system_logs_api(level: str='', q: str='', limit: int=200, source: str='app')` | 4240 | Authenticated JSON feed for the captured app log or raw terminal tail. |
-| `create_app.system_restart(request: Request)` | 4247 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.third_party_decision(request: Request, name: str, host: str)` | 1828 | Operator decision for one third-party CNAME host ([7]). |
+| `create_app.findings_csv(name: str, category: str='', kind: str='', scan_id: str='', q: str='')` | 1858 | The current filtered view as CSV (redacted, formula-safe). |
+| `create_app._finding_page_context(project, finding: dict, message: str='')` | 1903 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.finding_detail(request: Request, name: str, finding_id: int)` | 1940 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.finding_lifecycle(request: Request, name: str, finding_id: int)` | 1950 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.suggestions(request: Request, name: str, show: str='suggested')` | 2035 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.purge_suggestions(name: str, playbooks: str=Form(''))` | 2064 | Clear stale pending suggestions for named playbooks (history kept). |
+| `create_app.collapse_suggestions(name: str)` | 2077 | Reject the redundant pending rows, keeping the newest per slot. |
+| `create_app.exclude_save(name: str, match_id: int, pattern: str=Form(''))` | 2093 | 16.2 negative memory: operator-approved exclude pattern → YAML. |
+| `create_app.reject_match(name: str, match_id: int, approved_by: str=Form('operator'))` | 2118 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.approve_form(request: Request, name: str, match_id: int)` | 2139 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.approve_run(request: Request, name: str, match_id: int)` | 2164 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.manual_verdict(request: Request, name: str, match_id: int)` | 2251 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.oast_page(request: Request, name: str)` | 2279 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.oast_action(request: Request, name: str)` | 2294 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.sessions_page(request: Request, name: str)` | 2328 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.crawl_modes_page(request: Request, name: str, scan_id: int | None=None)` | 2340 | Anon-vs-session comparison: the data behind the dual-mode rule. |
+| `create_app.endpoints_page(request: Request, name: str, scan_id: int | None=None, view: str='all')` | 2356 | EVERY discovered endpoint with modes, forms, params and matches. |
+| `create_app.chains_page(request: Request, name: str)` | 2386 | Recorded exploit chains for this project. |
+| `create_app.chains_recompute(request: Request, name: str)` | 2403 | Refresh the correlation table. POST because it writes. |
+| `create_app.request_endpoint_test(name: str, endpoint_id: int, playbook_id: str=Form(...), param: str=Form(''))` | 2418 | Queue ONE operator-requested test; never execute it here. |
+| `create_app.sessions_action(request: Request, name: str)` | 2488 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.sessions_action._crawl()` | 2550 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.api_specs_page(request: Request, name: str)` | 2608 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.api_specs_action(request: Request, name: str)` | 2617 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.api_specs_action._run(fn)` | 2623 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.advanced_page(request: Request, name: str)` | 2669 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.advanced_action(request: Request, name: str)` | 2677 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.evidence_page(request: Request, name: str, q: str='')` | 2704 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.evidence_detail(request: Request, name: str, identifier: int)` | 2718 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.evidence_action(request: Request, name: str)` | 2730 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.priorities_page(request: Request, name: str)` | 2751 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.priorities_action(request: Request, name: str)` | 2759 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_page(request: Request, show: str='unack')` | 2776 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_sync()` | 2795 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_sync._bg()` | 2803 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_sync._bg._progress(cur: int, total: int, label: str)` | 2806 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_status()` | 2844 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_ack(alert_id: int)` | 2849 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.watchlist_ack_bulk(request: Request)` | 2857 | Acknowledge many alerts in one confirmed action. |
+| `create_app.fuzzer_page(request: Request, name: str, target: str='', method: str='GET', data: str='', bundle: int=0)` | 2879 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.wordlist_preview(name: str, names: str='', sort: bool=False, include: str='', exclude: str='')` | 2912 | What a merge of ``names`` would produce — no file, no request. |
+| `create_app.wordlist_create(request: Request, name: str)` | 2927 | Add an operator payload list to an existing class (XSS, LFI, ...). |
+| `create_app.wordlist_delete(request: Request, name: str)` | 2944 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.bundle_create(request: Request, name: str)` | 2959 | Save a multi-source selection (e.g. all XSS payloads) once. |
+| `create_app.bundle_delete(name: str, bundle_id: int)` | 2982 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.preset_create(request: Request, name: str)` | 2989 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.preset_delete(name: str, preset_id: int)` | 3052 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_start(request: Request, name: str)` | 3059 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_start._bg()` | 3129 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_start._bg._on_event(ev: dict)` | 3136 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzzer_lfi_sweep(request: Request, name: str)` | 3163 | Built-in "LFI sweep" Saved Mode: one job per parameterized endpoint |
+| `create_app.fuzzer_lfi_sweep._bg()` | 3176 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzz_job_page(request: Request, name: str, job_id: int)` | 3186 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzz_job_status(name: str, job_id: int)` | 3197 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.fuzz_job_ws(websocket: WebSocket, name: str, job_id: int)` | 3211 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_library(request: Request, q: str='', category: str='', tier: str='')` | 3241 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_new_form(request: Request)` | 3274 | Add one scenario by hand: no write-up and no model call needed. |
+| `create_app.import_form(request: Request)` | 3292 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.import_run(request: Request)` | 3301 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.import_offline_run(request: Request)` | 3367 | 16.3 offline parse: same three inputs, zero model calls. |
+| `create_app.save_raw(request: Request)` | 3422 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_draft_save(request: Request)` | 3451 | Save a reviewed draft as a NEW playbook file. |
+| `create_app.playbook_draft_save._form_error(message: str)` | 3461 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_view(request: Request, playbook_id: str, notice: str='')` | 3480 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_reject(request: Request, playbook_id: str)` | 3498 | The ONE confirmed reject control (A7 + M-3): drafts dir only. |
+| `create_app.playbook_bulk_reject(request: Request)` | 3528 | Reject several machine drafts at once (drafts directory only). |
+| `create_app.playbook_edit_form(request: Request, playbook_id: str)` | 3565 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_edit_save(request: Request, playbook_id: str)` | 3579 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.playbook_edit_save._form_error(message: str)` | 3592 | راجع التنفيذ والـcallers في الملف. |
+| `create_app._technique_form(request: Request, vals: dict, error: str, warnings: list[str] | None=None)` | 3611 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.technique_library(request: Request, saved: str='')` | 3621 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.technique_new_form(request: Request)` | 3635 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.technique_new_save(request: Request)` | 3641 | One hand-written card: validate, then write.  No LLM, no htmx. |
+| `create_app.project_techniques(request: Request, name: str, ran: str='')` | 3684 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.project_techniques_action(name: str, action: str=Form(''), policy: str=Form(''), pack_id: str=Form(''), endpoint: str=Form(''), approved: str=Form(''))` | 3697 | Policy change or one explicit run (sync: FastAPI threadpool). |
+| `create_app.diff_view(request: Request, name: str, a: str='', b: str='')` | 3732 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.report_view(request: Request, name: str)` | 3755 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.report_markdown(name: str)` | 3765 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.report_csv(name: str)` | 3775 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.report_json(name: str)` | 3787 | The same plain-data report the HTML page renders, for scripts. |
+| `create_app.report_sarif(name: str)` | 3795 | SARIF 2.1.0 for CI/code-scanning import (no re-test, local data). |
+| `create_app.report_jira_csv(name: str)` | 3807 | Jira-compatible import file, generated locally — no Jira API call. |
+| `create_app.chat_form(request: Request, project: str='', session_id: str='')` | 3823 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.ai_actions(name: str)` | 3840 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.chat_run(request: Request)` | 3845 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.chat_run.render(answer='', trace=None, error='', standby='')` | 3858 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.encoder_form(request: Request)` | 3902 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.encoder_run(request: Request)` | 3910 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.encode_api(request: Request)` | 3928 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.system_mutation()` | 3951 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.configure_mutation(request: Request)` | 3957 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.system_budgets()` | 3968 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.configure_budget(request: Request)` | 3973 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.browser_page(request: Request, name: str)` | 3991 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.browser_run(request: Request, name: str)` | 4007 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.browser_run._run()` | 4057 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.http_probe_page(request: Request, name: str)` | 4082 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.http_probe_run(request: Request, name: str)` | 4094 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.http_probe_run.permit()` | 4138 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.ws_probe_run(request: Request, name: str)` | 4180 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.ws_probe_run.fail(message: str, status: int=400)` | 4190 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.technique_metrics_page(request: Request)` | 4237 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.system_page(request: Request)` | 4245 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.system_logs(request: Request, level: str='', q: str='', limit: int=200, source: str='app')` | 4258 | Read-only view of the captured app log or the raw terminal tail. |
+| `create_app.system_logs_api(level: str='', q: str='', limit: int=200, source: str='app')` | 4274 | Authenticated JSON feed for the captured app log or raw terminal tail. |
+| `create_app.system_restart(request: Request)` | 4281 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/ws_probe.py
 

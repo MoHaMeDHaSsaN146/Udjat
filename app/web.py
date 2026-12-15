@@ -1756,7 +1756,7 @@ def create_app() -> FastAPI:
         rows = db.query_findings(
             project.db_path,
             category=category or None, kind=kind or None,
-            scan_id=sid, q=q or None, limit=500)
+            scan_id=sid, q=q or None, limit=5000)
         try:
             states = db.latest_lifecycle_states(project.db_path)
         except (OSError, ValueError, sqlite3.Error):
@@ -1766,6 +1766,40 @@ def create_app() -> FastAPI:
                 row, states.get(row["id"], "open"))
         if evidence:
             rows = [r for r in rows if r["evidence_class"] == evidence]
+        # One row per finding: the same host/kind/value seen in several scans
+        # or from several collectors is merged, and every scan/source that
+        # produced it is listed in a small line on the left.
+        merged: OrderedDict[tuple, dict] = OrderedDict()
+        for r in rows:
+            key = (r.get("hostname"), r.get("category"), r.get("kind"),
+                   r.get("value"), r.get("endpoint_path") or "")
+            g = merged.get(key)
+            if g is None:
+                g = dict(r)
+                g["sources"] = []
+                g["scan_ids"] = []
+                g["count"] = 1
+                merged[key] = g
+            else:
+                g["count"] += 1
+                if not g.get("endpoint_path") and r.get("endpoint_path"):
+                    g["endpoint_path"] = r["endpoint_path"]
+            if r.get("scan_id") is not None and r["scan_id"] not in g["scan_ids"]:
+                g["scan_ids"].append(r["scan_id"])
+            try:
+                payload = json.loads(r.get("raw_json") or "{}")
+            except (TypeError, ValueError):
+                payload = {}
+            if isinstance(payload, dict):
+                for field in ("sources", "source"):
+                    value = payload.get(field)
+                    tokens = value if isinstance(value, list) else [value]
+                    for token in tokens:
+                        if token and str(token) not in g["sources"]:
+                            g["sources"].append(str(token))
+        rows = list(merged.values())
+        for row in rows:
+            row["scan_ids"] = sorted(row["scan_ids"])
         pending_third_party = [
             {"host": host, **(meta if isinstance(meta, dict) else {})}
             for host, meta in sorted(
