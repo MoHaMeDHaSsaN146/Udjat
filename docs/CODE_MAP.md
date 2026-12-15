@@ -1557,6 +1557,7 @@
 - `UDJAT_BUDGET_DB` → `app/budget.py`
 - `UDJAT_CAPTURE_DRAIN_WAIT` → `app/endpoint_capture.py`
 - `UDJAT_CAPTURE_TTL_SECONDS` → `app/db.py`
+- `UDJAT_CONTENT_CHUNKS_PER_HOST` → `app/collectors/content_discovery.py`
 - `UDJAT_CONTENT_HOSTS` → `app/collectors/content_discovery.py`
 - `UDJAT_CONTENT_MAX_HOSTS` → `app/collectors/content_discovery.py`
 - `UDJAT_CONTENT_WORDLIST` → `app/collectors/content_discovery.py`

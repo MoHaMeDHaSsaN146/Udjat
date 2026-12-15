@@ -9529,6 +9529,7 @@
 | `ResumeTests.test_changed_wordlist_resets_the_old_cursor(self)` | 187 | راجع التنفيذ والـcallers في الملف. |
 | `ResumeTests.test_env_host_override_is_used_instead_of_alive_hosts(self)` | 196 | راجع التنفيذ والـcallers في الملف. |
 | `ResumeTests.test_rejected_baseline_host_is_skipped(self)` | 201 | راجع التنفيذ والـcallers في الملف. |
+| `ResumeTests.test_chunks_per_host_env_loops_within_one_run(self)` | 213 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_content_nikto_collectors.py
 

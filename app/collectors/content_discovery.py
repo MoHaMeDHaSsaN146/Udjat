@@ -348,6 +348,11 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     cap, rate = _limits(project)
     candidates, cap = _candidates(project, cap)
     size = chunk_size(rate)
+    try:
+        chunks_per_host = max(1, int(os.environ.get(
+            "UDJAT_CONTENT_CHUNKS_PER_HOST", "1")))
+    except ValueError:
+        chunks_per_host = 1
     for host in candidates:
         if attempted >= cap:
             break
@@ -371,60 +376,68 @@ def run(project: Project, workdir: Path) -> list[Finding]:
             continue
         entry = prior if prior else {"offset": 0, "done": False}
         state["hosts"][host] = entry
-        chunk = words[offset:offset + size]
-        if not chunk:
-            entry["done"] = True
-            entry["offset"] = len(words)
-            continue
-        safe = SAFE.sub("-", host)
-        chunk_file = workdir / f"content-{safe}-{offset}.txt"
-        chunk_file.write_text("\n".join(chunk) + "\n", encoding="utf-8")
-        out = workdir / f"content-{safe}-{offset}.json"
-        spec = _engine(base, out, chunk_file, rate)
-        if spec is None:
-            log.warning("content_discovery: no engine on PATH — skipped")
-            break
-        argv, engine = spec
-        attempted += 1
-        timeout = _chunk_timeout(len(chunk), rate)
-        res = _shell.run(argv, timeout=timeout)
-        if res.returncode in (126, 127):
-            log.warning("content_discovery: %s skipped for %s (rc=%d): %s",
-                        engine, host, res.returncode,
-                        (res.stderr or "")[:200])
-            break
-        try:
-            text = out.read_text(encoding="utf-8", errors="replace")
-        except OSError:
-            log.debug("content_discovery: no report for %s (%s)", host, engine)
-            text = ""
-        rows = (parse_feroxbuster_report(text) if engine == "feroxbuster"
-                else parse_dirsearch_report(text))
-        for row in rows:
-            path = _norm_path(row["url"])
-            findings.append(Finding(
-                hostname=host, category="INFO", kind="endpoint",
-                value=(host + path)[:300], endpoint_path=path,
-                endpoint_source="content_discovery",
-                service_url=row["url"],
-                raw_json=json.dumps({"status": row["status"],
-                                     "engine": engine,
-                                     "chunk_start": offset,
-                                     "url": row["url"]})))
-        entry["updated"] = _now()
-        if res.timed_out:
-            # Keep the partial rows, but do not move the cursor past words the
-            # engine may never have reached: the next run retries this chunk.
-            timed_out_chunks += 1
-            entry["last_timed_out"] = True
-            log.warning("content_discovery: %s chunk at word %d timed out "
-                        "after %ss; kept %d row(s), cursor kept",
-                        host, offset, timeout, len(rows))
-        else:
-            entry["offset"] = offset + len(chunk)
-            entry["done"] = entry["offset"] >= len(words)
+        for _ in range(chunks_per_host):
+            if offset >= len(words):
+                entry["done"] = True
+                entry["offset"] = len(words)
+                break
+            chunk = words[offset:offset + size]
+            if not chunk:
+                entry["done"] = True
+                entry["offset"] = len(words)
+                break
+            safe = SAFE.sub("-", host)
+            chunk_file = workdir / f"content-{safe}-{offset}.txt"
+            chunk_file.write_text("\n".join(chunk) + "\n", encoding="utf-8")
+            out = workdir / f"content-{safe}-{offset}.json"
+            spec = _engine(base, out, chunk_file, rate)
+            if spec is None:
+                log.warning("content_discovery: no engine on PATH — skipped")
+                return findings
+            argv, engine = spec
+            attempted += 1
+            timeout = _chunk_timeout(len(chunk), rate)
+            res = _shell.run(argv, timeout=timeout)
+            if res.returncode in (126, 127):
+                log.warning("content_discovery: %s skipped for %s (rc=%d): %s",
+                            engine, host, res.returncode,
+                            (res.stderr or "")[:200])
+                return findings
+            try:
+                text = out.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                log.debug("content_discovery: no report for %s (%s)",
+                          host, engine)
+                text = ""
+            rows = (parse_feroxbuster_report(text) if engine == "feroxbuster"
+                    else parse_dirsearch_report(text))
+            for row in rows:
+                path = _norm_path(row["url"])
+                findings.append(Finding(
+                    hostname=host, category="INFO", kind="endpoint",
+                    value=(host + path)[:300], endpoint_path=path,
+                    endpoint_source="content_discovery",
+                    service_url=row["url"],
+                    raw_json=json.dumps({"status": row["status"],
+                                         "engine": engine,
+                                         "chunk_start": offset,
+                                         "url": row["url"]})))
+            entry["updated"] = _now()
+            if res.timed_out:
+                # Keep the partial rows, but do not move the cursor past words
+                # the engine may never have reached: retry this chunk later.
+                timed_out_chunks += 1
+                entry["last_timed_out"] = True
+                log.warning("content_discovery: %s chunk at word %d timed out "
+                            "after %ss; kept %d row(s), cursor kept",
+                            host, offset, timeout, len(rows))
+                _save_state(project, state)
+                break
+            offset += len(chunk)
+            entry["offset"] = offset
+            entry["done"] = offset >= len(words)
             entry["last_timed_out"] = False
-        _save_state(project, state)
+            _save_state(project, state)
     (workdir / "content_discovery.txt").write_text(
         f"hosts={attempted} findings={len(findings)} rate={rate} cap={cap} "
         f"chunk={size} words={len(words)} timed_out={timed_out_chunks}\n",

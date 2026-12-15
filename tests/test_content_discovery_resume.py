@@ -210,6 +210,13 @@ class ResumeTests(unittest.TestCase):
         self.assertIn("api.test", self._state()["hosts"])
         self.assertNotIn("spa.test", self._state()["hosts"])
 
+    def test_chunks_per_host_env_loops_within_one_run(self):
+        findings, calls = self._run(
+            env={"UDJAT_CONTENT_CHUNKS_PER_HOST": "2"})
+        self.assertEqual(len(calls), 2)
+        self.assertEqual([f.endpoint_path for f in findings], ["/p0", "/p4"])
+        self.assertEqual(self._state()["hosts"]["h.test"]["offset"], 8)
+
 
 if __name__ == "__main__":
     unittest.main()

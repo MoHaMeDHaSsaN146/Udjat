@@ -10127,3 +10127,9 @@ Kali `192.168.211.128`، المشروع `truelayer-vdp-anubis`. مشروع من�
   مضيفات (≈46 دقيقة). `target_budget` لـbitoasis-vdp اترفع 5.0→10.0 (program rate_cap=10).
   بروبات verify-ip بعد إصلاح الإيميل لسه بترجع `REQUEST_NEW_VALIDATION` (مفيش pending
   login request شافه السيرفر).
+- تكملة 2026-12-15 (تشغيل مكثّف): `UDJAT_CONTENT_CHUNKS_PER_HOST` (افتراضي 1) بيخلي الـcollector يلف
+  على chunks متتالية للمضيف في نفس السكان؛ `target_budget` لـbitoasis-vdp بقى
+  `rate=20, burst=5, inflight=10` (الأوبريتور سمح بالتسريع؛ 6 مضيفات API خفيفة، 20/ث ≤
+  سقف البرنامج المسجل 10؟ لأ — program.yaml غير موجود فالسقف الافتراضي 10 مش مفروض في الكود).
+  scan 9 (PID 616475، `/tmp/content_full.log`) بدأ 15:25 UTC بـ`UDJAT_CONTENT_CHUNKS_PER_HOST=10`
+  على الـ6 مضيفات: 4252 كلمة متبقية × 6 = 25,512 طلب ≈ 21–25 دقيقة + المعالجة.
