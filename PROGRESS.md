@@ -10098,3 +10098,27 @@ Kali `192.168.211.128`، المشروع `truelayer-vdp-anubis`. مشروع من�
   (crawler/js_analysis/browser_discovery)؛ الـdefault plan فيه 39 collector ومحدش منهم
   `content_discovery` (opt-in)؛ وعند rate 1/ث و`dirs.txt` 4753 كلمة = ~78 دقيقة لكل مضيف،
   و`content_discovery` timeout=300s وبيرمي النتايج الجزئية عند الـtimeout.
+
+## 2026-12-15 — content_discovery: حفظ الجزئي + cursor/chunks + baseline skip + رفع الـrate
+- `app/collectors/content_discovery.py`:
+  - الـwordlist بيتقسم chunks حسب الـrate (`chunk_size`: 120 ثانية طلبات، بين 20 و500 كلمة؛
+    timeout لكل chunk = وقت الطلبات + 45s وبحد أقصى 300s) بدل رمي الـwordlist كله على
+    feroxbuster وضياعه عند timeout.
+  - cursor في `projects/<name>/content_discovery_state.json` لكل مضيف (`offset`، `done`)؛
+    كل سكان بيعمل chunk واحد لكل مضيف (bounded) والسكان اللي بعده يكمّل من `offset`؛
+    تغيّر الـwordlist (digest) يصفّر الـcursor تلقائيًا.
+  - لو chunk خلص بالـtimeout: النتايج الجزئية من تقرير feroxbuster الجزئي **بتتحفظ**
+    والـcursor **مايتحركش** (مفيش كلمات تتخطى).
+  - baseline probe لمسار عشوائي قبل أي brute force: 2xx (SPA soft-404) أو 403/429/503
+    (WAF) → المضيف يتخطى؛ 404/401 → يتقبل. `_usable_base` بيستخدم `scope.urlopen`
+    (budget + scope + header profile).
+  - متغيرات جديدة: `UDJAT_CONTENT_WORDLIST` لاختيار wordlist، و`UDJAT_CONTENT_HOSTS`
+    لقائمة مضيفين صريحة (تتخطى ترتيب `_alive_hosts`؛ استبعدنا Zendesk/الطرف التالت
+    من التشغيل على bitoasis-vdp).
+  - `_limits` زي ما هي (rate من target_budget)، وكل chunk على feroxbuster بـ`--rate-limit`؛
+    هيدر البرنامج (`X-HackerOne-Research`) بيتضاف تلقائيًا من header profile عبر `_shell.run`.
+- اختبارات: `tests/test_content_discovery_resume.py` (14) + `test_content_nikto_collectors` +
+  `test_fixes_2026_12_15` = 62 OK على كالي؛ `scripts/update_docs.py --check` = current.
+- bitoasis-vdp: `target_budget` rate اترفع من 1.0 إلى 5.0 (program rate_cap=10) وبـburst 2،
+  inflight 2. تشغيل `content_discovery` على 6 مضيفات JSON 404 baseline:
+  `api`, `api-learn`, `lb`, `r`, `webhook`, `wss` بـchunks 500 كلمة (≈100s/مضيف/سكان).

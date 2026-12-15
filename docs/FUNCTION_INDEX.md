@@ -4267,14 +4267,26 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_wordlist()` | 43 | راجع التنفيذ والـcallers في الملف. |
-| `parse_feroxbuster_report(text: str)` | 51 | Pure parser: feroxbuster --json NDJSON -> {url,status} rows. |
-| `parse_dirsearch_report(text: str)` | 78 | Pure parser: dirsearch --format=json -> {url,status} rows. |
-| `_base_for(host: str)` | 105 | راجع التنفيذ والـcallers في الملف. |
-| `_limits(project: Project)` | 119 | (max_hosts, requests_per_second) for this project. |
-| `_engine(base: str, out: Path, words: Path, rate: int=1)` | 143 | راجع التنفيذ والـcallers في الملف. |
-| `_alive_hosts(project: Project, cap: int=MAX_HOSTS)` | 161 | راجع التنفيذ والـcallers في الملف. |
-| `run(project: Project, workdir: Path)` | 172 | راجع التنفيذ والـcallers في الملف. |
+| `_wordlist()` | 59 | راجع التنفيذ والـcallers في الملف. |
+| `_read_words(path: Path)` | 72 | Wordlist lines without comments/blank lines; order is preserved. |
+| `chunk_size(rate: int, total: int | None=None)` | 87 | Words per chunk for a given requests/second rate. |
+| `_chunk_timeout(count: int, rate: int)` | 95 | Timeout for one chunk: request time + startup/teardown slack. |
+| `_digest(words: list[str])` | 101 | راجع التنفيذ والـcallers في الملف. |
+| `_state_path(project: Project)` | 105 | راجع التنفيذ والـcallers في الملف. |
+| `_load_state(project: Project, words: list[str], wordlist: Path)` | 109 | Load the cursor file; a changed wordlist resets every offset. |
+| `_save_state(project: Project, state: dict)` | 130 | راجع التنفيذ والـcallers في الملف. |
+| `_now()` | 141 | راجع التنفيذ والـcallers في الملف. |
+| `_host_override()` | 145 | راجع التنفيذ والـcallers في الملف. |
+| `baseline_rejects(status: int, content_type: str, body: bytes=b'')` | 150 | True when the unknown-path response makes brute force pure noise. |
+| `_usable_base(host: str)` | 162 | Probe one random path; return the usable base URL or None to skip. |
+| `parse_feroxbuster_report(text: str)` | 200 | Pure parser: feroxbuster --json NDJSON -> {url,status} rows. |
+| `parse_dirsearch_report(text: str)` | 227 | Pure parser: dirsearch --format=json -> {url,status} rows. |
+| `_base_for(host: str)` | 254 | راجع التنفيذ والـcallers في الملف. |
+| `_limits(project: Project)` | 268 | (max_hosts, requests_per_second) for this project. |
+| `_engine(base: str, out: Path, words: Path, rate: int=1)` | 292 | راجع التنفيذ والـcallers في الملف. |
+| `_alive_hosts(project: Project, cap: int=MAX_HOSTS)` | 310 | راجع التنفيذ والـcallers في الملف. |
+| `_candidates(project: Project, cap: int)` | 321 | Hosts to try now, and the effective cap. |
+| `run(project: Project, workdir: Path)` | 334 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/collectors/crawler.py
 
@@ -9487,6 +9499,36 @@
 | `PromotionTests.test_repeat_confirmation_dedupes_onto_one_row(self)` | 74 | راجع التنفيذ والـcallers في الملف. |
 | `PromotionTests.test_unknown_playbook_falls_back_to_info_category(self)` | 81 | راجع التنفيذ والـcallers في الملف. |
 | `PromotionTests.test_promote_ignores_non_confirmed_results(self)` | 91 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_content_discovery_resume.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `ChunkMathTests.test_chunk_size_scales_with_rate_and_is_bounded(self)` | 23 | راجع التنفيذ والـcallers في الملف. |
+| `ChunkMathTests.test_chunk_timeout_has_slack_and_stays_bounded(self)` | 30 | راجع التنفيذ والـcallers في الملف. |
+| `WordlistTests.test_comments_and_blank_lines_are_dropped(self)` | 36 | راجع التنفيذ والـcallers في الملف. |
+| `WordlistTests.test_env_path_overrides_the_bundled_wordlist(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `BaselineTests.test_soft_200_spa_fallback_is_rejected(self)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `BaselineTests.test_waf_403_and_429_are_rejected(self)` | 57 | راجع التنفيذ والـcallers في الملف. |
+| `BaselineTests.test_clean_404_and_401_are_usable(self)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `UsableBaseTests._response(status, ctype)` | 69 | راجع التنفيذ والـcallers في الملف. |
+| `UsableBaseTests._response.Resp.__init__(self)` | 73 | راجع التنفيذ والـcallers في الملف. |
+| `UsableBaseTests._response.Resp.read(self, _n=None)` | 76 | راجع التنفيذ والـcallers في الملف. |
+| `UsableBaseTests._response.Resp.__enter__(self)` | 79 | راجع التنفيذ والـcallers في الملف. |
+| `UsableBaseTests._response.Resp.__exit__(self, *_exc)` | 82 | راجع التنفيذ والـcallers في الملف. |
+| `UsableBaseTests.test_spa_200_baseline_is_skipped(self)` | 87 | راجع التنفيذ والـcallers في الملف. |
+| `UsableBaseTests.test_cloudflare_403_baseline_is_skipped(self)` | 92 | راجع التنفيذ والـcallers في الملف. |
+| `UsableBaseTests.test_clean_404_baseline_returns_the_base(self)` | 98 | راجع التنفيذ والـcallers في الملف. |
+| `ResumeTests.setUp(self)` | 106 | راجع التنفيذ والـcallers في الملف. |
+| `ResumeTests.tearDown(self)` | 119 | راجع التنفيذ والـcallers في الملف. |
+| `ResumeTests._run(self, *, timed_out=False, env=None, hosts=('h.test',), usable=None, chunk=4)` | 122 | راجع التنفيذ والـcallers في الملف. |
+| `ResumeTests._run.fake_run(argv, timeout=None, **kwargs)` | 126 | راجع التنفيذ والـcallers في الملف. |
+| `ResumeTests._state(self)` | 155 | راجع التنفيذ والـcallers في الملف. |
+| `ResumeTests.test_partial_results_are_kept_on_timeout_and_cursor_does_not_move(self)` | 159 | راجع التنفيذ والـcallers في الملف. |
+| `ResumeTests.test_cursor_resumes_from_the_next_chunk(self)` | 166 | راجع التنفيذ والـcallers في الملف. |
+| `ResumeTests.test_changed_wordlist_resets_the_old_cursor(self)` | 187 | راجع التنفيذ والـcallers في الملف. |
+| `ResumeTests.test_env_host_override_is_used_instead_of_alive_hosts(self)` | 196 | راجع التنفيذ والـcallers في الملف. |
+| `ResumeTests.test_rejected_baseline_host_is_skipped(self)` | 201 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_content_nikto_collectors.py
 

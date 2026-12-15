@@ -5,18 +5,28 @@ crawler, form/menu routes and param_discovery. Every request rides the metered
 gateway (`feroxbuster -p`, `dirsearch --proxy`), and both engines are read-only
 GET discovery.
 
+A run takes a bounded slice per host: the wordlist is walked in chunks and a
+per-project cursor in ``content_discovery_state.json`` records where each host
+stopped, so the next scan continues instead of restarting at word 0. A chunk
+that hits its timeout still keeps the responses the engine already wrote to
+its JSON report; its cursor is NOT advanced, so no word is skipped. Hosts whose
+unknown-path baseline is a 403/429 wall or a 2xx soft-404 (SPA fallback) are
+skipped: brute force there only burns the target budget.
+
 Outputs become `endpoint` findings (endpoint_source=content_discovery) so the
 crawler's merged surface, param_discovery and the graph see the same rows.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
 import re
 import urllib.error
 import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 
 from app import db, scope
@@ -33,18 +43,157 @@ MAX_ROWS = 200
 TIMEOUT = 300
 RATE = 20
 THREADS = 4
-#: Ceiling on how many hosts one run may raise through UDJAT_CONTENT_MAX_HOSTS.
+#: Ceiling on how many hosts one run may scan through UDJAT_CONTENT_MAX_HOSTS.
 HOST_CAP_LIMIT = 200
+#: Target seconds of requests per chunk; rate * CHUNK_SECONDS words, clamped.
+CHUNK_SECONDS = 120
+CHUNK_MIN = 20
+CHUNK_MAX = 500
+STATE_NAME = "content_discovery_state.json"
+BASELINE_PATH = "/udjat-404-probe-7f3a"
 UA = "Mozilla/5.0 (Udjat content_discovery)"
 SAFE = re.compile(r"[^a-z0-9_.-]+")
 KEEP_STATUS = {200, 204, 301, 302, 307, 401, 403}
 
 
 def _wordlist() -> Path | None:
-    for candidate in (WORDLISTS_DIR / "dirs" / "dirs.txt",
-                      WORDLISTS_DIR / "dirs" / "common.txt"):
+    override = os.environ.get("UDJAT_CONTENT_WORDLIST", "").strip()
+    candidates: list[Path] = []
+    if override:
+        candidates.append(Path(override).expanduser())
+    candidates += [WORDLISTS_DIR / "dirs" / "dirs.txt",
+                   WORDLISTS_DIR / "dirs" / "common.txt"]
+    for candidate in candidates:
         if candidate.exists():
             return candidate
+    return None
+
+
+def _read_words(path: Path) -> list[str]:
+    """Wordlist lines without comments/blank lines; order is preserved."""
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return []
+    words: list[str] = []
+    for line in text.splitlines():
+        word = line.strip()
+        if not word or word.startswith("#"):
+            continue
+        words.append(word)
+    return words
+
+
+def chunk_size(rate: int, total: int | None = None) -> int:
+    """Words per chunk for a given requests/second rate."""
+    size = max(CHUNK_MIN, min(CHUNK_MAX, int(CHUNK_SECONDS * max(1, int(rate)))))
+    if total:
+        size = min(size, max(1, int(total)))
+    return max(1, size)
+
+
+def _chunk_timeout(count: int, rate: int) -> int:
+    """Timeout for one chunk: request time + startup/teardown slack."""
+    needed = int(count / max(1, int(rate))) + 45
+    return max(60, min(TIMEOUT, needed))
+
+
+def _digest(words: list[str]) -> str:
+    return hashlib.sha256("\n".join(words).encode("utf-8", "replace")).hexdigest()
+
+
+def _state_path(project: Project) -> Path:
+    return Path(project.project_dir) / STATE_NAME
+
+
+def _load_state(project: Project, words: list[str], wordlist: Path) -> dict:
+    """Load the cursor file; a changed wordlist resets every offset."""
+    fresh = {"version": 1,
+             "wordlist": {"path": str(wordlist), "count": len(words),
+                          "digest": _digest(words)},
+             "hosts": {}}
+    try:
+        data = json.loads(_state_path(project).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return fresh
+    if not isinstance(data, dict):
+        return fresh
+    meta = data.get("wordlist") if isinstance(data.get("wordlist"), dict) else {}
+    if meta.get("digest") != fresh["wordlist"]["digest"]:
+        return fresh
+    hosts = data.get("hosts") if isinstance(data.get("hosts"), dict) else {}
+    fresh["hosts"] = {str(host): dict(row) for host, row in hosts.items()
+                      if isinstance(row, dict)}
+    return fresh
+
+
+def _save_state(project: Project, state: dict) -> None:
+    path = _state_path(project)
+    tmp = path.with_name(path.name + ".tmp")
+    try:
+        tmp.write_text(json.dumps(state, indent=2, sort_keys=True),
+                       encoding="utf-8")
+        os.replace(tmp, path)
+    except OSError as exc:
+        log.warning("content_discovery: could not write state %s: %s", path, exc)
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _host_override() -> list[str]:
+    raw = os.environ.get("UDJAT_CONTENT_HOSTS", "")
+    return [host.strip() for host in raw.split(",") if host.strip()]
+
+
+def baseline_rejects(status: int, content_type: str, body: bytes = b"") -> bool:
+    """True when the unknown-path response makes brute force pure noise.
+
+    A 2xx on a random path is a soft-404 (SPA fallback returns 200 for every
+    route), and 403/429/503 is a WAF/challenge wall. Neither can tell a real
+    path from a missing one.
+    """
+    if 200 <= int(status) < 300:
+        return True
+    return int(status) in (403, 429, 503)
+
+
+def _usable_base(host: str) -> str | None:
+    """Probe one random path; return the usable base URL or None to skip."""
+    for scheme in ("https", "http"):
+        url = f"{scheme}://{host}{BASELINE_PATH}"
+        req = urllib.request.Request(url, headers={"User-Agent": UA})
+        try:
+            with target_urlopen(req, timeout=12) as resp:
+                status = int(getattr(resp, "status", 200) or 200)
+                ctype = (resp.headers.get("content-type", "")
+                         if getattr(resp, "headers", None) else "")
+                if baseline_rejects(status, ctype):
+                    log.info("content_discovery: skipped %s (baseline %s %s)",
+                             host, status, ctype)
+                    return None
+                return f"{scheme}://{host}"
+        except urllib.error.HTTPError as exc:
+            ctype = ((exc.headers.get("content-type") or "")
+                     if exc.headers else "")
+            if baseline_rejects(exc.code, ctype):
+                log.info("content_discovery: skipped %s (baseline HTTP %s)",
+                         host, exc.code)
+                return None
+            return f"{scheme}://{host}"
+        except PermissionError as exc:
+            log.warning("content_discovery: baseline refused for %s: %s",
+                        host, exc)
+            return None
+        except urllib.error.URLError as exc:
+            last = exc
+            continue
+        except (OSError, ValueError, TimeoutError) as exc:
+            log.warning("content_discovery: baseline failed for %s: %s",
+                        host, exc)
+            return None
+    log.warning("content_discovery: unreachable %s: %s", host, last)
     return None
 
 
@@ -169,43 +318,86 @@ def _alive_hosts(project: Project, cap: int = MAX_HOSTS) -> list[str]:
     return (db.scan_hostnames(project) or [project.root_target])[:cap]
 
 
+def _candidates(project: Project, cap: int) -> tuple[list[str], int]:
+    """Hosts to try now, and the effective cap.
+
+    UDJAT_CONTENT_HOSTS is an explicit operator list (programme scope rules
+    such as excluded Zendesk hosts stay outside the code); without it the
+    alive hosts are considered up to the normal cap.
+    """
+    override = _host_override()
+    if override:
+        return override[:HOST_CAP_LIMIT], HOST_CAP_LIMIT
+    return _alive_hosts(project, HOST_CAP_LIMIT), cap
+
+
 def run(project: Project, workdir: Path) -> list[Finding]:
-    words = _wordlist()
-    if words is None:
+    words_path = _wordlist()
+    if words_path is None:
         log.warning("content_discovery: no directory wordlist under %s",
                     WORDLISTS_DIR)
         return []
+    words = _read_words(words_path)
+    if not words:
+        log.warning("content_discovery: wordlist %s is empty", words_path)
+        return []
+    state = _load_state(project, words, words_path)
     findings: list[Finding] = []
     attempted = 0
+    timed_out_chunks = 0
     cap, rate = _limits(project)
-    for host in _alive_hosts(project, cap):
+    candidates, cap = _candidates(project, cap)
+    size = chunk_size(rate)
+    for host in candidates:
+        if attempted >= cap:
+            break
+        prior = state["hosts"].get(host) or {}
+        try:
+            offset = max(0, int(prior.get("offset") or 0))
+        except (TypeError, ValueError):
+            offset = 0
+        if prior.get("done") or offset >= len(words):
+            if prior:
+                state["hosts"][host] = {**prior, "done": True,
+                                        "offset": len(words)}
+            continue
         try:
             scope.check_or_raise(host, project.project_dir)
         except PermissionError as exc:
             log.warning("content_discovery: out-of-scope host skipped: %s", exc)
             continue
-        base = _base_for(host)
+        base = _usable_base(host)
         if base is None:
             continue
-        spec = _engine(base, workdir / f"content-{SAFE.sub('-', host)}.json",
-                       words, rate)
+        entry = prior if prior else {"offset": 0, "done": False}
+        state["hosts"][host] = entry
+        chunk = words[offset:offset + size]
+        if not chunk:
+            entry["done"] = True
+            entry["offset"] = len(words)
+            continue
+        safe = SAFE.sub("-", host)
+        chunk_file = workdir / f"content-{safe}-{offset}.txt"
+        chunk_file.write_text("\n".join(chunk) + "\n", encoding="utf-8")
+        out = workdir / f"content-{safe}-{offset}.json"
+        spec = _engine(base, out, chunk_file, rate)
         if spec is None:
             log.warning("content_discovery: no engine on PATH — skipped")
-            return findings
+            break
         argv, engine = spec
         attempted += 1
-        res = _shell.run(argv, timeout=TIMEOUT)
-        if res.returncode in (126, 127) or res.timed_out:
+        timeout = _chunk_timeout(len(chunk), rate)
+        res = _shell.run(argv, timeout=timeout)
+        if res.returncode in (126, 127):
             log.warning("content_discovery: %s skipped for %s (rc=%d): %s",
                         engine, host, res.returncode,
                         (res.stderr or "")[:200])
-            continue
-        out = Path(argv[argv.index("-o") + 1])
+            break
         try:
             text = out.read_text(encoding="utf-8", errors="replace")
         except OSError:
             log.debug("content_discovery: no report for %s (%s)", host, engine)
-            continue
+            text = ""
         rows = (parse_feroxbuster_report(text) if engine == "feroxbuster"
                 else parse_dirsearch_report(text))
         for row in rows:
@@ -217,11 +409,26 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                 service_url=row["url"],
                 raw_json=json.dumps({"status": row["status"],
                                      "engine": engine,
+                                     "chunk_start": offset,
                                      "url": row["url"]})))
+        entry["updated"] = _now()
+        if res.timed_out:
+            # Keep the partial rows, but do not move the cursor past words the
+            # engine may never have reached: the next run retries this chunk.
+            timed_out_chunks += 1
+            entry["last_timed_out"] = True
+            log.warning("content_discovery: %s chunk at word %d timed out "
+                        "after %ss; kept %d row(s), cursor kept",
+                        host, offset, timeout, len(rows))
+        else:
+            entry["offset"] = offset + len(chunk)
+            entry["done"] = entry["offset"] >= len(words)
+            entry["last_timed_out"] = False
+        _save_state(project, state)
     (workdir / "content_discovery.txt").write_text(
-        f"hosts={len(_alive_hosts(project, cap))} attempted={attempted} "
-        f"findings={len(findings)} rate={rate} cap={cap}\n",
+        f"hosts={attempted} findings={len(findings)} rate={rate} cap={cap} "
+        f"chunk={size} words={len(words)} timed_out={timed_out_chunks}\n",
         encoding="utf-8")
-    log.info("content_discovery: %d hosts attempted, %d rows",
-             attempted, len(findings))
+    log.info("content_discovery: %d hosts attempted, %d rows, chunk=%d rate=%d",
+             attempted, len(findings), size, rate)
     return findings

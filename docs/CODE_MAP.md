@@ -789,6 +789,7 @@
 - `tests/test_config_disclosure_probe.py` — Config disclosure: JSON, YAML, properties, public JSON, HTML, catch-all.
 - `tests/test_config_surface.py` — config_surface: method/WebDAV/framing/policy evidence per route.
 - `tests/test_confirmed_promotion.py` — A confirmed check must survive as a security finding, not just a log line.
+- `tests/test_content_discovery_resume.py` — content_discovery budget-safe resume (2026-12-15).
 - `tests/test_content_nikto_collectors.py` — content_discovery (feroxbuster/dirsearch), nikto_scan and paramspider.
 - `tests/test_cookie_evidence.py` — Phase 2 / REQUEST-002: cookie attribute evidence, and its measured FP class.
 - `tests/test_cookie_prefix_probe.py` — Cookie prefix rules: a conforming ``__Host-`` cookie is not a finding, and a
@@ -1556,7 +1557,9 @@
 - `UDJAT_BUDGET_DB` → `app/budget.py`
 - `UDJAT_CAPTURE_DRAIN_WAIT` → `app/endpoint_capture.py`
 - `UDJAT_CAPTURE_TTL_SECONDS` → `app/db.py`
+- `UDJAT_CONTENT_HOSTS` → `app/collectors/content_discovery.py`
 - `UDJAT_CONTENT_MAX_HOSTS` → `app/collectors/content_discovery.py`
+- `UDJAT_CONTENT_WORDLIST` → `app/collectors/content_discovery.py`
 - `UDJAT_DB_DIR` → `app/db.py`
 - `UDJAT_DB_DIR` → `app/web.py`
 - `UDJAT_DEEP_ENUM` → `app/collectors/subdomain_enum.py`
