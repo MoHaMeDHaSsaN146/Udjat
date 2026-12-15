@@ -10007,3 +10007,41 @@ Kali `192.168.211.128`، المشروع `truelayer-vdp-anubis`. مشروع من�
     الأوبريتور: يعمل جلسة ويشغل `--collectors browser_discovery --session <name>`.
 - الـfull suite بعد كل الإصلاحات (`/tmp/udjat-full-20261215c.log`): **5054 tests in 2851.186s
   → OK (skipped=2)**. `update_docs --check` و`build_curriculum_index --check` = current.
+
+## 2026-12-15 — client_storage تأكيد حي: جلسة localStorage للـSPA
+
+- BitOasis مش بيستخدم كوكي ولا bearer عادي؛ الجلسة كلها في `localStorage['token']`:
+  JSON `{accessToken, refreshToken, sessionId, userId, issuedAt, ...}`. عشان كده الجلسة في
+  `sessions.json` بقت تقبل `storage` (JSON object key→string): حد 50 مفتاح، 8000 حرف للقيمة،
+  16000 إجمالي، رفض control chars، والقيم مش بتظهر تاني (الـredaction بيعرض الأسماء بس).
+- `sessions.storage_for` مضيف-locked وhttps_only زي `jar_for`/`headers_for`؛
+  `browser/session.storage_for_url`؛ و`headers_for_url` بقى ما يرفضش جلسة فيها storage بس.
+- `browser/manager.py`: `BrowserManager(..., storage=...)` بيكتب القيم الحرفية في localStorage
+  بـinit script قبل سكربتات الصفحة (بعد مفاتيح bearer العادية عشان الـseed الدقيق يكسب).
+- `browser/guard.py`: بيفهم `!host` deny entries؛ `browser_discovery._scope_allowlist` بيحوّل
+  قواعد الـscope (host/wildcard/port/deny) للجارد عشان API الـSPA يشتغل؛ قواعد الـpath/
+  network/universal بتفضل fail-closed. الـpacing بقى `min(8, target_budget rate)` مش 8/ث ثابت.
+- `web.py` + `templates/sessions.html`: حقل "localStorage seed" في فورم الجلسة + عرض أسماء
+  المفاتيح فقط.
+- اختبارات: `tests/test_session_storage_seed.py` (12 OK) + 114 OK مع الملفات المرتبطة.
+  `update_docs.py --check` = current. كوميت `28dcc74`.
+- تأكيد حي على `bitoasis-vdp` (كالي): جلسة `bitoasis-operator` (host `bitoasis.net`، https_only،
+  storage من نسخة الأوبريتور)، `base_url` = `https://bitoasis.net`، سكان 5
+  `--collectors browser_discovery --session bitoasis-operator` (budget 1/ث).
+  - `client_storage` finding اتسجل في DB: `localStorage key 'sessionId' carries token-key
+    (24 chars)` (host `bitoasis.net`, scan 5). مفتاح `token` نفسه مكانش موجود وقت قراءة
+    الـstorage (الصفحة غالبًا مسحته لما راجعت الجلسة؛ الأوبريتور كان بيعمل لوجين/verify في نفس
+    الوقت فالتوكن يحتمل اتبدّل بالتدوير). مسار القراءة والـfinding نفسه شغال حي.
+  - `browser-discovery.json`: opened=10 links=160 requests=2 endpoints=2 params=0 persisted=2؛
+    150 DOM route click فشلوا، والـcheckpoint partial بسبب `opened<20` و`params<10`.
+  - الجارد منع المضيفات الخارجية (fonts.googleapis، googletagmanager، freshchat، amplitude،
+    clevertap، hcaptcha) ومنع `blog.bitoasis.net` (deny من الـscope)؛ المسموح `bitoasis.net` + `*.bitoasis.net`.
+- تحليل لينك `/en/verify-ip-address?email=...&token=...`: الصفحة بتنادي
+  `profileService.verifyIp(email, token)` اللي يبني mutation `confirmIpAddress(email:"${n}",
+  token:"${r}")` بالـstring interpolation من query params (في `chunk-YQQF2ZVS.js`). لكن الراوت
+  عليه guard `Nc` (لو فيه token في localStorage → redirect `/dashboard`، يعني guest-only)،
+  والاستدعاء `api.get(query, null, false)` مش بيضيف Authorization ولا X-BO-SESSION-ID → الطلب
+  مجهول الهوية دايمًا. فالحقن ده مش بيوصل لسياق مصادَق ومش Critical.
+  - متبقي كـdossier (mutation على حساب الأوبريتور — مش اتشغلت): إعادة استخدام التوكن القديم،
+    ربط التوكن بالإيميل، رسائل الخطأ (email enumeration)، وتسريب email+token لسكربتات الطرف
+    التالت (GTM/analytics) في الصفحة.
