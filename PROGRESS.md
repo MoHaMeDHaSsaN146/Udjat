@@ -9994,4 +9994,16 @@ Kali `192.168.211.128`، المشروع `truelayer-vdp-anubis`. مشروع من�
   الأربعة كلهم في `test_lab_training_ground_truth` بسبب fallback لـ`project.root_target`
   لسكان مفيهوش target → اتصلح (كوميت إضافي: السكان بدون target يرجع كل المضيفات)، وإعادة
   تشغيل `test_lab_training_ground_truth` = RC 0 (tp=33 fp=0 fn=0) و`test_scan_targets` 7 OK.
-- التأكيد الحي على هدف حقيقي (بند 6) لسه مؤجل.
+- التأكيد الحي (بند 6) اتعمل على `bitoasis-vdp` (كالي، population: /home/kali/udjat-run):
+  هيدر جديد `hackerone-anubis-x` (`X-HackerOne-Research: anubis_x`، required) واتربط بالمشروع
+  (`--verify-headers`: ok)، سكان جديد رقم 4 (`crawler,js_analysis`, budget 1/s).
+  - الـPII noise: `pii_exposure` = **0** في سكان 4 (كانت 11 في سكان 3) رغم إن endpoint_capture
+    التقط 10 ردود → الإصلاح شغال حي.
+  - C2/C4/C5 حي: `crawler-retry.json` فيه 16 مضيف متخطي + katana timeout (dr-webhook، 21.5s)،
+    و`scan_checkpoints.detail` فيه سبب الـpartial (`hakrawler: no output ...; tool exited 124; katana: timed out`).
+  - `graphql_operation` = 0: الـ15 JS ملف اللي اتسحبوا مفيهمش عمليات GraphQL ولا endpoint
+    `/graphql` في المخزون → المسار متغطي بالاختبارات بس، مش متأكد حي على الهدف ده.
+  - `client_storage`: محتاج جلسة BitOasis محفوظة (لوجين + OTP) — المشروع مالوش جلسة، فهيخطة
+    الأوبريتور: يعمل جلسة ويشغل `--collectors browser_discovery --session <name>`.
+- الـfull suite بعد كل الإصلاحات (`/tmp/udjat-full-20261215c.log`): **5054 tests in 2851.186s
+  → OK (skipped=2)**. `update_docs --check` و`build_curriculum_index --check` = current.
