@@ -6556,11 +6556,11 @@
 | `_depth(path: str)` | 54 | راجع التنفيذ والـcallers في الملف. |
 | `_worst(categories: list[str])` | 58 | راجع التنفيذ والـcallers في الملف. |
 | `_host_node(host: dict, root: str)` | 66 | راجع التنفيذ والـcallers في الملف. |
-| `_dir_node(host: str, path: str)` | 92 | راجع التنفيذ والـcallers في الملف. |
-| `_endpoint_node(endpoint: dict)` | 109 | راجع التنفيذ والـcallers في الملف. |
-| `_layout(nodes: list[dict], root: str)` | 140 | Place the domain at the centre and subdomains in a ring around it. |
-| `build(project, scan_id: int | None=None)` | 192 | Build the unified graph payload from one Target Model snapshot. |
-| `build.edge(source: str, target: str, kind: str, evidence: str='', **extra)` | 204 | راجع التنفيذ والـcallers في الملف. |
+| `_dir_node(host: str, path: str)` | 97 | راجع التنفيذ والـcallers في الملف. |
+| `_endpoint_node(endpoint: dict)` | 114 | راجع التنفيذ والـcallers في الملف. |
+| `_layout(nodes: list[dict], root: str)` | 145 | Place the domain at the centre and subdomains in a ring around it. |
+| `build(project, scan_id: int | None=None)` | 197 | Build the unified graph payload from one Target Model snapshot. |
+| `build.edge(source: str, target: str, kind: str, evidence: str='', **extra)` | 209 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/target_map.py
 
@@ -6596,7 +6596,9 @@
 | `_edge_rows(db_path: Path)` | 159 | راجع التنفيذ والـcallers في الملف. |
 | `_page_edges(project, inventory: list[dict], endpoints_by_url: dict[str, int])` | 166 | Stored page edges + form-submit edges derived from captured forms. |
 | `_page_edges.add(source_id, target_id, source_url, target_url, kind, method='', evidence='', source_mode='unknown')` | 174 | راجع التنفيذ والـcallers في الملف. |
-| `build(project, scan_id: int | None=None)` | 239 | Build the complete, bounded Target Model projection. |
+| `_root_domain(project, host_rows)` | 239 | راجع التنفيذ والـcallers في الملف. |
+| `_is_external_host(hostname: str, root: str)` | 253 | True for a host outside the target's own domain tree (external_ref). |
+| `build(project, scan_id: int | None=None)` | 262 | Build the complete, bounded Target Model projection. |
 
 ## app/tech_confidence.py
 
@@ -11053,6 +11055,15 @@
 | `TrufflehogParserTests.test_verified_flag_and_git_metadata_are_read(self)` | 31 | راجع التنفيذ والـcallers في الملف. |
 | `TrufflehogParserTests.test_malformed_and_empty_lines_are_skipped(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
 | `TrufflehogParserTests.test_missing_binary_is_a_clean_skip(self)` | 48 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_graph_external_2026_12_15.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `ExternalHostGraphTests.setUp(self)` | 12 | راجع التنفيذ والـcallers في الملف. |
+| `ExternalHostGraphTests.test_snapshot_marks_external_hosts_and_keeps_them_out_of_subdomains(self)` | 24 | راجع التنفيذ والـcallers في الملف. |
+| `ExternalHostGraphTests.test_graph_keeps_external_host_with_its_own_edge_kind(self)` | 33 | راجع التنفيذ والـcallers في الملف. |
+| `ExternalHostGraphTests.test_template_has_the_hidden_by_default_external_toggle(self)` | 50 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_graphql_depth_probe.py
 

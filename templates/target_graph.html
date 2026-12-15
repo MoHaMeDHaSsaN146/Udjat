@@ -28,6 +28,7 @@
     <label><input type="checkbox" class="tg-kind" value="file"> files <span class="muted">(static js/css/img — off by default)</span></label>>
     <label><input type="checkbox" class="tg-kind" value="dir" checked> dirs</label>
     <label><input type="checkbox" class="tg-kind" value="host" checked> hosts</label>
+    <label><input type="checkbox" id="tg-show-external"> external hosts <span class="muted">(off by default)</span></label>
     <label><input type="checkbox" id="tg-only-findings"> findings only</label>
   </div>
   <div class="tg-filter">
@@ -139,6 +140,7 @@
     });
   }
   function visible(node){
+    if (node.external && !document.getElementById("tg-show-external").checked) return false;
     var only = document.getElementById("tg-only-findings").checked;
     if (only && !(node.finding_count || 0)) return false;
     var kinds = {};
@@ -160,8 +162,10 @@
       shown[node.id] = ok;
       nodesDS.update({id:node.id, hidden:!ok});
     });
+    var showExternal = document.getElementById("tg-show-external").checked;
     edgesDS.update(allEdges.map(function(edge){
-      return {id:edge.id, hidden:!(shown[edge.from] && shown[edge.to] && edgeKinds[edge._kind])};
+      var kindOk = edge._kind === "references_external" ? showExternal : edgeKinds[edge._kind];
+      return {id:edge.id, hidden:!(shown[edge.from] && shown[edge.to] && kindOk)};
     }));
     var n = Object.keys(shown).filter(function(id){ return shown[id]; }).length;
     counts.textContent = n + " / " + allNodes.length + " nodes · " + allEdges.length + " edges";
@@ -171,7 +175,7 @@
     if (!box) return;
     box.innerHTML = "";
     var nodes = graph.nodes || [];
-    var hosts = nodes.filter(function(n){ return n.type === "domain" || n.type === "host"; });
+    var hosts = nodes.filter(function(n){ return (n.type === "domain" || n.type === "host") && !n.external; });
     hosts.sort(function(a, b){
       if (a.type !== b.type) return a.type === "domain" ? -1 : 1;
       return String(a.label).localeCompare(String(b.label));
@@ -271,6 +275,7 @@
       facts.appendChild(dt); facts.appendChild(dd);
     }
     fact("type", node.type);
+    if (node.external) fact("external", "yes — outside the target domain (external_ref)");
     fact("method", node.method);
     fact("path", node.path);
     fact("status", node.status);
@@ -350,7 +355,7 @@
           if (found) renderDetail(found);
         }
       });
-      document.querySelectorAll(".tg-kind, .tg-ekind, #tg-only-findings").forEach(function(cb){
+      document.querySelectorAll(".tg-kind, .tg-ekind, #tg-only-findings, #tg-show-external").forEach(function(cb){
         cb.onchange = applyFilters;
       });
       document.getElementById("tg-search").oninput = applyFilters;
@@ -367,6 +372,7 @@
       };
       counts.textContent = graph.counts.nodes + " nodes · " + graph.counts.edges +
         " edges · " + graph.counts.findings + " findings" +
+        (graph.counts.external ? " · " + graph.counts.external + " external hidden" : "") +
         (graph.counts.truncated ? " (capped)" : "");
       renderDirBrowser(graph);
       applyFilters();

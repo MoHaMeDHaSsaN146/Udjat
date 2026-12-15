@@ -69,13 +69,18 @@ def _host_node(host: dict, root: str) -> dict:
     label = hostname
     if waf:
         label += "\nwaf: " + ", ".join(waf[:3])
-    is_domain = bool(host.get("is_root")) or hostname.lower() == root.lower()
+    external = bool(host.get("external"))
+    is_domain = (not external) and (bool(host.get("is_root"))
+                                    or hostname.lower() == root.lower())
+    if external:
+        label += "\nexternal"
     return {
         "id": "host:" + hostname,
         "label": label,
-        "kind": "domain" if is_domain else "host",
+        "kind": "external" if external else ("domain" if is_domain else "host"),
         "type": "domain" if is_domain else "host",
         "hostname": hostname,
+        "external": external,
         "status": host.get("status") or "unknown",
         "waf": waf,
         "tech": list(host.get("tech") or []),
@@ -228,7 +233,15 @@ def build(project, scan_id: int | None = None) -> dict:
         nodes[node["id"]] = node
         root_host = node
     for node in nodes.values():
-        if node is not root_host and node["type"] == "host":
+        if node is root_host or node["type"] != "host":
+            continue
+        if node.get("external"):
+            # B2: a third-party host (external_ref / unconfirmed asset) is not
+            # a subdomain. It keeps its own edge kind so the UI can hide it
+            # unless the operator asks to show external hosts.
+            edge(root_host["id"], node["id"], "references_external",
+                 "external host referenced by the target")
+        else:
             edge(root_host["id"], node["id"], "contains_host",
                  "subdomain of " + root)
 
@@ -292,8 +305,10 @@ def build(project, scan_id: int | None = None) -> dict:
                  str(relation.get("evidence") or ""))
 
     ordered_nodes = sorted(nodes.values(), key=lambda node: (
-        0 if node["type"] == "domain" else 1 if node["type"] == "host"
-        else 2 if node["type"] == "dir" else 3, node["id"]))
+        0 if node["type"] == "domain"
+        else 2 if node.get("external")
+        else 1 if node["type"] == "host"
+        else 3 if node["type"] == "dir" else 4, node["id"]))
     _layout(ordered_nodes, root)
     allowed = {node["id"] for node in ordered_nodes}
     ordered_edges = [item for key, item in sorted(edges.items())
@@ -312,7 +327,9 @@ def build(project, scan_id: int | None = None) -> dict:
             "nodes": len(ordered_nodes),
             "edges": len(ordered_edges),
             "hosts": sum(1 for node in ordered_nodes
-                         if node["type"] in ("domain", "host")),
+                         if node["type"] in ("domain", "host")
+                         and not node.get("external")),
+            "external": sum(1 for node in ordered_nodes if node.get("external")),
             "endpoints": sum(1 for node in ordered_nodes
                              if node.get("kind") == "endpoint"),
             "params": int((snapshot.get("counts") or {}).get("params") or 0),
@@ -325,7 +342,9 @@ def build(project, scan_id: int | None = None) -> dict:
         "note": ("Domain-centred radial layout from the shared Target Model. "
                  "WAF/tech are labels on the host node; params/forms are "
                  "endpoint attributes. Page edges come from stored links, "
-                 "calls and captured forms; missing targets stay in the export."),
+                 "calls and captured forms; missing targets stay in the export. "
+                 "External hosts (external_ref) stay in the data with "
+                 "external=true and are hidden by default in the UI."),
     }
 
 

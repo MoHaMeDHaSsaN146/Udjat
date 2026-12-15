@@ -236,6 +236,29 @@ def _page_edges(project, inventory: list[dict],
     return edges, unresolved
 
 
+def _root_domain(project, host_rows) -> str:
+    raw = str(getattr(project, "root_target", "") or "").strip().lower()
+    if "://" in raw:
+        raw = urllib.parse.urlsplit(raw).hostname or raw
+    elif raw:
+        raw = urllib.parse.urlsplit("//" + raw).hostname or raw
+    if raw:
+        return raw
+    for row in host_rows:
+        if row.get("is_root") and row.get("hostname"):
+            return str(row["hostname"]).lower()
+    return ""
+
+
+def _is_external_host(hostname: str, root: str) -> bool:
+    """True for a host outside the target's own domain tree (external_ref)."""
+    name = str(hostname or "").lower().strip(".")
+    base = str(root or "").lower().strip(".")
+    if not name or not base:
+        return False
+    return name != base and not name.endswith("." + base)
+
+
 def build(project, scan_id: int | None = None) -> dict:
     """Build the complete, bounded Target Model projection.
 
@@ -268,13 +291,16 @@ def build(project, scan_id: int | None = None) -> dict:
     inventory = inventory[:MAX_ENDPOINTS]
 
     hosts: list[dict] = []
+    root_domain = _root_domain(project, host_rows)
     for row in host_rows:
         hostname = str(row.get("hostname") or "").lower()
+        external = _is_external_host(hostname, root_domain)
         hosts.append({
             "id": row.get("id"),
             "hostname": hostname,
             "parent_domain": str(row.get("parent_domain") or "").lower(),
-            "is_root": bool(row.get("is_root")),
+            "is_root": bool(row.get("is_root")) and not external,
+            "external": external,
             "status": row.get("status") or "unknown",
             "waf": waf.get(hostname, []),
             "tech": tech.get(hostname, []),
@@ -380,7 +406,9 @@ def build(project, scan_id: int | None = None) -> dict:
         "scan": scan,
         "counts": {
             "hosts": len(hosts),
-            "subdomains": sum(1 for host in hosts if not host["is_root"]),
+            "subdomains": sum(1 for host in hosts
+                              if not host["is_root"] and not host["external"]),
+            "external": sum(1 for host in hosts if host["external"]),
             "endpoints": len(endpoints),
             "params": sum(len(e["params"]) for e in endpoints),
             "forms": sum(len(e["forms"]) for e in endpoints),
@@ -391,7 +419,7 @@ def build(project, scan_id: int | None = None) -> dict:
         },
         "hosts": hosts,
         "subdomains": [host["hostname"] for host in hosts
-                       if not host["is_root"]],
+                       if not host["is_root"] and not host["external"]],
         "endpoints": endpoints,
         "params": all_params,
         "forms": all_forms,

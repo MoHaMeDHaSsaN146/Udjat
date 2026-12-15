@@ -854,6 +854,7 @@
 - `tests/test_fuzzer_words.py` — Wordlist manager: merge ordering, sort, regex filters, SecLists discovery.
 - `tests/test_gate_script.py` — The fast gate must include the focused suites it claims to run.
 - `tests/test_github_recon.py` — github_recon leak engines: trufflehog parser and clean skip behaviour.
+- `tests/test_graph_external_2026_12_15.py` — B2: external hosts stay external in the graph data and are hidden by default.
 - `tests/test_graphql_depth_probe.py` — GraphQL depth: schema-driven nesting, an unlimited twin and a limited one.
 - `tests/test_graphql_introspection_probe.py` — GraphQL introspection: enabled, disabled, and an endpoint that is not GraphQL.
 - `tests/test_graphql_probes.py` — GraphQL batching and three-alias amplification: accepted twins and controls.
