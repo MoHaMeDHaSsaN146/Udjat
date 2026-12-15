@@ -68,7 +68,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                  if h["status"] == "alive"]
     except (OSError, ValueError):
         alive = []
-    hosts = (alive or db.list_hostnames(project.db_path)
+    hosts = (alive or db.scan_hostnames(project)
              or [project.root_target])[:MAX_HOSTS]
     shot_dir = workdir / "screenshots"
     shot_dir.mkdir(parents=True, exist_ok=True)

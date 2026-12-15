@@ -37,7 +37,7 @@ def _resolve(host: str) -> str | None:
 
 def run(project: Project, workdir: Path) -> list[Finding]:
     try:
-        hosts = db.list_hostnames(project.db_path) or []
+        hosts = db.scan_hostnames(project) or []
     except (OSError, ValueError):
         hosts = []
     root = str(project.root_target or "").strip().lower().rstrip(".")

@@ -101,7 +101,7 @@ def parse_droopescan_output(text: str, host: str,
 
 
 def run(project: Project, workdir: Path) -> list[Finding]:
-    hosts = db.list_hostnames(project.db_path) or [project.root_target]
+    hosts = db.scan_hostnames(project) or [project.root_target]
     candidates: list[tuple[str, str]] = []
     for host in hosts:
         try:

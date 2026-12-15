@@ -237,7 +237,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
         log.warning("dns_recon AXFR check failed (rest continue): %s", exc)
 
     prior = _prior_a_records(project.db_path)
-    hosts = db.list_hostnames(project.db_path) or [root]
+    hosts = db.scan_hostnames(project) or [root]
     for host in hosts[:MAX_HOSTS]:
         ips: list[str] = list(dict.fromkeys(prior.get(host, [])))
         if not ips:

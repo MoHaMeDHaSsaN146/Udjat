@@ -562,7 +562,7 @@ def run(project: Project, workdir: Path, on_item=None) -> list[Finding]:
     # old check then emptied the host list and the scan reported zero endpoints
     # as if the site were empty (measured 2026-10-29). Every fetch is still
     # authorized against its concrete URL by scope.urlopen.
-    all_hosts = [h for h in (db.list_hostnames(project.db_path) or [project.root_target])
+    all_hosts = [h for h in (db.scan_hostnames(project) or [project.root_target])
                  if scope.host_is_candidate(h, lines)]
     # Hosts the previous run could not reach (time budget or an engine timeout)
     # go first so the next run resumes with exactly those.

@@ -629,7 +629,7 @@ def reconstruct_sources(workdir: Path, host: str, map_url: str,
 def run(project: Project, workdir: Path) -> list[Finding]:
     root = project.root_target.lower()
     scan_id = db.current_scan_id(project.db_path)
-    hosts = db.list_hostnames(project.db_path) or [root]
+    hosts = db.scan_hostnames(project) or [root]
     endpoints = db.list_endpoints(project.db_path)
     auth = AuthStage(project)
 

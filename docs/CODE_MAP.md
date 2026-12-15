@@ -629,6 +629,7 @@
 - `app/round3_formats.py` — Body-format signatures for the round-3 scenario library (2026-10-27).
 - `app/runtime.py` — Per-run context, collector outcomes, and shared project execution locks.
 - `app/scan.py` — Scan orchestrator: project setup, parallel dependency tiers, DB persistence,
+- `app/scan_targets.py` — P3: per-target scan isolation for collectors.
 - `app/scheduler.py` — Scheduled re-scanning (Phase 8.5): plain thread + sleep.
 - `app/scope.py` — Validated deny-first host/URL policy and redirect-safe target HTTP.
 - `app/scope_import.py` — Offline, fail-closed program-scope import previews; never performs network IO.
@@ -1253,6 +1254,7 @@
 - `tests/test_scan_liveness_status.py` — The status API must distinguish a working scan from a dead-beat one.
 - `tests/test_scan_owner_reconcile.py` — G-28: reconcile closes only scans whose scan thread is really gone.
 - `tests/test_scan_session.py` — Session-bound scan pipeline (operator directive: wire sessions into scans).
+- `tests/test_scan_targets_2026_12_15.py` — P3: a collector works only on the hosts of its own scan target.
 - `tests/test_scheduler_watchlist.py` — Scheduled watchlist sync: due rule and meta bookkeeping (no network).
 - `tests/test_scope_auto.py` — Automatic scope selection must not erase explicit deny rules.
 - `tests/test_scope_nul_byte_decision.py` — The scope normalizer refuses ``%00`` by decision, not by accident.

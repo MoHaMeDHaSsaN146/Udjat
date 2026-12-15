@@ -134,7 +134,7 @@ def parse_wpscan_report(data: object) -> list[dict]:
 
 
 def run(project: Project, workdir: Path) -> list[Finding]:
-    hosts = db.list_hostnames(project.db_path) or [project.root_target]
+    hosts = db.scan_hostnames(project) or [project.root_target]
     candidates: list[str] = []
     for host in hosts:
         try:

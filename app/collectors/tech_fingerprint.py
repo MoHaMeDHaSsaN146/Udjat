@@ -517,7 +517,7 @@ def _version_header_findings(host: str, headers: dict[str, str]) -> list[Finding
 
 
 def run(project: Project, workdir: Path) -> list[Finding]:
-    hosts = db.list_hostnames(project.db_path) or [project.root_target]
+    hosts = db.scan_hostnames(project) or [project.root_target]
     findings: list[Finding] = []
     # The concrete origin (scheme/host/port) the project was created with.
     # Empty for legacy bare-host projects: the old scheme probing stays.

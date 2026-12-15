@@ -113,7 +113,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     except ImportError:
         log.warning("takeover_check skipped: install dnspython")
         return []
-    hosts = db.list_hostnames(project.db_path) or [project.root_target]
+    hosts = db.scan_hostnames(project) or [project.root_target]
     findings: list[Finding] = []
     checked = 0
     stats: dict[str, int] = {}

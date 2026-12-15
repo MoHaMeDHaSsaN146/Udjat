@@ -71,7 +71,7 @@ def _via_python(hosts: list[str]) -> list[Finding]:
 
 
 def run(project: Project, workdir: Path) -> list[Finding]:
-    hosts = db.list_hostnames(project.db_path) or [project.root_target]
+    hosts = db.scan_hostnames(project) or [project.root_target]
     log.info("dns_enum: resolving %d hostnames", len(hosts))
     findings = _via_dnsx(hosts, workdir)
     if findings is None:

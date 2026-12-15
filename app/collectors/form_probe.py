@@ -133,7 +133,7 @@ def _probe(url, param, project, stats=None):
 
 
 def run(project: Project, workdir: Path) -> list[Finding]:
-    hosts = (db.list_hostnames(project.db_path) or [project.root_target])[:2]
+    hosts = (db.scan_hostnames(project) or [project.root_target])[:2]
     findings = []
     stats: dict[str, int] = {}
     for host in hosts:

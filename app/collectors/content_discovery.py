@@ -166,7 +166,7 @@ def _alive_hosts(project: Project, cap: int = MAX_HOSTS) -> list[str]:
     alive = [row["hostname"] for row in summary if row["status"] == "alive"]
     if alive:
         return alive[:cap]
-    return (db.list_hostnames(project.db_path) or [project.root_target])[:cap]
+    return (db.scan_hostnames(project) or [project.root_target])[:cap]
 
 
 def run(project: Project, workdir: Path) -> list[Finding]:

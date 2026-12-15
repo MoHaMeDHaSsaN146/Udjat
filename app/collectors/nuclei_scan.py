@@ -210,7 +210,7 @@ def _persist_wave1(project: Project, scan_id: int, hits: list[dict]) -> int:
 
 
 def run(project: Project, workdir: Path) -> list[Finding]:
-    hosts = db.list_hostnames(project.db_path) or [project.root_target]
+    hosts = db.scan_hostnames(project) or [project.root_target]
     in_scope: list[str] = []
     for h in hosts[:MAX_HOSTS]:
         try:

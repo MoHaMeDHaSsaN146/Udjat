@@ -104,7 +104,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     if not allowed:
         log.info("post_probe: no allowlist, nothing to do")
         return []
-    hosts = (db.list_hostnames(project.db_path) or [project.root_target])[:2]
+    hosts = (db.scan_hostnames(project) or [project.root_target])[:2]
     findings: list[Finding] = []
     for host in hosts:
         for entry in allowed:

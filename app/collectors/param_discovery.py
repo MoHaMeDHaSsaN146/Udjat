@@ -439,7 +439,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                  if h["status"] == "alive"}
     except (OSError, ValueError):
         alive = set()
-    hosts = db.list_hostnames(project.db_path) or [project.root_target]
+    hosts = db.scan_hostnames(project) or [project.root_target]
     # Reachable hosts first — dead ones just burn timeouts.
     hosts = sorted(hosts, key=lambda h: 0 if h in alive else 1)[:15]
     endpoints = db.list_endpoints(project.db_path, limit=MAX_ENDPOINTS * 4)

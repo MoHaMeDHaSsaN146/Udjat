@@ -1121,6 +1121,12 @@ def set_host_status(db_path: Path, hostname: str, status: str, scan_id: int) -> 
         conn.close()
 
 
+def scan_hostnames(project, scan_id: int | None = None) -> list[str]:
+    """P3: hosts a collector may use for this scan's target only."""
+    from app.scan_targets import scan_hostnames as _impl
+    return _impl(project, scan_id)
+
+
 def list_hostnames(db_path: Path) -> list[str]:
     conn = get_conn(db_path)
     try:

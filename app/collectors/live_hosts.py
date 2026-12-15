@@ -308,7 +308,7 @@ def _via_python(hosts: list[str], base_url: str = "") -> list[Finding]:
 
 
 def run(project: Project, workdir: Path) -> list[Finding]:
-    hosts = db.list_hostnames(project.db_path)
+    hosts = db.scan_hostnames(project)
     if not hosts:
         hosts = [project.root_target]
     log.info("live_hosts: probing %d hostnames", len(hosts))

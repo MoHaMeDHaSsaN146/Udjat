@@ -156,7 +156,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
                  if h["status"] == "alive"]
     except (OSError, ValueError):
         alive = []
-    hosts = (alive or db.list_hostnames(project.db_path) or [project.root_target])
+    hosts = (alive or db.scan_hostnames(project) or [project.root_target])
     cf_nets = _cloudflare_nets(workdir)
     findings: list[Finding] = []
     for host in hosts[:MAX_HOSTS]:

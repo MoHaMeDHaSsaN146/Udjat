@@ -133,7 +133,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
     import concurrent.futures
 
     root = project.root_target.lower()
-    hosts = db.list_hostnames(project.db_path) or [root]
+    hosts = db.scan_hostnames(project) or [root]
     names = candidate_names(root, hosts)
     jobs = [(name, provider, url) for name in names
             for provider, url in bucket_urls(name)][:MAX_JOBS]

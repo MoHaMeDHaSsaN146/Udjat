@@ -82,7 +82,7 @@ def _max_hosts() -> int:
 
 
 def run(project: Project, workdir: Path) -> list[Finding]:
-    hosts = db.list_hostnames(project.db_path) or [project.root_target]
+    hosts = db.scan_hostnames(project) or [project.root_target]
     # Every host needs a WAF answer before the card stage decides what to send.
     # The cap is bounded so a large subdomain set cannot turn this into a
     # multi-hour wafw00f loop; the truncation is logged, never silent.

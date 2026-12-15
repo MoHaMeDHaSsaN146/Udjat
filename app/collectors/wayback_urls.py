@@ -126,7 +126,7 @@ def _via_cdx(host: str) -> list[str] | None:
 
 def run(project: Project, workdir: Path) -> list[Finding]:
     root = project.root_target.lower()
-    hosts = db.list_hostnames(project.db_path) or [root]
+    hosts = db.scan_hostnames(project) or [root]
     findings: list[Finding] = []
     seen: set[tuple[str, str]] = set()
     failed_hosts = 0

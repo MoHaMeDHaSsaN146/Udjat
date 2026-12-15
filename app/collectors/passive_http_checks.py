@@ -93,7 +93,7 @@ def _cookie_flaws(response) -> list[dict]:
 
 
 def run(project: Project, workdir: Path) -> list[Finding]:
-    hosts = (db.list_hostnames(project.db_path) or [project.root_target])[:MAX_HOSTS]
+    hosts = (db.scan_hostnames(project) or [project.root_target])[:MAX_HOSTS]
     findings: list[Finding] = []
     for host in hosts:
         url, resp, errors = _fetch_any(host)
