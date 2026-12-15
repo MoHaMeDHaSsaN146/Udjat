@@ -6423,8 +6423,8 @@
 | `target_hostname(value: str | None)` | 24 | Hostname part of a target string (domain, URL, host:port), else ''. |
 | `hosts_for_target(hosts: list[str], target_host: str, allow_subdomains: bool)` | 39 | Hosts that belong to one target (the target itself, plus subdomains). |
 | `_ctx_scan_id()` | 55 | راجع التنفيذ والـcallers في الملف. |
-| `scan_target(project, scan_id: int | None=None)` | 71 | The target of this scan, falling back to the project root target. |
-| `scan_hostnames(project, scan_id: int | None=None)` | 84 | Hosts this scan may work on — all project hosts for a root scan. |
+| `scan_target(project, scan_id: int | None=None)` | 71 | The recorded target of this scan, or '' when the scan has none. |
+| `scan_hostnames(project, scan_id: int | None=None)` | 89 | Hosts this scan may work on — all project hosts for a root scan. |
 
 ## app/scheduler.py
 

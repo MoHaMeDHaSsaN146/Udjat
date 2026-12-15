@@ -69,16 +69,21 @@ def _ctx_scan_id() -> int | None:
 
 
 def scan_target(project, scan_id: int | None = None) -> str:
-    """The target of this scan, falling back to the project root target."""
+    """The recorded target of this scan, or '' when the scan has none.
+
+    Deliberately no fallback to project.root_target: a scan row without a
+    target (or no scan context at all) keeps the old all-hosts behaviour.
+    """
     try:
         sid = scan_id if scan_id is not None else _ctx_scan_id()
-        if sid is not None:
-            row = db.get_scan(project.db_path, int(sid))
-            if row and row.get("target"):
-                return str(row["target"])
+        if sid is None:
+            return ""
+        row = db.get_scan(project.db_path, int(sid))
+        if row and row.get("target"):
+            return str(row["target"])
     except (OSError, ValueError, sqlite3.Error):
         pass
-    return str(getattr(project, "root_target", "") or "")
+    return ""
 
 
 def scan_hostnames(project, scan_id: int | None = None) -> list[str]:
