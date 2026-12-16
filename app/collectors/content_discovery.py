@@ -13,7 +13,9 @@ its JSON report; its cursor is NOT advanced, so no word is skipped. Hosts whose
 unknown-path baseline is a 403/429 wall or a 2xx soft-404 (SPA fallback) are
 skipped: brute force there only burns the target budget.
 
-Outputs become `endpoint` findings (endpoint_source=content_discovery) so the
+403 responses are dropped as WAF/challenge wall noise (the baseline check
+already skips hosts whose unknown path is 403). Outputs become `endpoint`
+findings (endpoint_source=content_discovery) so the
 crawler's merged surface, param_discovery and the graph see the same rows.
 """
 
@@ -53,7 +55,7 @@ STATE_NAME = "content_discovery_state.json"
 BASELINE_PATH = "/udjat-404-probe-7f3a"
 UA = "Mozilla/5.0 (Udjat content_discovery)"
 SAFE = re.compile(r"[^a-z0-9_.-]+")
-KEEP_STATUS = {200, 204, 301, 302, 307, 401, 403}
+KEEP_STATUS = {200, 204, 301, 302, 307, 401}
 
 
 def _wordlist() -> Path | None:
@@ -296,7 +298,7 @@ def _engine(base: str, out: Path, words: Path,
             "feroxbuster", "-u", base, "-w", str(words), "--json",
             "-o", str(out), "-t", str(THREADS), "-d", "1",
             "--rate-limit", str(max(1, int(rate))), "--no-state", "--quiet",
-            "--status-codes", "200,204,301,302,307,401,403",
+            "--status-codes", "200,204,301,302,307,401",
         ], "feroxbuster")
     if _shell.which("dirsearch"):
         return ([

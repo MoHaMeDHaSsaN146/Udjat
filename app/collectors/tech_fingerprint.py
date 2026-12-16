@@ -516,6 +516,12 @@ def _version_header_findings(host: str, headers: dict[str, str]) -> list[Finding
     return out
 
 
+def _scope_refusal(exc: Exception) -> bool:
+    """True for per-host scope refusals (out of scope or unverified CNAME)."""
+    text = str(exc)
+    return "NOT in scope" in text or "third-party CNAME" in text
+
+
 def run(project: Project, workdir: Path) -> list[Finding]:
     hosts = db.scan_hostnames(project) or [project.root_target]
     findings: list[Finding] = []
@@ -568,7 +574,7 @@ def run(project: Project, workdir: Path) -> list[Finding]:
             # pass (measured: support.<root> raised "NOT in scope" and ended
             # the collector twice).  A budget refusal still surfaces: only a
             # scope refusal is a per-host skip.
-            if "NOT in scope" in str(exc):
+            if _scope_refusal(exc):
                 skipped_hosts.append(host)
                 log.warning("tech_fingerprint: skipped out-of-scope host %s", host)
                 continue

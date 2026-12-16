@@ -172,6 +172,54 @@ class BudgetTests(unittest.TestCase):
         self.assertEqual(self.budget.snapshot()[0]['host'],'dns:127.0.0.1')
         self.assertEqual(self.budget.snapshot()[0]['active'],0)
 
+    def test_dns_negative_answer_is_not_a_transport_failure(self):
+        import dns.nameserver
+        import dns.resolver
+        from app.budget_io import dns_call
+        resolver = dns.resolver.Resolver(configure=False)
+        resolver.nameservers = ['127.0.0.1']
+
+        def negative(instance, *args, **kwargs):
+            # The DNS transport returned a response (NXDOMAIN), then the
+            # resolver raised a normal negative-answer exception.
+            instance.nameservers[0].query('request', 1, None, 0, False)
+            raise dns.resolver.NXDOMAIN()
+
+        with patch('app.budget.store_path', return_value=self.path), \
+             patch.object(dns.nameserver.Do53Nameserver, 'query',
+                          return_value=object()), \
+             patch.object(dns.resolver.Resolver, 'resolve', negative):
+            with self.assertRaises(dns.resolver.NXDOMAIN):
+                dns_call(resolver.resolve, 'missing.test', 'A',
+                         resolver=resolver)
+        with self.budget.transaction() as con:
+            raw = con.execute('SELECT state FROM budgets WHERE host=?',
+                              ('dns:127.0.0.1',)).fetchone()[0]
+        state = json.loads(raw)
+        self.assertEqual(state['rate'], 2.0)
+        self.assertEqual(state['transport'][-1][1], False)
+        self.assertEqual(state['sources']['dns-query']['status'], 200)
+
+        # A half-open circuit must close after a negative answer, not reopen.
+        state['half_open'] = True
+        state['circuit_until'] = 0
+        with self.budget.transaction() as con:
+            con.execute('UPDATE budgets SET state=? WHERE host=?',
+                        (json.dumps(state), 'dns:127.0.0.1'))
+        with patch('app.budget.store_path', return_value=self.path), \
+             patch.object(dns.nameserver.Do53Nameserver, 'query',
+                          return_value=object()), \
+             patch.object(dns.resolver.Resolver, 'resolve', negative):
+            with self.assertRaises(dns.resolver.NXDOMAIN):
+                dns_call(resolver.resolve, 'missing.test', 'A',
+                         resolver=resolver)
+        with self.budget.transaction() as con:
+            raw = con.execute('SELECT state FROM budgets WHERE host=?',
+                              ('dns:127.0.0.1',)).fetchone()[0]
+        state = json.loads(raw)
+        self.assertFalse(state['half_open'])
+        self.assertEqual(state['circuit_until'], 0)
+
     def test_real_parallel_http_shares_bucket_and_releases(self):
         from contextvars import copy_context
         from app import scope, runtime

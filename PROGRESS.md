@@ -10254,3 +10254,21 @@ Kali `192.168.211.128`، المشروع `truelayer-vdp-anubis`. مشروع من�
   و2 AWS example keys في `app/capabilities/secret_pattern_probe.py`). تم اختبار الشجرة
   النظيفة على كالي (`git archive clean-main` — `--list-collectors` و`load_playbooks` =
   140 playbook). ملاحظة: الـlocal repo لسه فيه التاريخ القديم كنسخة احتياطية.
+
+## 2026-12-16 — إصلاحات تعليق dns_recon وtech_fingerprint وضوضاء content_discovery
+
+- **سبب تعليق السكانين (scan 12/8)**: `dns_recon` بيعمل PTR sweep لكل IP في /24، والـworker threads ما بترثش
+  `contextvars` فاستخدمت bucket قديم مشترك `dns:1.1.1.1` عالق في circuit breaker؛ وكل رد DNS ناجح
+  كان `budget.finish` بيتسجل بـ`status=None`، وده كان يعيد فتح الدائرة في وضع half-open كل 120 ثانية.
+  النتيجة: استعلام واحد كل ~دقيقتين و11 collector مستنيين.
+- **app/budget_io.py**: ردود DNS السالبة (NXDOMAIN/NoAnswer) أصبحت تسجل `status=200` و`error=False`،
+  فلا تفتح دائرة transport ولا تعيد فتحها في half-open. اختبار: `tests/test_budget.py`.
+- **app/collectors/dns_recon.py**: نسخ سياق التشغيل لكل task في `ptr_sweep` (bucket DNS بقى خاص بالمشروع)،
+  وcache لـASN/PTR لكل IP، وسقف إجمالي لـPTR لكل تشغيل عبر `UDJAT_DNS_PTR_LOOKUPS` (افتراضي 128).
+  اختبارات: `tests/test_dns_recon_bounds.py`.
+- **app/collectors/tech_fingerprint.py**: رفض third-party CNAME (مثل `support.bitoasis.net`) بقى يتخطى
+  المضيف فقط بدل ما يفشل الـcollector كله. اختبار: `tests/test_tech_fingerprint_dedup.py`.
+- **app/collectors/content_discovery.py**: ردود 403 (جدار WAF/challenge) اتشالت من `KEEP_STATUS` ومن أمر
+  feroxbuster، فمش هتتسجل endpoints وهمية زي `/.git` و`/.env` على coindcx. اختبارات:
+  `tests/test_content_nikto_collectors.py` و`tests/test_content_discovery_resume.py`.
+- **قرار**: لم نضف `!support.bitoasis.net` إلى `.scope` (بناءً على طلب الأوبريتور).

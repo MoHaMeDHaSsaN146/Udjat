@@ -12,9 +12,11 @@ from __future__ import annotations
 from app.budget_http import provider_urlopen
 from app.budget_io import dns_call as budget_dns_call
 
+import contextvars
 import ipaddress
 import json
 import logging
+import os
 import socket
 from pathlib import Path
 
@@ -26,7 +28,18 @@ log = logging.getLogger(__name__)
 
 MAX_HOSTS = 30
 PTR_CAP_PER_RANGE = 256
+#: Total /24 PTR lookups one run may spend across all hosts/IPs.
+PTR_LOOKUPS_DEFAULT = 128
 AXFR_TIMEOUT = 20
+
+
+def _ptr_lookup_budget() -> int:
+    """Return the per-run PTR lookup budget (env UDJAT_DNS_PTR_LOOKUPS)."""
+    try:
+        value = int(os.environ.get("UDJAT_DNS_PTR_LOOKUPS", PTR_LOOKUPS_DEFAULT))
+    except (TypeError, ValueError):
+        value = PTR_LOOKUPS_DEFAULT
+    return max(0, min(value, MAX_HOSTS * 4 * PTR_CAP_PER_RANGE))
 
 
 def _prior_a_records(db_path: Path) -> dict[str, list[str]]:
@@ -179,8 +192,15 @@ def ptr_sweep(ip: str, cap: int = PTR_CAP_PER_RANGE) -> list[tuple[str, str]]:
         except (OSError, socket.herror):
             return None
 
+    # Worker threads do not inherit contextvars: copy the run context per task
+    # so DNS budget buckets stay project-scoped instead of the shared
+    # dns:<resolver> bucket that another scan's cooldown can stall.
+    parent = contextvars.copy_context()
     with concurrent.futures.ThreadPoolExecutor(max_workers=32) as pool:
-        for hit in pool.map(one, targets):
+        futures = [pool.submit(parent.copy().run, one, addr)
+                   for addr in targets]
+        for future in futures:
+            hit = future.result()
             if hit:
                 found.append(hit)
     return found
@@ -238,6 +258,9 @@ def run(project: Project, workdir: Path) -> list[Finding]:
 
     prior = _prior_a_records(project.db_path)
     hosts = db.scan_hostnames(project) or [root]
+    asn_cache: dict[str, dict | None] = {}
+    ptr_cache: dict[str, list[tuple[str, str]]] = {}
+    ptr_budget = _ptr_lookup_budget()
     for host in hosts[:MAX_HOSTS]:
         ips: list[str] = list(dict.fromkeys(prior.get(host, [])))
         if not ips:
@@ -246,26 +269,41 @@ def run(project: Project, workdir: Path) -> list[Finding]:
             except (OSError, socket.gaierror):
                 ips = []
         for ip in ips[:4]:
-            try:
-                info = asn_info(ip)
-            except (OSError, ValueError) as exc:
-                log.warning("dns_recon ASN failed (rest continue): %s", exc)
-                info = None
+            if ip in asn_cache:
+                info = asn_cache[ip]
+            else:
+                try:
+                    info = asn_info(ip)
+                except (OSError, ValueError) as exc:
+                    log.warning("dns_recon ASN failed (rest continue): %s", exc)
+                    info = None
+                asn_cache[ip] = info
             if info and (info.get("asn") or info.get("org")):
                 findings.append(Finding(
                     hostname=host, category="INFO", kind="asn_info",
                     value=f"{ip} AS{info['asn']} {info['org']} ({info['prefix']})",
                     raw_json=json.dumps({"host": host, "ip": ip, **info})))
-            try:
-                for addr, ptr in ptr_sweep(ip):
-                    if _is_related(ptr, root, host):
-                        findings.append(Finding(
-                            hostname=host, category="INFO", kind="ptr_record",
-                            value=f"{addr} -> {ptr}",
-                            raw_json=json.dumps({"host": host, "ip": addr,
-                                                 "ptr": ptr})))
-            except (OSError, ValueError) as exc:
-                log.warning("dns_recon PTR sweep failed (rest continue): %s", exc)
+            if ip in ptr_cache:
+                ptr_rows = ptr_cache[ip]
+            elif ptr_budget <= 0:
+                ptr_rows = []
+                ptr_cache[ip] = ptr_rows
+            else:
+                cap = min(PTR_CAP_PER_RANGE, ptr_budget)
+                ptr_budget -= cap
+                try:
+                    ptr_rows = ptr_sweep(ip, cap=cap)
+                except (OSError, ValueError) as exc:
+                    log.warning("dns_recon PTR sweep failed (rest continue): %s", exc)
+                    ptr_rows = []
+                ptr_cache[ip] = ptr_rows
+            for addr, ptr in ptr_rows:
+                if _is_related(ptr, root, host):
+                    findings.append(Finding(
+                        hostname=host, category="INFO", kind="ptr_record",
+                        value=f"{addr} -> {ptr}",
+                        raw_json=json.dumps({"host": host, "ip": addr,
+                                             "ptr": ptr})))
         for rdtype in ("SRV", "MX", "TXT", "NS", "CAA"):
             try:
                 records = _rrsets(host, rdtype)

@@ -190,7 +190,7 @@ CIDR مدعوم في قواعد scope، لكن هدف scan يجب أن يكون 
 
 ## Shared request transport (Phase 17 decision 1)
 
-app/budget.py coordinates SQLite token buckets across threads/processes and persists cooldowns and redacted audit. app/budget_http.py enforces each HTTP exchange/redirect; app/budget_io.py wraps DNS messages and TCP/TLS probe lifetimes. WAF signatures: app/data/waf_signals.json. System exposes status and host caps. Unsupported subprocess network adapters/AXFR are explicitly blocked; docs/REQUEST_BUDGET.md records coverage. Python fuzzing uses the same budget. Later Phase 17 decisions remain pending.
+app/budget.py coordinates SQLite token buckets across threads/processes and persists cooldowns and redacted audit. app/budget_http.py enforces each HTTP exchange/redirect; app/budget_io.py wraps DNS messages and TCP/TLS probe lifetimes. WAF signatures: app/data/waf_signals.json. System exposes status and host caps. Unsupported subprocess network adapters/AXFR are explicitly blocked; docs/REQUEST_BUDGET.md records coverage. DNS negative answers (NXDOMAIN/NoAnswer) finish as status 200 and never open the transport-error circuit; dns_recon copies the run context into PTR worker threads, caches ASN/PTR per IP and caps PTR lookups per run (UDJAT_DNS_PTR_LOOKUPS, default 128). Python fuzzing uses the same budget. Later Phase 17 decisions remain pending.
 
 ## Technology fusion and version precision (2026-12-05)
 
@@ -352,7 +352,7 @@ seeds; `jsluice` parses already-downloaded JS locally; `graphql_scan` runs
 `graphql-cop` only on endpoints `graphql_detect` confirmed; `tls_scan` is an
 opt-in testssl.sh audit with an sslyze fallback; `cms_scan` runs `droopescan`
 only for fingerprinted Drupal/Joomla/SilverStripe/Moodle hosts; opt-in
-`content_discovery` uses feroxbuster with a dirsearch fallback; opt-in
+`content_discovery` uses feroxbuster with a dirsearch fallback (403 wall responses are dropped); `tech_fingerprint` skips a host whose redirect hits a third-party-CNAME scope refusal instead of failing the collector; opt-in
 `nikto_scan` parses nikto text (this Debian build has no working JSON writer).
 `smuggler.py` and `mmh3` are installed. `ghauri` is registered as a manual-only
 contract (no bounded profile). `kr` (no proxy flag), `cmsmap` (no proxy flag),

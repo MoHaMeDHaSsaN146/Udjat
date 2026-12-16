@@ -827,6 +827,7 @@
 - `tests/test_differential.py` — Regression tests for app.differential: labels, masking, bounds, secrets.
 - `tests/test_directory_listing_probe.py` — Directory listing: Apache-style, nginx-style, a denial, and derivation.
 - `tests/test_disambiguation.py` — Tests for the probabilistic disambiguation layer.
+- `tests/test_dns_recon_bounds.py` — Regression tests for dns_recon PTR bounds and run-context propagation.
 - `tests/test_doc_copy_guard.py` — Documentation-copy guard: the artifact vs a quotation of it (2026-10-28).
 - `tests/test_document_render_probe.py` — Four document renderers: raw, escaping, stripping, and one that hides text.
 - `tests/test_dom_xss_csp.py` — A CSP refusal is evidence; a guess between "CSP or inert sink" is not.
@@ -1566,6 +1567,7 @@
 - `UDJAT_DEEP_ENUM` → `app/collectors/subdomain_enum.py`
 - `UDJAT_DISABLE_RECONCILE` → `app/web.py`
 - `UDJAT_DISABLE_SCHEDULER` → `app/web.py`
+- `UDJAT_DNS_PTR_LOOKUPS` → `app/collectors/dns_recon.py`
 - `UDJAT_HOST` → `app/web.py`
 - `UDJAT_LEXICAL_EMBEDDER` → `app/disambiguation/embed.py`
 - `UDJAT_LLM_EXCERPT` → `app/llm_verdict.py`

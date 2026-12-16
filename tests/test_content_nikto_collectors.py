@@ -31,6 +31,15 @@ class ContentDiscoveryParserTests(unittest.TestCase):
         self.assertEqual([row["url"] for row in rows],
                          ["https://example.test/api"])
 
+    def test_403_wall_rows_are_dropped_by_both_parsers(self) -> None:
+        ferox = ('{"type":"response","url":"https://example.test/.git",'
+                 '"status":403}')
+        dirsearch = ('{"results":[{"url":"https://example.test/.git",'
+                     '"status":403}]}')
+        self.assertEqual(content_discovery.parse_feroxbuster_report(ferox), [])
+        self.assertEqual(content_discovery.parse_dirsearch_report(dirsearch), [])
+        self.assertNotIn(403, content_discovery.KEEP_STATUS)
+
     def test_both_engines_are_registered_as_opt_in(self) -> None:
         self.assertIn("content_discovery", scan.COLLECTORS)
         self.assertEqual(scan.OPT_IN_DEPS["content_discovery"],

@@ -120,7 +120,7 @@ class ResumeTests(unittest.TestCase):
         self.tmp.cleanup()
 
     def _run(self, *, timed_out=False, env=None, hosts=("h.test",),
-             usable=None, chunk=4):
+             usable=None, chunk=4, status=200):
         calls = []
 
         def fake_run(argv, timeout=None, **kwargs):
@@ -129,7 +129,8 @@ class ResumeTests(unittest.TestCase):
             word = Path(argv[argv.index("-w") + 1]).read_text(
                 encoding="utf-8").splitlines()[0]
             out = Path(argv[argv.index("-o") + 1])
-            row = {"type": "response", "url": f"{base}/{word}", "status": 200}
+            row = {"type": "response", "url": f"{base}/{word}",
+                   "status": status}
             out.write_text(json.dumps(row) + "\n", encoding="utf-8")
             return SimpleNamespace(returncode=124 if timed_out else 0,
                                    stdout="", stderr="", timed_out=timed_out)
@@ -183,6 +184,12 @@ class ResumeTests(unittest.TestCase):
         findings4, calls4 = self._run()
         self.assertEqual(findings4, [])
         self.assertEqual(calls4, [])
+
+    def test_403_rows_are_dropped_without_blocking_the_cursor(self):
+        findings, calls = self._run(status=403)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(findings, [])
+        self.assertEqual(self._state()["hosts"]["h.test"]["offset"], 4)
 
     def test_changed_wordlist_resets_the_old_cursor(self):
         self._run()

@@ -625,7 +625,7 @@
 | `dns_bucket(address: str)` | 16 | Budget key for one resolver, isolated per project. |
 | `dns_call(function, *args, resolver=None, **kwargs)` | 36 | Resolve through nameserver transports that charge every UDP/TCP query. |
 | `dns_call.Nameserver.query(self, *query_args, **query_kwargs)` | 45 | راجع التنفيذ والـcallers في الملف. |
-| `tcp_connection(address, timeout)` | 88 | One TCP/TLS probe connection, held for its whole lifetime (not HTTP). |
+| `tcp_connection(address, timeout)` | 97 | One TCP/TLS probe connection, held for its whole lifetime (not HTTP). |
 
 ## app/capabilities/__init__.py
 
@@ -4267,26 +4267,26 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_wordlist()` | 59 | راجع التنفيذ والـcallers في الملف. |
-| `_read_words(path: Path)` | 72 | Wordlist lines without comments/blank lines; order is preserved. |
-| `chunk_size(rate: int, total: int | None=None)` | 87 | Words per chunk for a given requests/second rate. |
-| `_chunk_timeout(count: int, rate: int)` | 95 | Timeout for one chunk: request time + startup/teardown slack. |
-| `_digest(words: list[str])` | 101 | راجع التنفيذ والـcallers في الملف. |
-| `_state_path(project: Project)` | 105 | راجع التنفيذ والـcallers في الملف. |
-| `_load_state(project: Project, words: list[str], wordlist: Path)` | 109 | Load the cursor file; a changed wordlist resets every offset. |
-| `_save_state(project: Project, state: dict)` | 130 | راجع التنفيذ والـcallers في الملف. |
-| `_now()` | 141 | راجع التنفيذ والـcallers في الملف. |
-| `_host_override()` | 145 | راجع التنفيذ والـcallers في الملف. |
-| `baseline_rejects(status: int, content_type: str, body: bytes=b'')` | 150 | True when the unknown-path response makes brute force pure noise. |
-| `_usable_base(host: str)` | 162 | Probe one random path; return the usable base URL or None to skip. |
-| `parse_feroxbuster_report(text: str)` | 200 | Pure parser: feroxbuster --json NDJSON -> {url,status} rows. |
-| `parse_dirsearch_report(text: str)` | 227 | Pure parser: dirsearch --format=json -> {url,status} rows. |
-| `_base_for(host: str)` | 254 | راجع التنفيذ والـcallers في الملف. |
-| `_limits(project: Project)` | 268 | (max_hosts, requests_per_second) for this project. |
-| `_engine(base: str, out: Path, words: Path, rate: int=1)` | 292 | راجع التنفيذ والـcallers في الملف. |
-| `_alive_hosts(project: Project, cap: int=MAX_HOSTS)` | 310 | راجع التنفيذ والـcallers في الملف. |
-| `_candidates(project: Project, cap: int)` | 321 | Hosts to try now, and the effective cap. |
-| `run(project: Project, workdir: Path)` | 334 | راجع التنفيذ والـcallers في الملف. |
+| `_wordlist()` | 61 | راجع التنفيذ والـcallers في الملف. |
+| `_read_words(path: Path)` | 74 | Wordlist lines without comments/blank lines; order is preserved. |
+| `chunk_size(rate: int, total: int | None=None)` | 89 | Words per chunk for a given requests/second rate. |
+| `_chunk_timeout(count: int, rate: int)` | 97 | Timeout for one chunk: request time + startup/teardown slack. |
+| `_digest(words: list[str])` | 103 | راجع التنفيذ والـcallers في الملف. |
+| `_state_path(project: Project)` | 107 | راجع التنفيذ والـcallers في الملف. |
+| `_load_state(project: Project, words: list[str], wordlist: Path)` | 111 | Load the cursor file; a changed wordlist resets every offset. |
+| `_save_state(project: Project, state: dict)` | 132 | راجع التنفيذ والـcallers في الملف. |
+| `_now()` | 143 | راجع التنفيذ والـcallers في الملف. |
+| `_host_override()` | 147 | راجع التنفيذ والـcallers في الملف. |
+| `baseline_rejects(status: int, content_type: str, body: bytes=b'')` | 152 | True when the unknown-path response makes brute force pure noise. |
+| `_usable_base(host: str)` | 164 | Probe one random path; return the usable base URL or None to skip. |
+| `parse_feroxbuster_report(text: str)` | 202 | Pure parser: feroxbuster --json NDJSON -> {url,status} rows. |
+| `parse_dirsearch_report(text: str)` | 229 | Pure parser: dirsearch --format=json -> {url,status} rows. |
+| `_base_for(host: str)` | 256 | راجع التنفيذ والـcallers في الملف. |
+| `_limits(project: Project)` | 270 | (max_hosts, requests_per_second) for this project. |
+| `_engine(base: str, out: Path, words: Path, rate: int=1)` | 294 | راجع التنفيذ والـcallers في الملف. |
+| `_alive_hosts(project: Project, cap: int=MAX_HOSTS)` | 312 | راجع التنفيذ والـcallers في الملف. |
+| `_candidates(project: Project, cap: int)` | 323 | Hosts to try now, and the effective cap. |
+| `run(project: Project, workdir: Path)` | 336 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/collectors/crawler.py
 
@@ -4321,17 +4321,18 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_prior_a_records(db_path: Path)` | 32 | Hostname -> A IPs from dns_enum's persisted findings (kind=dns_record). |
-| `_is_ip(value: str)` | 59 | True for a bare IPv4/IPv6 literal (no DNS name to resolve). |
-| `_nameservers(root: str)` | 68 | NS hostnames for root: dnsx -ns first, dnspython fallback. |
-| `_try_axfr(ns_host: str, zone: str)` | 95 | Zone names from one nameserver, or None (refused/unreachable/error). |
-| `check_axfr(project: Project, root: str)` | 111 | راجع التنفيذ والـcallers في الملف. |
-| `asn_info(ip: str)` | 132 | ASN/org/prefix for one IP: asnmap first, else free BGPView JSON API. |
-| `ptr_sweep(ip: str, cap: int=PTR_CAP_PER_RANGE)` | 163 | /24 PTR sweep around one seen IP (bounded). Returns [(ip, ptr)]. |
-| `ptr_sweep.one(addr: str)` | 175 | راجع التنفيذ والـcallers في الملف. |
-| `_rrsets(host: str, rdtype: str)` | 189 | dnsx flag per type if present, else dnspython. [] on any failure. |
-| `_is_related(ptr: str, root: str, host: str)` | 210 | راجع التنفيذ والـcallers في الملف. |
-| `run(project: Project, workdir: Path)` | 216 | راجع التنفيذ والـcallers في الملف. |
+| `_ptr_lookup_budget()` | 36 | Return the per-run PTR lookup budget (env UDJAT_DNS_PTR_LOOKUPS). |
+| `_prior_a_records(db_path: Path)` | 45 | Hostname -> A IPs from dns_enum's persisted findings (kind=dns_record). |
+| `_is_ip(value: str)` | 72 | True for a bare IPv4/IPv6 literal (no DNS name to resolve). |
+| `_nameservers(root: str)` | 81 | NS hostnames for root: dnsx -ns first, dnspython fallback. |
+| `_try_axfr(ns_host: str, zone: str)` | 108 | Zone names from one nameserver, or None (refused/unreachable/error). |
+| `check_axfr(project: Project, root: str)` | 124 | راجع التنفيذ والـcallers في الملف. |
+| `asn_info(ip: str)` | 145 | ASN/org/prefix for one IP: asnmap first, else free BGPView JSON API. |
+| `ptr_sweep(ip: str, cap: int=PTR_CAP_PER_RANGE)` | 176 | /24 PTR sweep around one seen IP (bounded). Returns [(ip, ptr)]. |
+| `ptr_sweep.one(addr: str)` | 188 | راجع التنفيذ والـcallers في الملف. |
+| `_rrsets(host: str, rdtype: str)` | 209 | dnsx flag per type if present, else dnspython. [] on any failure. |
+| `_is_related(ptr: str, root: str, host: str)` | 230 | راجع التنفيذ والـcallers في الملف. |
+| `run(project: Project, workdir: Path)` | 236 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/collectors/favicon_cms.py
 
@@ -4716,7 +4717,8 @@
 | `_header_signature_findings.add(value: str)` | 445 | راجع التنفيذ والـcallers في الملف. |
 | `_cookie_findings(host: str, cookies: list[str])` | 475 | راجع التنفيذ والـcallers في الملف. |
 | `_version_header_findings(host: str, headers: dict[str, str])` | 495 | G-18: ASP.NET states its version in its OWN headers. |
-| `run(project: Project, workdir: Path)` | 519 | راجع التنفيذ والـcallers في الملف. |
+| `_scope_refusal(exc: Exception)` | 519 | True for per-host scope refusals (out of scope or unverified CNAME). |
+| `run(project: Project, workdir: Path)` | 525 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/collectors/tls_scan.py
 
@@ -8641,11 +8643,13 @@
 | `BudgetTests.test_dns_queries_and_tcp_retry_are_separately_charged(self)` | 151 | راجع التنفيذ والـcallers في الملف. |
 | `BudgetTests.test_dns_queries_and_tcp_retry_are_separately_charged.resolve(*args, **kwargs)` | 158 | راجع التنفيذ والـcallers في الملف. |
 | `BudgetTests.test_dns_queries_and_tcp_retry_are_separately_charged.fake_resolve(instance, *args, **kwargs)` | 164 | راجع التنفيذ والـcallers في الملف. |
-| `BudgetTests.test_real_parallel_http_shares_bucket_and_releases(self)` | 175 | راجع التنفيذ والـcallers في الملف. |
-| `BudgetTests.test_real_parallel_http_shares_bucket_and_releases.get()` | 184 | راجع التنفيذ والـcallers في الملف. |
-| `LockContentionRetryTest.test_a_transient_lock_is_retried_not_raised(self)` | 210 | راجع التنفيذ والـcallers في الملف. |
-| `LockContentionRetryTest.test_a_transient_lock_is_retried_not_raised.flaky(host, source, context=None)` | 217 | راجع التنفيذ والـcallers في الملف. |
-| `LockContentionRetryTest.test_the_retry_gives_up_within_the_wait_budget(self)` | 229 | راجع التنفيذ والـcallers في الملف. |
+| `BudgetTests.test_dns_negative_answer_is_not_a_transport_failure(self)` | 175 | راجع التنفيذ والـcallers في الملف. |
+| `BudgetTests.test_dns_negative_answer_is_not_a_transport_failure.negative(instance, *args, **kwargs)` | 182 | راجع التنفيذ والـcallers في الملف. |
+| `BudgetTests.test_real_parallel_http_shares_bucket_and_releases(self)` | 223 | راجع التنفيذ والـcallers في الملف. |
+| `BudgetTests.test_real_parallel_http_shares_bucket_and_releases.get()` | 232 | راجع التنفيذ والـcallers في الملف. |
+| `LockContentionRetryTest.test_a_transient_lock_is_retried_not_raised(self)` | 258 | راجع التنفيذ والـcallers في الملف. |
+| `LockContentionRetryTest.test_a_transient_lock_is_retried_not_raised.flaky(host, source, context=None)` | 265 | راجع التنفيذ والـcallers في الملف. |
+| `LockContentionRetryTest.test_the_retry_gives_up_within_the_wait_budget(self)` | 277 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_budget_http_transport.py
 
@@ -9521,15 +9525,16 @@
 | `UsableBaseTests.test_clean_404_baseline_returns_the_base(self)` | 98 | راجع التنفيذ والـcallers في الملف. |
 | `ResumeTests.setUp(self)` | 106 | راجع التنفيذ والـcallers في الملف. |
 | `ResumeTests.tearDown(self)` | 119 | راجع التنفيذ والـcallers في الملف. |
-| `ResumeTests._run(self, *, timed_out=False, env=None, hosts=('h.test',), usable=None, chunk=4)` | 122 | راجع التنفيذ والـcallers في الملف. |
+| `ResumeTests._run(self, *, timed_out=False, env=None, hosts=('h.test',), usable=None, chunk=4, status=200)` | 122 | راجع التنفيذ والـcallers في الملف. |
 | `ResumeTests._run.fake_run(argv, timeout=None, **kwargs)` | 126 | راجع التنفيذ والـcallers في الملف. |
-| `ResumeTests._state(self)` | 155 | راجع التنفيذ والـcallers في الملف. |
-| `ResumeTests.test_partial_results_are_kept_on_timeout_and_cursor_does_not_move(self)` | 159 | راجع التنفيذ والـcallers في الملف. |
-| `ResumeTests.test_cursor_resumes_from_the_next_chunk(self)` | 166 | راجع التنفيذ والـcallers في الملف. |
-| `ResumeTests.test_changed_wordlist_resets_the_old_cursor(self)` | 187 | راجع التنفيذ والـcallers في الملف. |
-| `ResumeTests.test_env_host_override_is_used_instead_of_alive_hosts(self)` | 196 | راجع التنفيذ والـcallers في الملف. |
-| `ResumeTests.test_rejected_baseline_host_is_skipped(self)` | 201 | راجع التنفيذ والـcallers في الملف. |
-| `ResumeTests.test_chunks_per_host_env_loops_within_one_run(self)` | 213 | راجع التنفيذ والـcallers في الملف. |
+| `ResumeTests._state(self)` | 156 | راجع التنفيذ والـcallers في الملف. |
+| `ResumeTests.test_partial_results_are_kept_on_timeout_and_cursor_does_not_move(self)` | 160 | راجع التنفيذ والـcallers في الملف. |
+| `ResumeTests.test_cursor_resumes_from_the_next_chunk(self)` | 167 | راجع التنفيذ والـcallers في الملف. |
+| `ResumeTests.test_403_rows_are_dropped_without_blocking_the_cursor(self)` | 188 | راجع التنفيذ والـcallers في الملف. |
+| `ResumeTests.test_changed_wordlist_resets_the_old_cursor(self)` | 194 | راجع التنفيذ والـcallers في الملف. |
+| `ResumeTests.test_env_host_override_is_used_instead_of_alive_hosts(self)` | 203 | راجع التنفيذ والـcallers في الملف. |
+| `ResumeTests.test_rejected_baseline_host_is_skipped(self)` | 208 | راجع التنفيذ والـcallers في الملف. |
+| `ResumeTests.test_chunks_per_host_env_loops_within_one_run(self)` | 220 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_content_nikto_collectors.py
 
@@ -9537,14 +9542,15 @@
 |---|---:|---|
 | `ContentDiscoveryParserTests.test_feroxbuster_ndjson_keeps_only_responses(self)` | 13 | راجع التنفيذ والـcallers في الملف. |
 | `ContentDiscoveryParserTests.test_dirsearch_json_results(self)` | 27 | راجع التنفيذ والـcallers في الملف. |
-| `ContentDiscoveryParserTests.test_both_engines_are_registered_as_opt_in(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
-| `ContentDiscoveryProfileTests.test_feroxbuster_needs_the_metered_proxy(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
-| `ContentDiscoveryProfileTests.test_dirsearch_needs_the_metered_proxy(self)` | 53 | راجع التنفيذ والـcallers في الملف. |
-| `NiktoParserTests.test_items_and_server_banner(self)` | 62 | راجع التنفيذ والـcallers في الملف. |
-| `NiktoParserTests.test_profile_needs_useproxy(self)` | 75 | راجع التنفيذ والـcallers في الملف. |
-| `NiktoParserTests.test_opt_in_registration(self)` | 82 | راجع التنفيذ والـcallers في الملف. |
-| `ParamspiderParserTests.test_only_same_host_query_urls_survive(self)` | 88 | راجع التنفيذ والـcallers في الملف. |
-| `ParamspiderParserTests.test_passive_query_is_allowed_without_a_gateway(self)` | 98 | راجع التنفيذ والـcallers في الملف. |
+| `ContentDiscoveryParserTests.test_403_wall_rows_are_dropped_by_both_parsers(self)` | 34 | راجع التنفيذ والـcallers في الملف. |
+| `ContentDiscoveryParserTests.test_both_engines_are_registered_as_opt_in(self)` | 43 | راجع التنفيذ والـcallers في الملف. |
+| `ContentDiscoveryProfileTests.test_feroxbuster_needs_the_metered_proxy(self)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `ContentDiscoveryProfileTests.test_dirsearch_needs_the_metered_proxy(self)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `NiktoParserTests.test_items_and_server_banner(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
+| `NiktoParserTests.test_profile_needs_useproxy(self)` | 84 | راجع التنفيذ والـcallers في الملف. |
+| `NiktoParserTests.test_opt_in_registration(self)` | 91 | راجع التنفيذ والـcallers في الملف. |
+| `ParamspiderParserTests.test_only_same_host_query_urls_survive(self)` | 97 | راجع التنفيذ والـcallers في الملف. |
+| `ParamspiderParserTests.test_passive_query_is_allowed_without_a_gateway(self)` | 107 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_cookie_evidence.py
 
@@ -10435,6 +10441,17 @@
 | `RerankTests.test_min_entries_guard_disables_thin_classes(self)` | 584 | راجع التنفيذ والـcallers في الملف. |
 | `ParseTests.test_four_way_split(self)` | 616 | راجع التنفيذ والـcallers في الملف. |
 | `ParseTests.test_html_headings_become_sections(self)` | 628 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_dns_recon_bounds.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `DnsReconBoundsTests.test_ptr_lookup_budget_env_is_bounded(self)` | 17 | راجع التنفيذ والـcallers في الملف. |
+| `DnsReconBoundsTests.test_ptr_workers_keep_project_dns_bucket(self)` | 30 | راجع التنفيذ والـcallers في الملف. |
+| `DnsReconBoundsTests.test_ptr_workers_keep_project_dns_bucket.fake_call(_fn, _addr)` | 40 | راجع التنفيذ والـcallers في الملف. |
+| `DnsReconBoundsTests.test_ip_cache_and_total_ptr_cap(self)` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `DnsReconBoundsTests.test_ip_cache_and_total_ptr_cap.fake_asn(ip)` | 62 | راجع التنفيذ والـcallers في الملف. |
+| `DnsReconBoundsTests.test_ip_cache_and_total_ptr_cap.fake_ptr(ip, cap=256)` | 66 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_doc_copy_guard.py
 
@@ -17764,6 +17781,8 @@
 | `TechFingerprintDedupTest.test_live_hosts_is_a_dependency_and_runs_first(self)` | 45 | راجع التنفيذ والـcallers في الملف. |
 | `TechFingerprintDedupTest.test_recorded_httpx_tech_skips_duplicate_td(self)` | 50 | راجع التنفيذ والـcallers في الملف. |
 | `TechFingerprintDedupTest.test_without_recorded_httpx_tech_keeps_td(self)` | 56 | راجع التنفيذ والـcallers في الملف. |
+| `TechFingerprintDedupTest.test_third_party_cname_refusal_skips_only_that_host(self)` | 61 | راجع التنفيذ والـcallers في الملف. |
+| `TechFingerprintDedupTest.test_third_party_cname_refusal_skips_only_that_host.probe(host, base_url='')` | 65 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_tech_fusion.py
 

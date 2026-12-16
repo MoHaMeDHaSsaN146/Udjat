@@ -58,6 +58,28 @@ class TechFingerprintDedupTest(unittest.TestCase):
         self.assertEqual(td.call_args.args[0], ["example.test"])
         self.assertEqual(findings, [])
 
+    def test_third_party_cname_refusal_skips_only_that_host(self):
+        support = "support.example.test"
+        db.upsert_host(self.project.db_path, support, "example.test", self.scan_id)
+
+        def probe(host, base_url=""):
+            if host == support:
+                raise PermissionError(
+                    f"target 'https://{support}/' has a third-party CNAME and "
+                    "is unverified; approve a deny rule or confirm ownership first")
+            return {}, "", []
+
+        with runtime.run_context(self.project), \
+                mock.patch.object(tech_fingerprint, "_via_httpx_td",
+                                  return_value=None), \
+                mock.patch.object(tech_fingerprint, "_via_whatweb",
+                                  return_value=None), \
+                mock.patch.object(tech_fingerprint, "_probe",
+                                  side_effect=probe) as probe_mock:
+            findings = tech_fingerprint.run(self.project, self.root)
+        self.assertEqual(findings, [])
+        self.assertEqual(probe_mock.call_count, 2)
+
 
 if __name__ == "__main__":
     unittest.main()

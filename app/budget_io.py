@@ -47,12 +47,21 @@ def dns_call(function, *args, resolver=None, **kwargs):
             key = dns_bucket(self.address)
             token = budget.acquire(key, 'dns-query')
             failed = True
+            status = None
             try:
                 answer = super().query(*query_args, **query_kwargs)
                 failed = False
+                status = 200
                 return answer
+            except (dns.resolver.NXDOMAIN, dns.resolver.NoAnswer):
+                # A negative DNS answer is a valid response, not a transport
+                # failure: the resolver worked.  Counting it as an error let
+                # PTR sweeps open the shared circuit breaker forever.
+                failed = False
+                status = 200
+                raise
             finally:
-                budget.finish(token, error=failed)
+                budget.finish(token, status=status, error=failed)
     selected = copy.copy(resolver) if resolver is not None else dns.resolver.Resolver()
     servers = []
     for server in selected.nameservers:
