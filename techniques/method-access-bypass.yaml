@@ -1,0 +1,28 @@
+id: method-access-bypass
+title: "A guard written against GET answers another method with the page"
+category: CONFIG
+severity: medium
+safety_class: read_only
+preconditions:
+  - route_redirects_to_login_on_get
+endpoint_archetype: page
+probe:
+  type: http
+  method: HEAD
+  mutate: {}
+oracle:
+  type: content_diff
+  change: status_differs
+  expect: "HEAD (or an invented verb) returns 200 where GET returned a login redirect"
+  control: "the same route with GET, which must redirect"
+controls:
+  - "HEAD, one invented verb and PROPFIND with Depth: 0; PUT/DELETE are never issued"
+  - "a route that does not redirect on GET is negative, because there is nothing to bypass"
+false_positive_notes: >
+  A HEAD that returns 200 with an empty body may be a server feature rather than
+  the guarded page; the finding is the status change against a control that
+  visibly redirected, and the body/headers have to be compared by hand.
+references:
+  - "https://wstg.owasp.org/latest/06-Configuration_and_Deployment_Management/05-HTTP_Methods"
+lab_fixture: labs/techniques/fixtures/method-access-bypass.json
+tier: tested

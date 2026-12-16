@@ -1,0 +1,37 @@
+id: http-methods-surface
+title: "A public route advertises write or WebDAV methods"
+category: CONFIG
+severity: medium
+safety_class: read_only
+preconditions:
+  - route_reachable
+
+endpoint_archetype: method_surface
+probe:
+  type: http
+  method: OPTIONS
+  mutate: {}
+oracle:
+  type: header_delta
+  expect: "Allow lists PUT/DELETE/PATCH, or DAV is present, on a route the caller only reads"
+  control: "the same OPTIONS against a read-only route lists GET/HEAD/OPTIONS and no DAV"
+  match: any
+  headers:
+    - name: Allow
+      matches: '(?i)\b(PUT|DELETE|PATCH)\b'
+    - name: DAV
+      expected: present
+controls:
+  - "the request carries no body and no listed method is ever tried"
+  - "a 405 without an Allow header is inconclusive, not a negative"
+  - "an advertised method is a surface, not an authorisation: the finding says so"
+false_positive_notes: >
+  A reverse proxy often answers OPTIONS for every route with the same broad
+  Allow list, which says nothing about the origin.  WebDAV is sometimes mounted
+  on purpose and protected by auth; the header only proves the method exists.
+  A 401/403 answer still describes the surface, but not the caller's access.
+references:
+  - "https://www.rfc-editor.org/rfc/rfc9110.html"
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/06-Test_HTTP_Methods"
+tier: tested
+lab_fixture: labs/techniques/fixtures/http-methods-surface.json

@@ -1,0 +1,29 @@
+id: tls-weak-configuration
+title: "Deprecated TLS protocol, weak cipher, or invalid certificate"
+category: CRYPST
+severity: medium
+safety_class: read_only
+preconditions:
+  - http_target
+endpoint_archetype: page
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: status_delta
+  expect: "the endpoint negotiates TLS 1.0/1.1 or a deprecated cipher, or presents an expired or mismatched certificate"
+  control: "TLS 1.2+ only, a modern cipher, and a currently valid certificate for the host"
+controls:
+  - "the HTTP technique runner has no TLS handshake; this card is a dossier, not an automated request"
+  - "one handshake per host is enough; do not grade by cipher preference alone"
+manual: true
+manual_reason: "TLS is decided before HTTP; the technique runner speaks HTTP only, so nmap ssl-enum-ciphers and openssl s_client produce the evidence"
+false_positive_notes: >
+  A TLS 1.0 offering is not automatically a finding if every client is
+  pinned to 1.2+, but it is still reportable.  Certificate expiry must be
+  checked against the current clock and the exact hostname; a CDN edge
+  certificate is not the origin's.
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/09-Testing_for_Weak_Cryptography/01-Testing_for_Weak_Transport_Layer_Security"
+tier: draft

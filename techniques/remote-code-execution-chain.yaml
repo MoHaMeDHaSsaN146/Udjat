@@ -1,0 +1,30 @@
+id: remote-code-execution-chain
+title: "A chain that ends in command execution on the host"
+category: INPVAL
+severity: critical
+safety_class: state_change
+preconditions:
+  - a_write_or_upload_step_exists
+  - a_second_step_executes_it
+endpoint_archetype: stateful_api
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: state_delta
+  expect: "the second step runs the artefact the first step wrote"
+  control: "the same steps without the artefact change nothing"
+controls:
+  - "no step is automated; the card records the chain and its two halves"
+  - "state_change and critical severity, so the pack is dossier-only"
+  - "the command-injection card owns the single-request shape; this one owns the composition"
+false_positive_notes: >
+  Dependency confusion, an unclaimed package name, a CI misconfiguration and a
+  product CVE all read as "RCE" in a write-up title but none of them is a web
+  request pair.  The dossier names which half is a web step and which half is
+  infrastructure, so the operator knows what is even testable from outside.
+references:
+  - "https://owasp.org/www-community/attacks/Command_Injection"
+  - "https://cwe.mitre.org/data/definitions/94.html"
+tier: draft

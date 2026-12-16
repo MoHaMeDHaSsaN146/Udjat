@@ -1,0 +1,35 @@
+id: dbms-error-identification
+title: "A malformed value returns the database's own error text"
+category: INFO
+severity: low
+safety_class: read_only
+preconditions:
+  - parameter_reaches_a_query
+endpoint_archetype: search_endpoint
+probe:
+  type: http
+  method: GET
+  # One unbalanced quote: enough to reach the parser, never a UNION or a
+  # stacked query.  {param} is discovered from the endpoint's query string.
+  mutate:
+    "query.{param}": "'{marker}"
+oracle:
+  type: error_signature
+  expect: "an engine error code or phrase (ORA-01756, 'Unclosed quotation mark after the character string', 'unterminated quoted string') that the baseline does not carry"
+  control: "a benign value first; an engine phrase already present in the baseline is ignored"
+controls:
+  - "three malformed shapes, GET only, four requests total"
+  - "the baseline body is the control; a generic 400 is negative"
+  - "nothing is read from the database: no UNION, no boolean chain, no stacked query"
+false_positive_notes: >
+  A page that prints an error template for every input is the baseline, not a
+  finding.  A product name in a footer ("MySQL", "Powered by PostgreSQL") is
+  not an error: only the engine's own error vocabulary counts, and two distinct
+  phrases are required for a confirmation.  A WAF page that echoes the payload
+  can quote an error string without a database behind it, so the same phrase
+  must be absent from the benign baseline.
+references:
+  - "https://github.com/swisskyrepo/PayloadsAllTheThings/tree/master/SQL%20Injection"
+  - "https://cwe.mitre.org/data/definitions/209.html"
+lab_fixture: labs/techniques/fixtures/dbms-error-identification.json
+tier: tested

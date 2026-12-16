@@ -1,0 +1,29 @@
+id: stack-trace-disclosure
+title: "Malformed input returns an internal stack trace"
+category: ERR
+severity: medium
+safety_class: read_only
+preconditions:
+  - parameter_reaches_a_query
+endpoint_archetype: parameterised_get
+probe:
+  type: http
+  method: GET
+  mutate:
+    query.{param}: "'"
+oracle:
+  type: content_match
+  pattern: '(?i)(Traceback \(most recent call last\)|SQLSTATE\[|ORA-\d{5}|at [\w.$]+\([\w.$]+\.java:\d+\)|Warning: \w+\(\) \[)'
+  expect: "a malformed value makes the server return an internal stack trace"
+  control: "the same page with a well-formed value returns a form, not a trace"
+controls:
+  - "the probe is a single quote in a read-only GET; nothing is written"
+  - "a 500 without a trace is inconclusive, not a finding"
+false_positive_notes: >
+  A generic error page is not a stack trace.  The pattern requires an engine
+  frame, a SQLSTATE, an Oracle error code, or a Python traceback header; a
+  page that merely says "error" is negative.
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/08-Testing_for_Error_Handling/01-Testing_For_Improper_Error_Handling"
+lab_fixture: labs/techniques/fixtures/stack-trace-disclosure.json
+tier: tested

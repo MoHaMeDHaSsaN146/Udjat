@@ -1,0 +1,24 @@
+id: open-redirect
+category: INPVAL
+trigger:
+  indicator: "a login/logout/return route accepts a redirect parameter"
+  context: "any page that forwards the caller to a next/return/continue value"
+keywords: ["capabilityopenredirectprobe", "redirect", "open-redirect", "location"]
+technique: "Send a reserved .invalid host in each redirect-shaped parameter and read the answer's Location header. A Location that carries the canary while the same route without the parameter does not is a confirmed open redirect. A meta refresh or a script assignment that carries it is a candidate: the browser navigates, not the server."
+tool_hint: "curl -sI 'https://<target>/login?next=https://udjat.invalid/' | grep -i '^location'"
+confidence: high
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "OWASP Unvalidated Redirects and Forwards Cheat Sheet (read 2026-11-25)"
+notes: "Read-only: no redirect is followed, and the canary host is never contacted. A reflected link is not a redirect."
+steps:
+  - "Start from the capability finding; it names the parameter and the sink."
+  - "Repeat the request with curl -I and confirm the Location header."
+  - "Repeat without the parameter and confirm the baseline points elsewhere."
+  - "Report the route and the parameter; remediation is an allow-list of hosts."
+verification:
+  true_positive: "Location carries the canary and the baseline does not."
+  false_positive: "A page that echoes the value into a link, or a fixed redirect that ignores the parameter."
+references:
+  - "https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html"

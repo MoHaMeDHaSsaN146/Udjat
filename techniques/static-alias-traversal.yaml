@@ -1,0 +1,35 @@
+id: static-alias-traversal
+title: "Static alias traversal through an off-by-slash prefix"
+category: INPVAL
+severity: high
+safety_class: read_only
+preconditions:
+  - static_asset_prefix
+  - public_reference_file
+  - prefix_without_trailing_slash
+endpoint_archetype: static_asset
+probe:
+  type: http
+  method: GET
+  mutate: {}
+  variants:
+    - "/static/..{path}"
+oracle:
+  type: content_diff
+  change: body_same
+  expect: "the off-by-slash request returns the direct public file's bytes"
+  control: "a random file under the same shape is refused, and the file is not served under the static prefix"
+controls:
+  - "the reference file is public and not sensitive"
+  - "the direct file and the traversed file are compared by bytes, not status"
+  - "a catch-all route makes the verdict inconclusive"
+false_positive_notes: >
+  A catch-all that answers every path returns the reference file too, and a
+  file that is also inside the static root proves nothing about an escape.
+  Both cases are refused before a confirmation; a 2xx with different bytes is
+  candidate only.
+references:
+  - "https://www.assetnote.io/resources/research/nginx-apache-path-confusion-to-auth-bypass-in-pan-os"
+  - "https://github.com/PortSwigger/nginx-alias-traversal"
+lab_fixture: labs/techniques/fixtures/static-alias-traversal.json
+tier: tested

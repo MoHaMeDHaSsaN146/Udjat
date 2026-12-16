@@ -1,0 +1,28 @@
+id: ssti-evaluation
+category: INPVAL
+trigger:
+  indicator: "A GET parameter renders a multiplication written in template syntax as its product"
+  context: "the literal expression disappears and a number absent from the baseline appears; a literal echo is negative"
+keywords: ["capabilitysstiprobe", "ssti", "template-injection", "jinja", "expression-language"]
+technique: "Send one benign value, then the same multiplication in Jinja/Twig ({{a*b}}), EL/FreeMarker (${a*b}) and ERB/EJS (<%= a*b %>) syntax. A syntax whose literal disappears and whose product appears — while the baseline does not contain the product — proves the parameter reaches a template engine. Only arithmetic is sent; object traversal, filters and commands are the manual exploitation step."
+tool_hint: "curl -s 'https://<target>/greet?name={{731*17}}' | grep -o 12427; repeat with ${731*17} and <%= 731*17 %>"
+confidence: high
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: "writeup: PayloadsAllTheThings Server Side Template Injection (https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/Server%20Side%20Template%20Injection/README.md)"
+notes: "Arithmetic is the whole proof. Never send a template object chain, a filter or a command from this check; the engine's sandbox and the deployment's privileges decide whether escalation is possible."
+steps:
+  - "Start from the capability finding (capability_confirmed) and the parameter it names."
+  - "Repeat the benign request and confirm the baseline does not already contain the product."
+  - "Send each syntax separately and inspect the raw response for the product and the literal."
+  - "Record which syntax evaluated; that names the engine family for the manual step."
+  - "Do not escalate from this check; hand the engine family and the parameter to a dossier review."
+verification:
+  true_positive: "The literal expression is gone, the product appears, and the benign baseline does not contain the product."
+  false_positive: "The literal is echoed, the product appears in the baseline, the page strips the braces without evaluating, or a client-side renderer evaluates the expression rather than the server."
+references:
+  - "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/Server%20Side%20Template%20Injection/README.md"
+  - "https://portswigger.net/knowledgebase/papers/serversidetemplateinjection.pdf"
+  - "https://cwe.mitre.org/data/definitions/1336.html"
+tier: tested

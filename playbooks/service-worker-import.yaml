@@ -1,0 +1,25 @@
+id: service-worker-import
+category: CLIENT
+trigger:
+  indicator: "A service worker script calls importScripts with a foreign origin"
+  context: "Any site whose worker outlives the page and caches responses for its scope"
+keywords: ["capabilityserviceworkerimportprobe", "service-worker", "sw.js", "importScripts", "cache", "persistence"]
+technique: "Fetch the usual worker file names and read importScripts targets. A target on another origin means that origin decides what runs on every navigation in the worker's scope — the persistence half of a stored XSS. Same-origin imports are normal bundler output and are reported negative."
+tool_hint: "Built-in service_worker_import_probe (four GETs); manual equivalent: open /sw.js and read importScripts."
+confidence: medium
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: "OWASP WSTG v5 15/18"
+notes: "Read-only and static. The impact depends on who controls the imported origin; ask that before rating it high."
+steps:
+  - "Start from the capability candidate."
+  - "Resolve the imported origin and check who owns it."
+  - "Check the Cache API usage for stored responses that would outlive a fix."
+  - "Report the origin and the worker path."
+verification:
+  true_positive: "The worker imports executable code from an origin the site does not control."
+  false_positive: "The import is same-origin, or the foreign host is a first-party CDN already trusted by policy."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/15-Client-side/18-Service_Workers"
+tier: tested

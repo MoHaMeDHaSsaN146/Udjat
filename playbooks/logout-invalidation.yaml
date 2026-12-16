@@ -1,0 +1,23 @@
+id: logout-invalidation
+category: SESS
+trigger:
+  indicator: "a logout action and an authenticated page"
+  context: "session management review on any app with a logout link"
+technique: "With the bound session: read the protected page (baseline must contain the marker), call the logout URL, then replay the SAME cookie against the protected page. Confirmation needs the marker to survive. When login fields are supplied the check signs back in and saves the fresh cookie."
+tool_hint: "built-in logout-invalidation check from the matching report page"
+confidence: high
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "Destroys the tested session by design. Supply the login fields so it can sign back in and save the new cookie; without them the session is left logged out. No credential is guessed and no password is stored in evidence."
+steps:
+  - "Bind a session, then give the logout URL, a protected page URL and a marker that page shows."
+  - "Optionally give the login URL and your own test credentials so the check can re-establish the session afterwards."
+  - "Baseline: the protected page must contain the marker with the bound cookie, otherwise the run is invalid."
+  - "Call logout once, then replay the old cookie against the protected page."
+  - "Confirmed only when the old cookie still returns 200 with the marker."
+  - "A replay that lands on a login/access gate is not_found; a missing bound cookie is inconclusive."
+verification:
+  true_positive: "After a successful logout the same cookie still renders the protected page with its marker; evidence records both statuses and the marker flag."
+  false_positive: "The protected page is public, the marker appears in a login page, or a cache serves the authenticated page regardless of the cookie."

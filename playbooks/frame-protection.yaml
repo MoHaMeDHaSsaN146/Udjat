@@ -1,0 +1,23 @@
+id: frame-protection
+category: CONFIG
+trigger:
+  indicator: "the page carries neither X-Frame-Options nor frame-ancestors"
+  context: "a login, account or checkout page that can be embedded by another site"
+keywords: ["capabilityframeprotectionprobe", "clickjacking", "x-frame-options", "frame-ancestors", "framing"]
+technique: "Read one HTML page and the two headers that stop framing: X-Frame-Options (DENY or SAMEORIGIN) and CSP frame-ancestors. Neither present is a candidate; ALLOW-FROM alone is a candidate because no current browser enforces it; either modern form is negative."
+tool_hint: "curl -sI https://<target>/login | grep -iE 'x-frame-options|frame-ancestors'"
+confidence: high
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "OWASP WSTG-CLNT-09, read 2026-11-28"
+notes: "Read-only: one GET, the page is never rendered. The finding is the missing policy, not a working overlay."
+steps:
+  - "Start from the capability finding; it names both headers and their values."
+  - "Repeat with curl -I and confirm neither header is present."
+  - "Report the page; remediation is frame-ancestors 'none' or XFO DENY."
+verification:
+  true_positive: "Neither header is present on an HTML page."
+  false_positive: "DENY/SAMEORIGIN, a frame-ancestors directive, or a non-HTML response."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/11-Client-side_Testing/09-Testing_for_Clickjacking"

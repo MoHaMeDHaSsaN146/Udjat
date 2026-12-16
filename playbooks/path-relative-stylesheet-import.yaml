@@ -1,0 +1,26 @@
+id: path-relative-stylesheet-import
+category: CLIENT
+trigger:
+  indicator: "A stylesheet contains an @import whose target is a relative path"
+  context: "A page links that sheet from a route with extra path segments, so the browser resolves the import against the page URL"
+keywords: ["prssi", "css", "import", "stylesheet", "relative", "quirk"]
+technique: "Fetch the stylesheet and list its @import targets. A target that is neither absolute (/x.css) nor a full URL resolves against the importing page's URL in affected browsers, so a page that links the sheet from an attacker-extendable path can be made to load a different sheet. Report the shape; do not claim execution."
+tool_hint: "Built-in prssi_probe (one GET of a .css route); manual equivalent: read the sheet and look for @import \"x.css\" without a leading slash."
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "PortSwigger research: detecting-and-exploiting-path-relative-stylesheet-import-prssi-vulnerabilities"
+notes: "The import alone is not exploitable: a page must link the sheet from a manipulable path and the browser must resolve relative imports against the page. Absolute imports, or a sheet linked with an absolute href, have no PRSSI shape. A relative font or background URL is not an import."
+steps:
+  - "Start from the capability candidate and the sheet it names."
+  - "Find a page that links the sheet; note whether the href is relative and whether the page path carries extra segments."
+  - "Check the sheet's other relative references separately; only @import has the PRSSI resolution quirk."
+  - "Stop at the shape; do not build a page that imports an attacker sheet."
+verification:
+  true_positive: "The sheet has at least one relative @import and a page links it from a path that can be extended."
+  false_positive: "Every import is absolute, the sheet is linked with an absolute href, or the browser version resolves imports against the sheet URL only."
+references:
+  - "https://portswigger.net/research/detecting-and-exploiting-path-relative-stylesheet-import-prssi-vulnerabilities"
+  - "https://cwe.mitre.org/data/definitions/16.html"
+tier: tested

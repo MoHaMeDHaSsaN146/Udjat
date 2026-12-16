@@ -1,0 +1,22 @@
+id: idor-swap
+category: AUTHZ
+trigger:
+  indicator: "an object URL that carries an identifier (id, order, ticket, user)"
+  context: "any page that reads one record by a client-supplied identifier"
+technique: "Two GETs with the bound session: the URL carrying the OTHER object's identifier, and your own object as a control. Confirmation needs the other object's marker in the tampered response and a control that does not contain it; the operator supplies that marker, so the check cannot guess."
+tool_hint: "built-in idor-swap check from the matching report page"
+confidence: medium
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "Assisted by design: without a marker that provably belongs to the other object, a 200 is not proof. No identifier is enumerated and no record is changed; only two reads happen."
+steps:
+  - "Paste a marker that only the other object contains (a name, an order reference) and the URL carrying its identifier."
+  - "Optionally give your own object's URL as the control."
+  - "Approve the match (layer 0); the check performs two GETs with the bound session."
+  - "Confirmed needs the marker in the tampered response and not in the control."
+  - "A control that already contains the marker is inconclusive; a gate or a transport failure is inconclusive."
+verification:
+  true_positive: "The tampered URL returns the other object's marker while your own object's URL does not. Evidence records both statuses and both marker flags."
+  false_positive: "The marker is generic text, the control page also contains it, or a shared cache serves the same page to both requests."

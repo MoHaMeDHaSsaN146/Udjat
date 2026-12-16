@@ -1,0 +1,33 @@
+id: script-execution
+title: "Attacker-controlled markup reaches a browser and runs as script"
+category: INPVAL
+severity: high
+safety_class: read_only
+preconditions:
+  - reflection_point_known
+  - execution_requires_a_victim_browser
+endpoint_archetype: html_document
+probe:
+  type: http
+  method: GET
+  mutate:
+    query.{param}: "{marker}"
+oracle:
+  type: reflection_context
+  context: executable
+  expect: "the marker is reflected unencoded into an executable context"
+  control: "the same marker reflected into text is encoded"
+controls:
+  - "the probe stops at reflection; no payload that executes is sent"
+  - "the DOM shape is measured by browser_client_probe, not here"
+  - "the finding names the context (attribute, script, style) and never claims execution"
+false_positive_notes: >
+  Reflection is not execution.  A value echoed into a text node, a JSON body or
+  an encoded attribute is not this finding; the report names the exact context
+  and leaves the payload to the operator, because running it needs a victim
+  browser and is a manual step.
+references:
+  - "https://owasp.org/www-community/attacks/xss/"
+  - "https://cwe.mitre.org/data/definitions/79.html"
+lab_fixture: labs/techniques/fixtures/script-execution.json
+tier: tested

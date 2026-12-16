@@ -1,0 +1,31 @@
+id: lfi-canary-probe
+category: INPVAL
+trigger:
+  indicator: local file inclusion
+  context: operator-reviewed authenticated web module
+technique: Read only an operator-known harmless local canary with two repeated proofs
+  and an absent-file control; never auto-select sensitive files.
+tool_hint: built-in lfi-canary-probe
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: true
+source: manual
+notes: Bounded shared-budget HTTP only. Scope, explicit approval, cookie redaction
+  and audit remain mandatory. No browser script execution.
+steps:
+  - "Prepare a harmless local canary file you control and a marker string of at least 12 characters that does not already appear in the page baseline."
+  - "Provide the endpoint URL, the file parameter, the canary path and the marker. Remote paths (with ://), NUL bytes and paths over 500 characters are refused."
+  - "Approve this match (layer 0) and check confirm (layer 2). Layer 1 is on because the check performs file-read requests."
+  - "The check fetches a baseline, then an absent-file control, then the canary path twice. Read the control first: if it already contains the marker, the test is invalid."
+  - "Confirmed requires 200 plus the marker on both canary requests and no marker in the absent-file control. One hit alone is inconclusive."
+  - "An access/login gate or a failed control request invalidates the run. Do not reinterpret it as a negative."
+  - "Record the parameter, sent-request count and marker presence. Never request system files or paste file contents."
+verification:
+  true_positive: "Both canary requests return HTTP 200 with the exact marker present, while the absent-file control lacks it and the baseline did not contain it."
+  false_positive: "The control also contains the marker, only one canary request shows it, a request hits a login/access/error gate, the page already contained the marker, or the response is a generic 200 without the exact canary text."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/07-Input_Validation_Testing/11-Testing_for_File_Inclusion"
+  - "https://cwe.mitre.org/data/definitions/98.html"
+  - "https://portswigger.net/web-security/file-path-traversal"
+  - "https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html"

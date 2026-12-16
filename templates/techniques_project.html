@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %} — Techniques for {{ plan.project }}{% endblock %}
+{% block body %}
+<h1>Technique plan <span class="badge approved">{{ plan.hypotheses|length }} hypotheses</span></h1>
+<p class="muted">Cards matched against the routes this project already discovered. Executable cards run automatically at the end of every scan under this policy (one best route per card per host, capped); press Run to send one now. A critical or state-changing card is never sent.</p>
+{% if ran %}<div class="card"><p>Ran <code>{{ ran }}</code> — the observation is in <code>technique-runs/</code> and below. A candidate is not a finding.</p></div>{% endif %}
+
+<div class="card">
+<h3>Run policy</h3>
+<form method="post" action="/projects/{{ plan.project }}/techniques">
+<input type="hidden" name="action" value="policy">
+{% for p in policies %}
+<label class="radio-card"><input type="radio" name="policy" value="{{ p }}" {% if policy == p %}checked{% endif %}>
+<b>{{ p }}</b> —
+{% if p == "auto" %}run every executable card during the scan without asking (read-only only; nothing critical runs)
+{% elif p == "gated" %}run read-only cards during the scan, stop and write a dossier at anything needing a separate confirmation
+{% else %}plan only, send nothing{% endif %}
+</label>
+{% endfor %}
+<button type="submit">Save policy</button>
+</form>
+<p class="muted">Policy is stored per project and read on every run. Dossier-only cards (<code>state_change</code>, <code>severity: critical</code>) never send a request under any policy.</p>
+</div>
+
+<p>
+{% for kind, count in plan.counts().items() %}<span class="badge {{ {'executable':'executed','suggestion':'suggested','control_gap':'approved','reference':'rejected'}.get(kind,'rejected') }}">{{ kind }} {{ count }}</span> {% endfor %}
+</p>
+
+<table>
+<tr><th>card</th><th>route</th><th>output</th><th>missing / unmet</th><th></th></tr>
+{% for h in plan.hypotheses %}
+<tr>
+<td><code>{{ h.pack_id }}</code><br><span class="muted">{{ h.title }}</span></td>
+<td><code>{{ h.path }}</code><br><span class="muted">{{ h.archetype }}</span></td>
+<td><span class="badge {{ {'executable':'executed','suggestion':'suggested','control_gap':'approved'}.get(h.output_kind,'rejected') }}">{{ h.output_kind }}</span><br><span class="muted">{{ h.reason }}</span></td>
+<td>{% if h.unmet %}<span class="muted">unmet: {{ h.unmet|join(", ") }}</span><br>{% endif %}{% if h.missing %}<span class="muted">missing: {{ h.missing|join("; ") }}</span>{% endif %}</td>
+<td>
+<form class="inline" method="post" action="/projects/{{ plan.project }}/techniques">
+<input type="hidden" name="action" value="run">
+<input type="hidden" name="pack_id" value="{{ h.pack_id }}">
+<input type="hidden" name="endpoint" value="{{ h.endpoint }}">
+{% if h.runnable_now %}<button type="submit">Run</button>{% else %}<button type="submit" disabled title="not executable now">Run</button>{% endif %}
+</form>
+</td>
+</tr>
+{% else %}
+<tr><td colspan="5" class="muted">No card matched the discovered routes yet. Run a scan first, or add a card whose archetype matches an inventory route.</td></tr>
+{% endfor %}
+</table>
+
+<h3>Recent observations</h3>
+{% if recent %}
+<table>
+<tr><th>card</th><th>verdict</th><th>reason</th><th>policy</th><th>when</th></tr>
+{% for row in recent %}
+<tr><td><code>{{ row.pack_id }}</code><br><span class="muted">{{ row.endpoint }}</span></td>
+<td><span class="badge {{ {'confirmed':'confirmed','candidate':'suggested','negative':'approved','inconclusive':'inconclusive','requires_approval':'suggested','skipped':'rejected'}.get(row.verdict,'rejected') }}">{{ row.verdict }}</span></td>
+<td>{{ row.reason }}</td><td>{{ row.policy }}</td><td class="muted">{{ row.last_run }}</td></tr>
+{% endfor %}
+</table>
+{% else %}<p class="muted">Nothing has run for this project yet.</p>{% endif %}
+{% endblock %}

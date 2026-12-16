@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %} — Playbooks{% endblock %}
+{% block body %}
+<h1>Playbook library <span class="muted">operator-curated techniques</span></h1>
+<p><a href="/playbooks/import"><button>Import from write-up</button></a>
+<a href="/playbooks/new"><button>Add one scenario</button></a></p>
+<p class="muted">One write-up becomes exactly one draft scenario. Add several
+scenarios one at a time with <b>Add one scenario</b>; a scan never needs a new
+collector for this.</p>
+<form method="get" action="/playbooks">
+<label>Search: <input name="q" value="{{ q }}" size="24"></label>
+<label>Category: <select name="category"><option value="">all</option>
+{% for c in categories %}<option value="{{ c }}" {% if category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+<label>Tier: <select name="tier"><option value="">all</option>
+{% for t in tiers %}<option value="{{ t }}" {% if tier == t %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
+<button type="submit">Filter</button>
+</form>
+{% if machine_drafts %}
+<form id="bulkform" method="post" action="/playbooks/bulk-reject"
+      onsubmit="return confirm('Reject every ticked draft? Each deletion is logged.');">
+<input type="hidden" name="confirm" value="bulk">
+<button type="submit">Reject ticked drafts</button>
+<label><input type="checkbox" onclick="document.querySelectorAll('input[name=ids]').forEach(function(c){c.checked=this.checked;}.bind(this))"> all shown</label>
+<span class="muted">only files inside playbooks_drafts/ can be removed</span>
+</form>
+{% endif %}
+<table>
+<tr><th></th><th>id</th><th>category</th><th>tier</th><th>severity</th><th>technique</th><th>auto_try</th></tr>
+{% for pb in playbooks %}
+<tr><td>{% if pb.id in machine_drafts %}<input type="checkbox" name="ids" form="bulkform" value="{{ pb.id }}">{% endif %}</td>
+<td><a href="/playbooks/{{ pb.id }}"><code>{{ pb.id }}</code></a></td>
+<td>{{ pb.category }}</td>
+<td>{% if pb.id in machine_drafts %}<span class="badge suggested">draft</span>
+<form class="inline" method="post" action="/playbooks/{{ pb.id }}/reject" onsubmit="return confirm('Reject and delete this draft? The decision is logged.');">
+<input type="hidden" name="confirm" value="{{ pb.id }}">
+<button type="submit">reject</button></form>{% else %}{{ pb.tier }}{% endif %}</td>
+<td>{{ pb.severity }}</td>
+<td>{{ (pb.technique or "")[:140] }}</td><td>{{ pb.auto_try }}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">no playbooks match</td></tr>
+{% endfor %}
+</table>
+{% if invalid %}
+<h3>Files needing repair (skipped by the engine)</h3>
+<table>
+<tr><th>file</th><th>problem</th></tr>
+{% for name, err in invalid %}
+<tr><td><code>{{ name }}</code></td><td class="muted">{{ err[:300] }}</td></tr>
+{% endfor %}
+</table>
+{% endif %}
+{% endblock %}

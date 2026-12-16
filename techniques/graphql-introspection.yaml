@@ -1,0 +1,29 @@
+id: graphql-introspection
+title: "The GraphQL endpoint answers the introspection query"
+category: INFO
+severity: medium
+safety_class: state_change
+preconditions:
+  - graphql_endpoint_reachable
+  - post_body_accepted
+endpoint_archetype: graphql_endpoint
+probe:
+  type: http
+  method: POST
+  mutate: {}
+oracle:
+  type: reflection
+  expect: "data.__schema carries a queryType and the type list"
+  control: "an endpoint with introspection disabled answers with an error instead"
+controls:
+  - "one POST with a READ_ONLY intent; the query cannot mutate"
+  - "no field from the schema is executed — only __schema is read"
+  - "state_change by the schema's rule: a POST body is never labelled read_only, so the pack stays dossier-only"
+false_positive_notes: >
+  A development server is not a finding on its own: the report names the
+  endpoint and the type count.  A 200 that is not JSON, or a JSON body without
+  data.__schema, is negative — a GraphQL-looking path is not an endpoint.
+references:
+  - "https://cheatsheetseries.owasp.org/cheatsheets/GraphQL_Cheat_Sheet.html"
+  - "https://cwe.mitre.org/data/definitions/200.html"
+tier: draft

@@ -1,0 +1,23 @@
+id: cors-misconfig
+category: CONFIG
+trigger:
+  indicator: "Access-Control-Allow-Origin echoes a caller-chosen origin"
+  context: "an API that answers cross-origin reads for a session-authenticated route"
+keywords: ["capabilitycorsmisconfigprobe", "cors", "access-control", "origin", "credentials"]
+technique: "Send a reserved .invalid Origin, a null Origin and the site's own origin as a control. Read Access-Control-Allow-Origin with Access-Control-Allow-Credentials: an echoed canary plus credentials true is confirmed; the echo alone is a candidate; a wildcard is a candidate because browsers refuse it with credentials."
+tool_hint: "curl -s -D- -o /dev/null -H 'Origin: https://udjat.invalid' https://<target>/api/me | grep -i 'access-control'"
+confidence: high
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: "OWASP WSTG-CLNT-07, read 2026-11-28"
+notes: "Read-only: no preflight with a method, no cookie, no redirect followed. The two headers are read together, because either one alone is not the finding."
+steps:
+  - "Start from the capability finding; it names the two headers."
+  - "Repeat with curl -D- and confirm both headers on the same response."
+  - "Report the route; remediation is an allow-list checked server-side."
+verification:
+  true_positive: "The canary origin is echoed and Allow-Credentials is true."
+  false_positive: "A fixed origin, a wildcard without credentials, or a public endpoint with no session."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/11-Client-side_Testing/07-Testing_Cross_Origin_Resource_Sharing"

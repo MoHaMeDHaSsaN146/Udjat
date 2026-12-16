@@ -1,0 +1,25 @@
+id: text-interpolation
+category: INPVAL
+trigger:
+  indicator: "Sending ${date:yyyy} returns the current year instead of the literal"
+  context: "Apache Commons Text/Configuration or a Spring property placeholder resolving user input"
+keywords: ["capabilitytextinterpolationprobe", "interpolation", "commons-text", "lookup"]
+technique: "Send ${date:yyyy} and compare with a benign value. If the literal disappears and the year appears, the input reaches an interpolator. Stop there: ${script:...} is code execution and is never sent."
+tool_hint: "curl -s 'https://<target>/x?q=%24%7Bdate%3Ayyyy%7D'"
+confidence: high
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: "HackTricks — Apache Commons Text String Interpolation Injection"
+notes: "Read-only lookups only. A confirmed interpolation is already a critical lead."
+steps:
+  - "Start from the capability finding and the parameter."
+  - "Repeat with curl; confirm the year appears only for the lookup."
+  - "Do not send the script/url lookups."
+  - "Report the parameter and the lookup; remediation is to not interpolate user input."
+verification:
+  true_positive: "The literal disappears and the lookup value appears, with a baseline that carries neither."
+  false_positive: "The page prints the year on its own, or the literal is echoed."
+references:
+  - "https://cwe.mitre.org/data/definitions/94.html"
+tier: tested

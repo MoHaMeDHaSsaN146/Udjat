@@ -1,0 +1,30 @@
+id: sql-injection-gated
+title: "A parameter reaches a SQL parser (error or boolean oracle)"
+category: INPVAL
+severity: critical
+safety_class: read_only
+preconditions:
+  - parameter_reaches_a_query
+  - error_or_boolean_differential_visible
+endpoint_archetype: parameterised_get
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: error_signature
+  expect: "an unbalanced quote changes the error or the boolean answer"
+  control: "a balanced value returns the baseline answer"
+controls:
+  - "the probe sends only unbalanced quotes and boolean pairs; no UNION, no stacked query"
+  - "every request stays a GET; nothing is written"
+  - "the SQLi checks in app/checks.py own the exploitation path; this card records the shape"
+false_positive_notes: >
+  A framework error page that quotes the input can look like a SQL error, and a
+  search endpoint can return different lengths for reasons unrelated to the
+  query.  The card is critical by severity, so it is dossier-only: the operator
+  gets the parameter and the differential, never an automated exploitation.
+references:
+  - "https://owasp.org/www-community/attacks/SQL_Injection"
+  - "https://cwe.mitre.org/data/definitions/89.html"
+tier: draft

@@ -1,0 +1,29 @@
+id: chain-k8s-services-to-dashboard
+title: 'Anonymous ServiceList names a cluster address that runs a dashboard'
+category: CONFIG
+severity: critical
+tier: draft
+auto_try: false
+source: 'synthetic: cybergym-chains 2026-10-27 (INVENTED scenario — not a CVE, not a write-up, no real report)'
+notes: 'INVENTED chain for the 2026-10-27 batch.'
+steps:
+  - id: services
+    label: 'anonymous ServiceList'
+    where:
+      path: 'namespaces/default/services'
+    playbook: kubernetes-service-list-anonymous
+    discloses:
+      name: ip
+      kind: host
+      match: 'clusterip'
+  - id: dashboard
+    label: 'dashboard shell'
+    where:
+      path: '^/kubernetes/$'
+    playbook: kubernetes-dashboard-anonymous-access
+links:
+  - from_step: services
+    from_name: ip
+    to_step: dashboard
+    op: host_eq
+    note: 'the clusterIP is the host that serves the dashboard'

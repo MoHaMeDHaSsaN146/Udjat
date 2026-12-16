@@ -1,0 +1,30 @@
+id: price-tamper-reflect
+category: BUSLOGIC
+trigger:
+  indicator: "price, amount, total, coupon or discount parameter discovered on a cart/checkout endpoint"
+  context: "operator-approved business-logic lane (A-37); suggestions only, never auto-run"
+keywords: ["price", "amount", "total", "coupon", "discount"]
+technique: "Two-request reflect/compare probe: fetch the operator URL unchanged, then replace only the chosen price-family parameter with a bounded canary amount. reflection/comparison produces an inconclusive candidate only; confirmation requires independent values and authoritative server-side pricing evidence; redirects are not followed and no cart/checkout action is taken."
+tool_hint: "built-in price-tamper-reflect check from the matching report page (url/param prefilled)"
+confidence: low
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "A-37: suggest-only business-logic lane, bounded to 2 GETs. Idempotent by design: it never posts, updates a cart or reaches checkout; a human confirms the finding with a second amount and the real payment flow."
+steps:
+  - "Provide the cart/checkout URL and one price-family parameter. Optionally declare the JSON field that carries the authoritative server-side total."
+  - "Approve this match (layer 0). No checkbox is needed: the check performs two GETs, follows no redirect, and never posts an order."
+  - "The canary amount must be a plain decimal. The check fetches the URL untouched, then swaps only that parameter."
+  - "Read reflection first: the amount must appear in the tampered body and not in the baseline. If not, the result is not_found for this vector."
+  - "With no declared total field, a reflected amount is inconclusive. Supply the JSON total field and rerun before rating it."
+  - "If the declared total changes, the result is still inconclusive: a candidate only. Independent amounts and an authoritative operation are required. This card never confirms price tampering."
+  - "Record both statuses, reflection and both total values. Do not perform a checkout or paste payment data."
+verification:
+  true_positive: "No confirmed verdict by design. The strongest outcome is inconclusive: the canary is reflected and the declared JSON server total changed between two independent amounts, which only nominates a candidate for human validation."
+  false_positive: "The amount is not reflected, both GETs are not 2xx, only the display value changes while the declared total stays fixed, or the page reflects the whole URL generically. None of these proves trusted-pricing failure."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/10-Business_Logic_Testing/01-Test_Business_Logic_Data_Validation"
+  - "https://cwe.mitre.org/data/definitions/840.html"
+  - "https://portswigger.net/web-security/logic-flaws"
+  - "https://cheatsheetseries.owasp.org/cheatsheets/Business_Logic_Security_Cheat_Sheet.html"

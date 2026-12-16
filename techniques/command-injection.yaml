@@ -1,0 +1,32 @@
+id: command-injection
+title: "A parameter reaches a shell (syntax-error oracle)"
+category: INPVAL
+severity: critical
+safety_class: read_only
+preconditions:
+  - parameter_reaches_a_command
+  - shell_error_visible
+endpoint_archetype: parameterised_get
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: error_signature
+  expect: "an unbalanced quote/subshell/backtick produces a shell syntax error"
+  control: "a benign value produces no shell error, and any error already in the baseline is ignored"
+controls:
+  - "no valid command is ever sent: only unbalanced constructs that a shell rejects"
+  - "the baseline body is the control for error text"
+  - "a match is candidate only; an application can echo a shell-looking error"
+false_positive_notes: >
+  A framework error page that quotes the input, or a template engine that says
+  "syntax error", can look like a shell error.  The probe compares the error
+  text with the benign baseline and reports the exact string, so the operator
+  can tell `sh: 1: Syntax error` from a template message.  Nothing is executed:
+  an unbalanced quote fails before a command runs.
+references:
+  - "https://hacktricks.wiki/en/pentesting-web/command-injection.html"
+  - "https://github.com/swisskyrepo/PayloadsAllTheThings/tree/master/Command%20Injection"
+  - "https://cwe.mitre.org/data/definitions/78.html"
+tier: draft

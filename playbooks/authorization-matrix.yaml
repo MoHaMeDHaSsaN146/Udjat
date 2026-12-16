@@ -1,0 +1,31 @@
+id: authorization-matrix
+category: AUTHZ
+trigger:
+  indicator: "endpoint object identifier API resource owner tenant"
+  context: "authenticated application with operator-supplied test identities"
+technique: "Compare A, B and anonymous access to known canary objects, including positive ownership baselines and a protected negative control."
+tool_hint: "Use the authorization matrix preview and separate confirmation."
+confidence: medium
+severity: high
+auto_try: false
+requires_second_confirmation: true
+source: manual
+notes: "GET only, one service, maximum 20 objects and 60 requests; a 200 response alone is never confirmation. This matrix covers object-level read boundaries. API authorization also includes broken function-level authorization (BFLA) and mass-assignment paths; test those as separate, explicitly scoped checks rather than treating one matrix pass as full authz coverage."
+steps:
+  - "Read the finding and identify one service with object identifiers that have known owners. Collect 3–20 objects, including canary/ownership fields and a protected negative control."
+  - "Approve the match (layer 0), then read the INPUT_SPECS fields: matrix, cookie_a, cookie_b. Sessions must be your own test identities and host-matched."
+  - "Declare each object's expected outcome and, only if needed, its method. POST is accepted only for query-only resources with read_only=true; everything else stays GET."
+  - "Open the preview and check the digest-bound rows before submitting. What you previewed is what runs; do not edit the matrix after preview."
+  - "Check the separate confirmation and submit. The request cap and object cap are enforced in code."
+  - "Read the result rows: expected vs observed, A/B/anonymous. A 200 alone is never confirmation; the protected control must behave as declared."
+  - "Record object ids/canary labels, session names, and row matches. Never record cookie or token values."
+verification:
+  true_positive: "A row shows the declared owner allowed while the other identity and anonymous access are denied (or the declared expectation otherwise matches exactly), including the protected negative control."
+  false_positive: "A public or shared object is read as a broken boundary, a 200 error/login page is counted as allowed, an expired session produces a false denial, or the observed row does not match the previewed matrix."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/05-Authorization_Testing/02-Testing_for_Bypassing_Authorization_Schema"
+  - "https://cwe.mitre.org/data/definitions/639.html"
+  - "https://portswigger.net/web-security/access-control/idor"
+  - "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"
+  - "https://owasp.org/API-Security/editions/2023/en/0x11-t10/"
+  - "https://owasp.org/www-project-application-security-verification-standard/"

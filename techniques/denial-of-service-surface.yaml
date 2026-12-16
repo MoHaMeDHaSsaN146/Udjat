@@ -1,0 +1,30 @@
+id: denial-of-service-surface
+title: "A request shape that costs the server more than it costs the caller"
+category: CONFIG
+severity: critical
+safety_class: state_change
+preconditions:
+  - the_shape_is_named_in_the_write_up
+  - a_read_only_precursor_shows_the_cost
+endpoint_archetype: api_endpoint
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: state_delta
+  expect: "one request expands into work the caller did not pay for"
+  control: "the same route without the amplifying shape answers in normal time"
+controls:
+  - "nothing is amplified: the card records the shape, no burst is sent"
+  - "state_change by the schema's rule, so the pack is dossier-only"
+  - "the finding names the amplification (depth, size, regex, cookie count), never a load test"
+false_positive_notes: >
+  A slow response is not a denial of service, and a deep query that the server
+  rejects is the limit working.  The dossier needs a read-only precursor (a
+  single bounded request that shows the expansion) before the card is used; a
+  burst is never part of the proof.
+references:
+  - "https://owasp.org/www-community/attacks/Denial_of_Service"
+  - "https://cwe.mitre.org/data/definitions/400.html"
+tier: draft

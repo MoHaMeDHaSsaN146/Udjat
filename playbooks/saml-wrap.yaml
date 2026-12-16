@@ -1,0 +1,23 @@
+id: saml-wrap
+category: IDENT
+trigger:
+  indicator: "the signed assertion is not the assertion the SP consumes"
+  context: "a SAML SP whose XML parser resolves a different assertion than the one the signature covers"
+keywords: ["capabilitysamlwrapprobe", "saml", "signature-wrapping", "assertion", "xml"]
+technique: "Offline: decode a captured SAML response, refuse any DOCTYPE or external entity, and compare the assertion the signature covers with the assertion the SP would read. A structural mismatch between the two is the finding; the signature itself stays valid."
+tool_hint: "decode the captured response with base64 -d and inspect the assertion ids"
+confidence: high
+severity: critical
+auto_try: false
+requires_second_confirmation: false
+source: "SAML signature wrapping (Somorovsky et al.), read 2026-11-28"
+notes: "Offline analysis of a captured response — no request is sent. Critical severity, so the pack is dossier-only by the schema's rule."
+steps:
+  - "Start from the capability finding; it names the two assertion ids."
+  - "Decode the response and confirm the mismatch by hand."
+  - "Report the structure; forging an assertion is out of scope."
+verification:
+  true_positive: "Two assertions, the signature covers one and the SP consumes the other."
+  false_positive: "A single assertion, or a parser that rejects a second one."
+references:
+  - "https://www.usenix.org/system/files/conference/usenixsecurity12/sec12-final91.pdf"

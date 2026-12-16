@@ -1,0 +1,21 @@
+id: traversal-directory-list
+category: INPVAL
+trigger:
+  indicator: "an endpoint takes a directory name (directory, dir, folder, path) and lists its contents"
+  context: "document browsers, gallery/list pages and file managers"
+technique: "Request a nonexistent directory as a clean control, then five traversal depths for the target directory. Confirmation requires a 2xx listing with at least two well-known entries (passwd, shadow, group, hostname, hosts) while the control lists none."
+tool_hint: "built-in traversal-directory-list check from the matching report page"
+confidence: high
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "Read-only: nothing is written or executed. The depth range is 4-8 because the web root can sit several directories below /. A dirty control invalidates the run by design."
+steps:
+  - "Provide the endpoint URL and the directory parameter name."
+  - "The check reads a nonexistent directory first and refuses to judge if it lists entries."
+  - "It then requests ../ depths 4 through 8 for the target directory."
+  - "Confirmed needs a 2xx response with at least two known entries and a clean control."
+verification:
+  true_positive: "A traversal response lists passwd and shadow (or two similar entries) while the control says the directory does not exist. Evidence records each depth, status and entry count."
+  false_positive: "The control already lists entries, a cached listing is replayed, or the page contains the words without being a directory listing."

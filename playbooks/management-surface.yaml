@@ -1,0 +1,27 @@
+id: management-surface
+category: CONFIG
+trigger:
+  indicator: "A management, status or build-manifest endpoint answers an anonymous caller with its product's own token"
+  context: "the path is one of the fixed management paths and the body carries the product signature, not just the product name"
+keywords: ["capabilitydebugsurfaceprobe", "management", "console", "actuator", "status", "manifest"]
+technique: "GET each fixed management path once and check the body for the product's own token (Spring propertySources/activeProfiles, Go pprof profile types, expvar memstats, Tomcat manager, JBoss JMX/web console, DotNetNuke PersonaBar dnnVersion, a Moodle composer manifest). A 2xx without the token is inconclusive because a catch-all answers every URL; a non-2xx is negative. The probe never logs in and never sends a credential."
+tool_hint: "for p in /actuator/env /debug/pprof/ /manager/html /API/PersonaBar/GetStatus /composer.lock; do curl -s -o /dev/null -w \"$p %{http_code}\\n\" https://<target>$p; done"
+confidence: high
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "writeup: HackTricks DotNetNuke (PersonaBar status) and Moodle (composer manifest / upgrade.txt) — https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/dotnetnuke-dnn.html, .../moodle.html"
+notes: "Read-only: one GET per path, no session, no credential. The build a status endpoint discloses is the input to version-specific work, not the finding itself; the finding is that the surface answers anonymously."
+steps:
+  - "Start from the capability finding; it names the path and the token that matched."
+  - "Repeat the GET and confirm the token is in the body, not only the product name."
+  - "Request a random sibling path; the same body without the token means a catch-all and the result is inconclusive."
+  - "Record the build string the endpoint discloses and hand it to the operator with the exposure."
+verification:
+  true_positive: "The management path returns 2xx and the body carries the product's own field or package token."
+  false_positive: "A catch-all that answers any path, a marketing page that names the product, a 401/403, or a login form with no product token."
+references:
+  - "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/dotnetnuke-dnn.html"
+  - "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/moodle.html"
+  - "https://cwe.mitre.org/data/definitions/497.html"
+tier: tested

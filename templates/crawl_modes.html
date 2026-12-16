@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %} — Crawl modes{% endblock %}
+{% block body %}<h1>Anonymous vs authenticated view</h1>
+<p>Every discovered route is observed twice: once with no cookies at all, and — when an operator session is bound — once as that session. A page only the session can reach is a login-gated route, and that fact is evidence, not a verdict. Redirects are not followed here: the first-hop status and <code>Location</code> are the observation. Response headers are stored with cookie/authorization values redacted.</p>
+<p class="muted">Caps: {{ caps.paths }} routes per host, 5 requests per second, every request under scope and the shared budget. Authenticated mode is only ever the operator's saved session through the host-bound jar; with no session the run is marked <code>uncompared</code> — never "no difference".</p>
+{% if not rows %}<p>No comparison recorded for {% if chosen %}run {{ chosen }}{% else %}this project{% endif %} yet. Run a scan (the <code>crawl_modes</code> stage runs automatically after the crawler), or bind a session on the Sessions page and scan again.</p>
+{% else %}
+<p>Run <b>{{ chosen }}</b> · {{ rows|length }} routes · {% for label, count in counts|dictsort %}<b>{{ count }}</b> {{ label }}{% if not loop.last %} · {% endif %}{% endfor %}
+{% if not auth_available %} · <span class="badge rejected">no session bound — authenticated mode not observed</span>{% endif %}</p>
+<table>
+<tr><th>Host</th><th>Route</th><th>Anonymous</th><th>Authenticated</th><th>Classification</th><th>Content changes</th><th>Observed headers (redacted)</th></tr>
+{% for row in rows %}<tr>
+<td>{{ row.host }}</td>
+<td><code>{{ row.path }}</code></td>
+<td>{% if row.anon %}{{ row.anon.status if row.anon.status is not none }}{% if row.anon.location %} &rarr; <code>{{ row.anon.location }}</code>{% endif %}{% if row.anon.title %}<br>{{ row.anon.title }}{% endif %}{% if row.anon.error %}<br><span class="muted">{{ row.anon.error }}</span>{% endif %}{% else %}—{% endif %}</td>
+<td>{% if row.auth %}{{ row.auth.status if row.auth.status is not none }}{% if row.auth.location %} &rarr; <code>{{ row.auth.location }}</code>{% endif %}{% if row.auth.title %}<br>{{ row.auth.title }}{% endif %}{% if row.auth.error %}<br><span class="muted">{{ row.auth.error }}</span>{% endif %}{% else %}<span class="muted">not observed{% if row.session_name %} ({{ row.session_name }}){% endif %}</span>{% endif %}</td>
+<td>{% if row.classification == "auth-gated" %}<span class="badge suggested">auth-gated</span>{% elif row.classification == "auth-diff" %}<span class="badge approved">auth-diff</span>{% elif row.classification == "auth-blocked" %}<span class="badge rejected">auth-blocked</span>{% else %}{{ row.classification }}{% endif %}</td>
+<td class="muted">{% if row.content_diff and row.content_diff.available %}{% if row.content_diff.content_changed %}
+  {% if row.content_diff.title_changed %}<div><b>title changed</b></div>{% endif %}
+  {% if row.content_diff.added_links %}<div>+links: <code>{{ row.content_diff.added_links|join(", ") }}</code></div>{% endif %}
+  {% if row.content_diff.removed_links %}<div>-links: <code>{{ row.content_diff.removed_links|join(", ") }}</code></div>{% endif %}
+  {% if row.content_diff.added_forms %}<div>+forms: <code>{{ row.content_diff.added_forms|join(", ") }}</code></div>{% endif %}
+  {% if row.content_diff.removed_forms %}<div>-forms: <code>{{ row.content_diff.removed_forms|join(", ") }}</code></div>{% endif %}
+  {% if row.content_diff.added_fields %}<div>+fields: <code>{{ row.content_diff.added_fields|join(", ") }}</code></div>{% endif %}
+  {% if row.content_diff.removed_fields %}<div>-fields: <code>{{ row.content_diff.removed_fields|join(", ") }}</code></div>{% endif %}
+  {% if row.content_diff.added_scripts %}<div>+scripts: <code>{{ row.content_diff.added_scripts|join(", ") }}</code></div>{% endif %}
+  {% if row.content_diff.added_headers %}<div>+headers: <code>{{ row.content_diff.added_headers|join(", ") }}</code></div>{% endif %}
+  {% if row.content_diff.removed_headers %}<div>-headers: <code>{{ row.content_diff.removed_headers|join(", ") }}</code></div>{% endif %}
+  {% if row.content_diff.added_json_keys %}<div>+json: <code>{{ row.content_diff.added_json_keys|join(", ") }}</code></div>{% endif %}
+  {% if row.content_diff.length_delta %}<div>length {{ "%+d"|format(row.content_diff.length_delta) }}</div>{% endif %}
+{% else %}<span class="badge not_found">same structure</span>{% endif %}{% else %}{{ row.content_diff.reason if row.content_diff else "not compared" }}{% endif %}</td>
+<td>{% if row.anon and row.anon.headers %}{% for key, value in row.anon.headers|dictsort %}<code>{{ key }}</code>: {{ value }}{% if not loop.last %}<br>{% endif %}{% endfor %}{% endif %}{% if row.auth and row.auth.headers %}<br><span class="muted">auth:</span> {% for key, value in row.auth.headers|dictsort %}<code>{{ key }}</code>: {{ value }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</td>
+</tr>{% endfor %}
+</table>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,31 @@
+id: stored-markup-probe
+category: CLIENT
+trigger:
+  indicator: stored form textarea
+  context: operator-reviewed authenticated web module
+technique: One inert HTML marker POST and an independent GET; confirms persistent
+  markup injection, not browser script execution.
+tool_hint: built-in stored-markup-probe
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: true
+source: manual
+notes: Bounded shared-budget HTTP only. Scope, explicit approval, cookie redaction
+  and audit remain mandatory. No browser script execution.
+steps:
+  - "Provide the page URL, the text-area field and any required form values. The page must contain a POST form whose field matches the chosen parameter."
+  - "Approve this match (layer 0) and check confirm (layer 2). Layer 1 is on because the check writes one inert record to the target."
+  - "Inspect the discovered form: a cross-service action is refused so credentials are not sent elsewhere, and hidden fields are carried automatically."
+  - "The payload is only <b>tag</b>. Never edit it into a script, event handler or external URL."
+  - "After the POST, the check performs an independent GET and looks for the exact inert payload. Confirmed means it persisted unescaped."
+  - "A marker that only reflects in the POST response is inconclusive. No independent storage proof means no stored-markup finding."
+  - "Record the field, status codes and marker tag. State explicitly that browser script execution was not tested."
+verification:
+  true_positive: "The POST reaches the intended form, and a separate GET returns HTTP 200 containing the exact inert <b>tag</b> payload that was absent from the baseline."
+  false_positive: "The marker is only reflected in the POST response, the GET lacks it, the page escapes it, the POST hits a login/access gate, the form action crosses services, or the record cannot be fetched back independently."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/07-Input_Validation_Testing/02-Testing_for_Stored_Cross_Site_Scripting"
+  - "https://cwe.mitre.org/data/definitions/79.html"
+  - "https://portswigger.net/web-security/cross-site-scripting/stored"
+  - "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html"

@@ -1,0 +1,34 @@
+id: esi-markers
+title: "An edge cache evaluates an ESI marker inside a reflected parameter"
+category: INPVAL
+severity: medium
+safety_class: read_only
+preconditions:
+  - parameter_reflected
+  - edge_cache_in_front
+endpoint_archetype: parameterised_get
+probe:
+  type: http
+  method: GET
+  mutate:
+    query.{param}: "udjatESIstart<!--esi-->udjatESIend"
+oracle:
+  type: content_match
+  expect: "the two halves of a word join when <!--esi--> sits between them"
+  control: "the same word without the tag comes back with the tag literal"
+  pattern: 'udjatESIstartudjatESIend'
+  not_pattern: '<!--esi-->'
+controls:
+  - "one GET; the marker carries no URL and no variable"
+  - "never sends <esi:include>, so no third party is contacted"
+  - "a marker that is not reflected at all is inconclusive, not negative"
+false_positive_notes: >
+  A template that strips HTML comments joins the halves too.  The probe reports
+  the literal and the joined forms side by side so the operator can tell
+  comment stripping from ESI evaluation; a confirmed edge still needs a manual
+  <esi:include> step before it is called exploitable.
+references:
+  - "https://owasp.org/www-community/attacks/Edge_Side_Includes"
+  - "https://cwe.mitre.org/data/definitions/97.html"
+lab_fixture: labs/techniques/fixtures/esi-markers.json
+tier: tested

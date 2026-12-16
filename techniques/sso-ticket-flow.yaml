@@ -1,0 +1,31 @@
+id: sso-ticket-flow
+title: "A single-sign-on ticket is accepted by a service that did not request it"
+category: AUTHN
+severity: high
+safety_class: state_change
+preconditions:
+  - sso_ticket_observed
+  - second_service_trusts_same_idp
+endpoint_archetype: sso_endpoint
+probe:
+  type: http
+  method: POST
+  mutate:
+    body.ticket: ""
+oracle:
+  type: state_delta
+  expect: "the ticket issued for service A is accepted by service B as the same user"
+  control: "a ticket issued for B is accepted by B, and a used ticket is refused"
+controls:
+  - "dossier only: redeeming a ticket mints a session, so the runner sends nothing"
+  - "two lab services and one throwaway account; the ticket is never taken from a real user"
+  - "single-use tickets are used once and then discarded, never replayed against production"
+false_positive_notes: >
+  A ticket is opaque: the only evidence is a session on the second service that
+  names the same user. A service that validates the audience and refuses a
+  foreign ticket is negative. A redirect that merely shows a login page is not
+  acceptance.
+references:
+  - "https://cwe.mitre.org/data/definitions/287.html"
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/04-Authentication_Testing/"
+tier: draft

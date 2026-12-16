@@ -1,0 +1,36 @@
+id: oauth-authorize-request
+title: "The published authorization request has no state binding or uses the implicit flow"
+category: AUTHN
+severity: medium
+safety_class: read_only
+preconditions:
+  - html_target
+  - authorize_request_published
+endpoint_archetype: html_document
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: policy
+  check: url_param_absent
+  param: state
+  url_marker: authorize
+  expect: "an authorize URL the page itself publishes has no state parameter"
+  control: "the same page with state= present is negative"
+controls:
+  - "one GET of the page; the authorize URL is parsed, never followed"
+  - "no login attempt, no client secret, no token exchange"
+  - "the finding is the URL shape, not a claim that a session can be fixed"
+false_positive_notes: >
+  A state value that is present but constant, or an authorization server that
+  binds the request another way (signed request object), cannot be told apart
+  from the URL alone: the finding states the missing parameter and stops. An
+  application that mints its own state in JavaScript is a false positive of this
+  read-only form and needs the operator to confirm in a browser.
+references:
+  - "https://cwe.mitre.org/data/definitions/352.html"
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/05-Authorization_Testing/"
+manual: true
+manual_reason: "AUTHN by taxonomy: the runner never sends an authentication-flow probe; an operator runs the published-URL read"
+tier: draft

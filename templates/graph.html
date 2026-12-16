@@ -1,0 +1,295 @@
+{% extends "base.html" %}
+{% block title %} — Graph{% endblock %}
+{% block body %}
+<style>
+#filters label{margin-right:12px}
+#layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:12px;align-items:start}
+#detail{min-height:120px}
+#detail h3{margin-top:0}
+#detail dl{display:grid;grid-template-columns:90px 1fr;gap:4px 10px;margin:0}
+#detail dt{color:#8b949e}
+#detail dd{margin:0;overflow-wrap:anywhere}
+#hosts td,#hosts th{white-space:nowrap}
+#hosts tr.row{cursor:pointer}
+#hosts tr.row:hover{background:#161b22}
+.multi{color:#d29922}
+@media (max-width:900px){ #layout{grid-template-columns:1fr} }
+</style>
+<h1>Attack-surface graph <span class="muted">{{ project_name }}</span></h1>
+<p class="muted">nodes = hosts (green alive · gray dead · orange unconfirmed) ·
+edges: <span style="color:#58a6ff">— calls_api</span> · <span style="color:#8b949e">— links_to</span> ·
+<span style="color:#f0883e">— cors_allows</span> · <span style="color:#bc8cff">— possible_origin_of</span>.
+Node size grows with findings; the side panel and table show each host's IPs, WAF, database engine and technique results.
+A hostname with more than one A record stays one node — scan each IP as its own scoped target to compare them.
+Looking for paths and forms instead? Open the <a href="/projects/{{ project_name }}/target-map">Target Map</a>.</p>
+<p id="filters">
+<label><input type="checkbox" class="ekind" value="calls_api" checked> calls_api</label>
+<label><input type="checkbox" class="ekind" value="links_to" checked> links_to</label>
+<label><input type="checkbox" class="ekind" value="cors_allows" checked> cors_allows</label>
+<label><input type="checkbox" class="ekind" value="possible_origin_of" checked> possible_origin_of</label>
+<label>status: <select id="status"><option value="">all</option><option>alive</option><option>dead</option><option>unknown</option></select></label>
+<label>worst category: <select id="category"><option value="">all</option></select></label>
+<span id="counts" class="muted"></span>
+<button type="button" id="fit">Fit</button>
+<button type="button" id="png">Export PNG</button>
+</p>
+<div id="summary" class="muted"></div>
+<div id="layout">
+  <div id="net" style="height:560px;border:1px solid #30363d;border-radius:8px;background:#010409"></div>
+  <div id="detail" class="card"><p class="muted">Click a host to see its IPs, WAF, database engine, tech and findings by category.</p></div>
+</div>
+<h3>Hosts</h3>
+<div style="overflow-x:auto">
+<table id="hosts">
+<thead><tr><th>host</th><th>IP</th><th>status</th><th>WAF</th><th>DB</th><th>worst</th><th>endpoints</th><th>findings</th><th>technique</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+<script src="https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js" onerror="window.__visFailed=true"></script>
+<script>
+(function(){
+  var COLORS = {alive: "#3fb950", dead: "#6e7681", unknown: "#d29922"};
+  var ECOLORS = {calls_api: "#58a6ff", links_to: "#8b949e", cors_allows: "#f0883e",
+                   possible_origin_of: "#bc8cff"};
+  var $ = function(id){ return document.getElementById(id); };
+  var network = null;
+  var nodes = null, edges = null;
+  var nodeById = {};
+
+  function text(value){ return value === null || value === undefined ? "" : String(value); }
+  function escapeHtml(value){
+    return text(value).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+  function join(value){ return Array.isArray(value) && value.length ? value.join(", ") : "—"; }
+  function sumCategories(cats){
+    var total = 0;
+    Object.keys(cats || {}).forEach(function(key){ total += Number(cats[key]) || 0; });
+    return total;
+  }
+  function sortedCategories(cats){
+    return Object.keys(cats || {}).sort(function(a, b){
+      return (Number(cats[b]) || 0) - (Number(cats[a]) || 0) || a.localeCompare(b);
+    });
+  }
+  function cell(row, value, className){
+    var td = document.createElement("td");
+    td.textContent = text(value);
+    if (className) td.className = className;
+    row.appendChild(td);
+    return td;
+  }
+  function badge(confirmed, candidate){
+    return confirmed ? confirmed + " confirmed" +
+      (candidate ? " · " + candidate + " candidate" : "")
+      : (candidate ? candidate + " candidate" : "—");
+  }
+
+  function detail(node){
+    var box = $("detail");
+    box.innerHTML = "";
+    if (!node) return;
+    var title = document.createElement("h3");
+    title.textContent = node.label;
+    box.appendChild(title);
+    var dl = document.createElement("dl");
+    function row(name, value){
+      var dt = document.createElement("dt"); dt.textContent = name;
+      var dd = document.createElement("dd"); dd.textContent = text(value) || "—";
+      dl.appendChild(dt); dl.appendChild(dd);
+    }
+    row("status", node.status);
+    row("IP", join(node.ips));
+    row("WAF", join(node.waf));
+    row("DB", join(node.dbms));
+    row("tech", join(node.tech));
+    row("endpoints", node.endpoints);
+    row("findings", node.total);
+    row("technique", badge(node.technique && node.technique.confirmed,
+                           node.technique && node.technique.candidate));
+    box.appendChild(dl);
+    var cats = sortedCategories(node.categories);
+    var heading = document.createElement("p");
+    heading.className = "muted";
+    heading.textContent = cats.length ? "Findings by category:" : "No findings recorded for this host yet.";
+    box.appendChild(heading);
+    if (cats.length){
+      var list = document.createElement("p");
+      cats.forEach(function(name){
+        var span = document.createElement("span");
+        span.className = "badge";
+        span.textContent = name + " " + node.categories[name];
+        list.appendChild(span);
+        list.appendChild(document.createTextNode(" "));
+      });
+      box.appendChild(list);
+    }
+    if (Array.isArray(node.ips) && node.ips.length > 1){
+      var note = document.createElement("p");
+      note.className = "muted multi";
+      note.textContent = "This hostname has " + node.ips.length +
+        " A records. One result never covers the other IP: scan each one as a separate scoped target.";
+      box.appendChild(note);
+    }
+  }
+
+  function renderTable(shown){
+    var body = document.querySelector("#hosts tbody");
+    body.innerHTML = "";
+    shown.filter(function(n){ return n.id !== "ext:any"; })
+      .sort(function(a, b){ return a.label.localeCompare(b.label); })
+      .forEach(function(n){
+        var row = document.createElement("tr");
+        row.className = "row";
+        cell(row, n.label);
+        cell(row, join(n.ips), (n.ips || []).length > 1 ? "multi" : "");
+        cell(row, n.status);
+        cell(row, join(n.waf));
+        cell(row, join(n.dbms));
+        cell(row, n.worst);
+        cell(row, n.endpoints);
+        cell(row, n.total);
+        cell(row, badge(n.technique && n.technique.confirmed,
+                        n.technique && n.technique.candidate));
+        row.onclick = function(){
+          detail(n);
+          if (network){
+            network.selectNodes([n.id]);
+            network.focus(n.id, {scale: 1.1, animation: true});
+          }
+        };
+        body.appendChild(row);
+      });
+  }
+
+  function renderSummary(all){
+    var hosts = all.filter(function(n){ return n.id !== "ext:any"; });
+    var alive = hosts.filter(function(n){ return n.status === "alive"; }).length;
+    var multi = hosts.filter(function(n){ return (n.ips || []).length > 1; }).length;
+    var waf = hosts.filter(function(n){ return (n.waf || []).length; }).length;
+    $("summary").textContent = hosts.length + " hosts · " + alive + " alive · " +
+      waf + " with WAF · " + multi + " with multiple A records · " +
+      "node size = findings";
+  }
+
+  fetch("{{ api_url }}").then(function(response){
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    return response.json();
+  }).then(function(g){
+    var allNodes = g.nodes.map(function(n){
+      var categories = n.categories || {};
+      var total = Number(n.total);
+      if (!isFinite(total)) total = sumCategories(categories);
+      var node = {
+        id: n.id, label: n.label, color: COLORS[n.status] || COLORS.unknown,
+        font: {color: "#e6edf3"}, status: n.status || "unknown",
+        worst: n.worst || "—", total: total, categories: categories,
+        endpoints: Number(n.endpoints) || 0,
+        ips: Array.isArray(n.ips) ? n.ips : [],
+        waf: Array.isArray(n.waf) ? n.waf : [],
+        dbms: Array.isArray(n.dbms) ? n.dbms : [],
+        tech: Array.isArray(n.tech) ? n.tech : [],
+        technique: n.technique || {confirmed: 0, candidate: 0},
+        size: 16 + Math.min(total, 14),
+        title: escapeHtml(n.label + " · " + (n.status || "unknown") +
+          " · worst: " + (n.worst || "—") + " · findings: " + total +
+          ((n.ips || []).length ? " · IP: " + n.ips.join(", ") : "") +
+          ((n.waf || []).length ? " · WAF: " + n.waf.join(", ") : "") +
+          ((n.dbms || []).length ? " · DB: " + n.dbms.join(", ") : ""))
+      };
+      nodeById[node.id] = node;
+      return node;
+    });
+    var allEdges = g.edges.map(function(e, i){
+      return {id: i, from: e.from, to: e.to, color: ECOLORS[e.kind] || "#8b949e",
+              arrows: "to", kind: e.kind,
+              title: escapeHtml(e.kind + (e.evidence ? " — " + e.evidence : "") +
+                     (e.from_label ? " [" + e.from_label + "]" : "") +
+                     (e.to_label ? " → " + e.to_label : "") +
+                     (e.scan_id ? " (scan " + e.scan_id + ")" : "")),
+              font: {color: "#8b949e"}};
+    });
+    renderSummary(allNodes);
+    renderTable(allNodes);
+
+    var cat = $("category");
+    Array.from(new Set(allNodes.map(function(n){ return n.worst; }))).sort()
+      .forEach(function(value){
+        var opt = document.createElement("option"); opt.value = value;
+        opt.textContent = value; cat.appendChild(opt);
+      });
+
+    function filtered(){
+      var on = {};
+      document.querySelectorAll(".ekind").forEach(function(c){ on[c.value] = c.checked; });
+      var wantStatus = $("status").value;
+      var wantCat = cat.value;
+      var visible = {};
+      var shownNodes = allNodes.filter(function(n){
+        var ok = (!wantStatus || n.status === wantStatus)
+              && (!wantCat || n.worst === wantCat);
+        if (ok) visible[n.id] = true;
+        return ok;
+      });
+      var shownEdges = allEdges.filter(function(e){
+        return on[e.kind] && visible[e.from] && visible[e.to];
+      });
+      $("counts").textContent = shownNodes.length + " / " + allNodes.length +
+        " hosts · " + shownEdges.length + " / " + allEdges.length + " relations" +
+        (allEdges.length ? "" : " · no relationships recorded yet");
+      renderTable(shownNodes);
+      return {nodes: shownNodes, edges: shownEdges};
+    }
+
+    if (typeof vis === "undefined"){
+      $("net").innerHTML = '<p style="padding:16px" class="muted">' +
+        'vis-network did not load (offline or blocked CDN). The host table below ' +
+        'still lists every host and its context; click a row to read it.</p>';
+      $("png").disabled = true;
+      $("fit").disabled = true;
+      filtered();
+      return;
+    }
+
+    nodes = new vis.DataSet(allNodes);
+    edges = new vis.DataSet(allEdges);
+    network = new vis.Network($("net"), {nodes: nodes, edges: edges},
+      {physics: {stabilization: {iterations: 250},
+                 barnesHut: {gravitationalConstant: -12000,
+                             springLength: 180, springConstant: 0.03}},
+       interaction: {hover: true},
+       nodes: {borderWidth: 1},
+       edges: {smooth: {type: "dynamic"}}});
+    network.on("click", function(params){
+      if (params.nodes && params.nodes.length) detail(nodeById[params.nodes[0]]);
+    });
+
+    function apply(){
+      var shown = filtered();
+      nodes.clear(); nodes.add(shown.nodes);
+      edges.clear(); edges.add(shown.edges);
+    }
+    document.querySelectorAll(".ekind").forEach(function(cb){ cb.onchange = apply; });
+    $("status").onchange = apply;
+    cat.onchange = apply;
+    apply();
+
+    $("fit").onclick = function(){ if (network) network.fit({animation: true}); };
+    $("png").onclick = function(){
+      if (!network) return;
+      network.redraw();
+      var canvas = document.querySelector("#net canvas");
+      if (!canvas) return;
+      var link = document.createElement("a");
+      link.download = "{{ project_name }}-graph.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    };
+  }).catch(function(err){
+    $("net").innerHTML = '<p style="padding:16px" class="muted">Could not load graph data: ' +
+      text(err && err.message ? err.message : err) + "</p>";
+    $("summary").textContent = "";
+  });
+})();
+</script>
+{% endblock %}

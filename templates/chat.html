@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %} — Chat{% endblock %}
+{% block body %}
+<h1>Chat <span class="muted">project assistant</span></h1>
+{% if not llm.configured %}
+<div class="card"><h3>Standing by — no model configured</h3>
+<pre>{{ standby or "Set LLM_API_BASE / LLM_MODEL / LLM_API_KEY (key optional for local models), then restart the dashboard." }}</pre>
+</div>
+{% endif %}
+<div class="card">
+<form method="post" action="/chat" enctype="multipart/form-data" id="chat-form">
+<input type="hidden" name="session_id" value="{{ session_id }}">
+<input type="hidden" name="request_id" value="{{ request_id }}">
+<label>Project: <input name="project" value="{{ project }}" size="24" placeholder="project-name"></label>
+<p><label><input type="checkbox" name="allow_control" {% if allow_control %}checked{% endif %}>
+Allow actions on this project for this message</label></p>
+<p class="muted">Control can start scans, rate-limited fuzzing, supported checks and add playbooks.
+Uses the project's current scope. Checks needing inputs or a second confirmation open their existing approval form.</p>
+<p><label><input type="checkbox" name="allow_propose" {% if allow_propose %}checked{% endif %}>
+Also let the model propose ONE draft playbook from its own knowledge for this message</label>
+<span class="muted">(requires control; saved as an untested draft for review, never executed)</span></p>
+<label>Message:<br><textarea name="question" rows="4" cols="80" placeholder="Run crawler and live_hosts, then show the action status. Or import the attached write-up.">{{ question }}</textarea></label>
+<details><summary>Attach a write-up (one source)</summary>
+<p><label>Text:<br><textarea name="writeup_text" rows="7" cols="80" maxlength="60000"></textarea></label></p>
+<p><label>URL: <input name="writeup_url" type="url" size="65"></label></p>
+<p><label>File: <input name="writeup_file" type="file" accept=".txt,.md,.markdown,.pdf,.docx"></label></p>
+<p class="muted">Up to 5 MB / 60,000 extracted characters. Content is sent to your configured model.
+New validated techniques are saved with source attribution; existing playbooks are preserved.
+Saved methodology becomes a suggestion; execution depends on a supported runner.</p>
+</details>
+<p><button type="submit" {% if not llm.configured %}disabled{% endif %}>Send</button>
+<span id="chat-progress" class="muted"></span></p>
+</form></div>
+{% if error and error != "STANDBY" %}<div class="card"><b>{{ error }}</b></div>{% endif %}
+{% if answer %}<div class="card"><h3>Answer</h3><pre class="evidence">{{ answer }}</pre></div>{% endif %}
+{% if history %}<details class="card"><summary>Recent conversation</summary>
+{% for turn in history %}<p><b>You</b></p><pre>{{ turn.question }}</pre><p><b>Assistant</b></p><pre>{{ turn.answer }}</pre>{% endfor %}
+</details>{% endif %}
+{% if trace %}<details class="card" open><summary>Tool trace</summary>
+{% for t in trace %}<p><code>{{ t.tool }}</code> — <code>{{ t.args }}</code></p><pre>{{ t.result_preview }}</pre>{% endfor %}
+</details>{% endif %}
+{% if project %}
+<div class="card"><h3>Project AI action log</h3>
+<p class="muted">Jobs continue after the reply. Status refreshes here; reloading does not start jobs again.
+Queued/running jobs interrupted by a server shutdown are not automatically restarted.</p>
+<table><thead><tr><th>ID</th><th>Action</th><th>Status</th><th>Result</th></tr></thead><tbody id="ai-actions"></tbody></table>
+<p id="action-error" class="muted"></p></div>
+{% endif %}
+<script>
+document.getElementById('chat-form').addEventListener('submit',function(){
+  this.querySelector('button').disabled=true;
+  document.getElementById('chat-progress').textContent='Working with the model…';
+});
+{% if project %}
+const actionsUrl='/api/projects/'+encodeURIComponent({{ project|tojson }})+'/ai/actions';
+function showActions(actions){
+  const body=document.getElementById('ai-actions'); body.replaceChildren();
+  for(const action of actions){
+    const row=document.createElement('tr');
+    for(const value of [action.id,action.kind,action.status]){
+      const cell=document.createElement('td');cell.textContent=String(value);row.appendChild(cell);
+    }
+    const cell=document.createElement('td');const result=action.result||{};
+    const pre=document.createElement('pre');pre.textContent=JSON.stringify(result,null,2);cell.appendChild(pre);
+    const links=[];if(result.url)links.push({url:result.url,label:'Open result'});
+    for(const book of (result.saved||[])){links.push({url:book.url,label:book.id});}
+    for(const item of links){if(typeof item.url==='string' && item.url.startsWith('/') && !item.url.startsWith('//')){
+      const link=document.createElement('a');link.href=item.url;link.textContent=item.label;cell.appendChild(link);cell.appendChild(document.createTextNode(' '));
+    }}
+    row.appendChild(cell);body.appendChild(row);
+  }
+}
+showActions({{ actions|default([])|tojson }});
+async function refreshActions(){
+  try{
+    const response=await fetch(actionsUrl);if(!response.ok)throw new Error('Status HTTP '+response.status);
+    const data=await response.json();showActions(data.actions);
+    if(data.actions.some(a=>a.status==='queued'||a.status==='running'))setTimeout(refreshActions,3000);
+  }catch(error){document.getElementById('action-error').textContent=String(error);}
+}
+refreshActions();
+{% endif %}
+</script>
+{% endblock %}

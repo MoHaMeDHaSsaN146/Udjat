@@ -1,0 +1,24 @@
+id: autocomplete
+category: CONFIG
+trigger:
+  indicator: "A password input has no autocomplete=off/new-password"
+  context: "an admin or shared-device form"
+keywords: ["capabilityautocompleteprobe", "autocomplete", "password", "form"]
+technique: "Read one page and list password inputs without the attribute. Report it as hygiene, not a vulnerability."
+tool_hint: "curl -s https://<target>/ | grep -oE '<input[^>]+type=\"password\"[^>]*>'"
+confidence: high
+severity: low
+auto_try: false
+requires_second_confirmation: false
+source: "OWASP WSTG"
+notes: "Low severity; the browser may ignore the attribute anyway."
+steps:
+  - "Start from the capability finding and the input."
+  - "Confirm the form is admin or shared-device."
+  - "Report the input; remediation is autocomplete=new-password."
+verification:
+  true_positive: "A password input without the attribute."
+  false_positive: "A password-manager-friendly login by design."
+references:
+  - "https://cwe.mitre.org/data/definitions/522.html"
+tier: tested

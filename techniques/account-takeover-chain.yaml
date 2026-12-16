@@ -1,0 +1,30 @@
+id: account-takeover-chain
+title: "A multi-step chain that ends in another user's session"
+category: AUTHN
+severity: critical
+safety_class: state_change
+preconditions:
+  - at_least_two_steps_are_known
+  - a_victim_account_is_in_scope
+endpoint_archetype: auth_flow
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: state_delta
+  expect: "the second step accepts the artefact produced by the first"
+  control: "the same steps with the caller's own account stay in the caller's session"
+controls:
+  - "no step is automated: the card records the chain the write-up describes"
+  - "state_change by the schema's rule, so the pack is dossier-only"
+  - "the report names the steps and the boundary that failed, never a working exploit"
+false_positive_notes: >
+  Account takeover is a chain, not a single request: a reset-token leak alone, a
+  login CSRF alone or an IDOR alone is a different finding.  The card is used
+  when the write-up shows two or more steps composed, and the dossier lists each
+  step with the owner that would have to be tested separately.
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/04-Authentication_Testing/"
+  - "https://cwe.mitre.org/data/definitions/287.html"
+tier: draft

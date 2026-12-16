@@ -1,0 +1,25 @@
+id: oauth-state-binding
+category: AUTHN
+trigger:
+  indicator: "An OAuth authorization request is published without a state parameter, or with response_type=token"
+  context: "any OAuth/OIDC login flow whose authorize URL is linked from a page"
+keywords: ["capabilityoauthstateprobe", "oauth", "state", "authorize", "pkce"]
+technique: "Start from the published authorize URL the capability reported. Confirm manually, in a browser, whether the authorization server accepts a request whose state is absent or attacker-chosen, and whether the returned code is bound to the session that started the flow. The capability only reads the URL; the confirmation is a login you perform yourself."
+tool_hint: "built-in oauth_state_probe (one GET of the page); manual follow-up in Burp/ZAP with an account you own"
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: true
+source: "PortSwigger research (OAuth state/PKCE) + HackerOne disclosed OAuth reports (read 2026-11-28)"
+notes: "Dossier-adjacent: the probe is read-only, but confirming a state bypass needs a real login and a second account. Never test against another user's session; stop at one account you own."
+steps:
+  - "Read the capability finding: it names the authorize URL and the missing parameter."
+  - "Open the URL in a browser with an account you own and note whether the server accepts it without state."
+  - "Change state to a value from another session you started, and check whether the code is still accepted."
+  - "Report the flow that accepted it; never reuse a real user's authorization code."
+verification:
+  true_positive: "The authorization server issues a code for a request with no state, and the code is accepted by the client for the session that did not start the flow."
+  false_positive: "The client mints state in JavaScript before the redirect, the server rejects the request, or the code is bound to the originating session."
+references:
+  - "https://cwe.mitre.org/data/definitions/352.html"
+tier: tested

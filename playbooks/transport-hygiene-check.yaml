@@ -1,0 +1,29 @@
+id: transport-hygiene-check
+category: CONFIG
+trigger:
+  indicator: "live host"
+  context: "cookie attributes, CSP and HSTS hygiene on a reachable page"
+technique: "One bounded page visit (plus at most one redirect hop): Set-Cookie attribute presence (Secure/HttpOnly/SameSite), the policy_suite CSP oracle on the actual response headers, and Strict-Transport-Security presence. Cookie values are never recorded."
+tool_hint: "built-in transport-hygiene-check from the matching report page (url optional — blank probes https://host/)"
+confidence: low
+severity: low
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "A-21 registry-absence half: Secure/HttpOnly/SameSite confirmation and CSP/HSTS hygiene had no runnable check. Missing HSTS alone is note-level (inconclusive); weak cookie attributes or no enforced CSP are confirmed. Suggestion-stage only."
+steps:
+  - "Choose the page whose response carries the session cookie and security headers. A blank url falls back to the host base URL; a login wall makes the result inconclusive."
+  - "Approve this match (layer 0). No in-check checkbox is required: one GET plus at most one redirect hop."
+  - "If the first response is a 3xx, let the check follow exactly one hop. Do not paste extra redirects or authenticated deep links."
+  - "Read cookie findings by name and attribute only: missing HttpOnly, missing Secure on HTTPS, and SameSite as a note."
+  - "Read the CSP verdict and the HSTS presence separately. Missing HSTS alone is inconclusive, not a finding."
+  - "Call it confirmed for cookie gaps or for an enforced-CSP absence. Never quote a cookie value; the evidence is names and attributes."
+  - "Record the URL, status hops, cookie names, CSP verdict and HSTS presence. Do not paste Set-Cookie values."
+verification:
+  true_positive: "At least one Set-Cookie on the inspected response lacks HttpOnly, or lacks Secure on an HTTPS response; or the CSP oracle reports no enforced policy restricting inline script. The summary names the affected cookie or CSP issue."
+  false_positive: "The page redirects to a login/access gate, the cookie is set by a different origin not visited here, HSTS is the only gap (note-level), or the CSP header exists but uses report-only mode (the oracle should say so; do not upgrade it by hand)."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/06-Session_Management_Testing/02-Testing_for_Cookies_Attributes"
+  - "https://cwe.mitre.org/data/definitions/1004.html"
+  - "https://portswigger.net/web-security/csrf"
+  - "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html"

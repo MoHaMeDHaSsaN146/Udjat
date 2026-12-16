@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %} — Projects{% endblock %}
+{% block body %}
+<div class="page-head">
+  <h1>Projects</h1>
+  <span class="sub">every target is its own self-contained project — pick one to open its dashboard</span>
+</div>
+
+<div class="hero">
+<h2>What are we testing today?</h2>
+<p>Paste a domain, URL, IP, or CIDR — Udjat figures out the rest.</p>
+<form method="post" action="/start">
+<input type="text" name="target" placeholder="example.com — or https://staging.example.com/app" required>
+<button type="submit" class="primary">Continue →</button>
+</form>
+</div>
+
+<div class="card">
+<h3>Multi-target project</h3>
+<form method="post" action="/projects">
+<input type="text" name="name" placeholder="project name (optional)">
+<textarea name="targets" rows="3" cols="50" placeholder="one domain or URL per line"></textarea>
+<button type="submit">Create project</button>
+</form>
+<p class="muted">Each line becomes its own scan inside the same project; findings and live progress stay separate per target.</p>
+</div>
+
+{% if projects %}
+<div class="stat-grid">
+  <div class="stat"><div class="n">{{ projects|length }}</div><div class="l">projects on this page</div></div>
+</div>
+{% endif %}
+
+<table>
+<tr><th>Project</th><th>Target</th><th>Scans</th><th>Findings</th><th>Suggested</th><th>Last scan</th><th></th></tr>
+{% for p in projects %}
+<tr>
+<td><a href="/projects/{{ p.name }}"><b>{{ p.name }}</b></a></td>
+<td><code>{{ p.target }}</code></td>
+<td>{{ p.scans }}</td><td>{{ p.findings }}</td><td>{{ p.suggested }}</td>
+<td class="muted">{{ p.last_scan or "—" }} ({{ p.last_status or "—" }})</td>
+<td><a href="/projects/{{ p.name }}">Open →</a></td>
+</tr>
+{% else %}
+<tr><td colspan="7" class="muted">no projects yet — start one above</td></tr>
+{% endfor %}
+</table>
+{% if pages > 1 %}
+<p class="muted">page {{ page }} of {{ pages }}{% if page > 1 %} — <a href="/projects?page={{ page - 1 }}">← prev</a>{% endif %}{% if page < pages %} — <a href="/projects?page={{ page + 1 }}">next →</a>{% endif %}</p>
+{% endif %}
+{% endblock %}

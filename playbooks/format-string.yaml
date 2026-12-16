@@ -1,0 +1,25 @@
+id: format-string
+category: INPVAL
+trigger:
+  indicator: "A parameter is echoed and a printf-style conversion produces output"
+  context: "Handlers written in C/C++ (CGI, embedded HTTPD, PHP extensions) where user text reaches sprintf"
+keywords: ["capabilityformatstringprobe", "format", "printf", "sprintf", "leak", "0x", "conversion"]
+technique: "Send an inert marker, then the same parameter carrying percent-encoded conversions. When the second response contains a 0x word or (null) the control never had, the conversion reached a format function; a literal echo means the handler escaped it. Escalation to %n and memory writes is never attempted here."
+tool_hint: "Built-in format_string_probe (two GETs); manual equivalent: %x.%x.%x in Burp Repeater, then %s to see whether a stack string appears."
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "OWASP WSTG INJ-12; Project Zero format-string write-ups"
+notes: "Read-only. A leaked word proves the conversion executed; it does not prove control-flow impact, which stays manual."
+steps:
+  - "Start from the capability candidate and the parameter it names."
+  - "Repeat with %x.%x.%x to see the stack layout, then %s for a string read."
+  - "Compare with a control request so ambient 0x strings do not count."
+  - "Stop at the leak; no %n, no writes."
+verification:
+  true_positive: "Conversions print values the handler never received, reproducibly across two requests."
+  false_positive: "The page always contains 0x strings, the framework escapes %, or the reflected text is percent-decoded by the client."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/11-Injection/12-Format_String_Injection"
+tier: tested

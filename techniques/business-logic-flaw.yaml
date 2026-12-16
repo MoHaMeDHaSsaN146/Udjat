@@ -1,0 +1,33 @@
+id: business-logic-flaw
+title: "The application accepts a sequence its own rules forbid"
+category: BUSLOGIC
+severity: medium
+safety_class: read_only
+preconditions:
+  - the_rule_is_stated_in_the_flow
+  - a_cheap_read_only_step_shows_the_gap
+endpoint_archetype: stateful_flow
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: state_delta
+  expect: "a step is accepted out of order or with a value the flow never offers"
+  control: "the same step in the intended order is accepted as designed"
+
+controls:
+  - "the card describes the rule and the step that violates it; no order is placed"
+  - "a read-only precursor is required before the dossier is written"
+  - "the report names the rule, not a monetary loss"
+false_positive_notes: >
+  A flow that looks wrong may be a documented exception (a refund without a
+  return, a price that is intentionally zero).  The dossier quotes the rule from
+  the flow and the step that contradicts it; without that quote it is not a
+  finding.
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/10-Business_Logic_Testing/"
+  - "https://cwe.mitre.org/data/definitions/840.html"
+manual: true
+manual_reason: "a flow rule is decided by a step that changes state; the card is an operator dossier, not an automated request"
+tier: draft

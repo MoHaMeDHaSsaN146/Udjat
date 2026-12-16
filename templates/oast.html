@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %} — OAST{% endblock %}
+{% block body %}<h1>Out-of-band interactions</h1>
+<p>Opt-in per project. A self-hosted interactsh server is recommended. Enabling creates <b>outbound traffic to an external resource</b>; the provider can observe network metadata. Control requests never upload target requests or session cookies. Received raw callback bodies are discarded.</p>
+<p>Enabled: {{ settings.enabled }} · Server: {{ settings.server or "not configured" }}</p>
+<form method="post"><input type="hidden" name="action" value="configure">
+<label>HTTPS server <input name="server" required placeholder="https://oast.your-domain.test"></label>
+<label>Callback domain <input name="domain" required></label>
+<label><input type="checkbox" name="consent" required> I approve outbound traffic and provider network metadata exposure for this engagement.</label>
+<button>Save consent and server</button></form>
+<form method="post"><input type="hidden" name="action" value="revoke"><button>Revoke consent and stop sessions</button></form>
+<h2>Register a session</h2><p>Secrets stay in this server process; after an app restart register again. No background polling runs.</p>
+<form method="post"><input type="hidden" name="action" value="register"><label>Server token, if required <input name="token" type="password"></label><button>Register</button></form>
+{% for session in sessions %}<p><code>{{ session.id }}</code> — {{ session.status }}</p>
+<form method="post"><input type="hidden" name="session_id" value="{{ session.id }}"><button name="action" value="poll">Poll once</button><button name="action" value="close">Close and deregister</button></form>{% endfor %}
+<h2>Create a correlation token</h2><p>This generates a callback hostname for your separately approved probe. It sends no target request. DNS interaction alone does not prove data access or code execution.</p>
+<form method="post"><input type="hidden" name="action" value="probe">
+<label>Session <select name="session_id">{% for session in sessions %}{% if session.status == "active" %}<option value="{{ session.id }}">{{ session.id }}</option>{% endif %}{% endfor %}</select></label><label>Run <select name="scan_id">{% for run in runs %}<option value="{{ run.id }}">{{ run.started_at }} · {{ run.status }}</option>{% endfor %}</select></label>
+<label>Service <select name="service_id">{% for service in services %}<option value="{{ service.id }}">{{ service.scheme }}://{{ service.hostname }}:{{ service.port }}</option>{% endfor %}</select></label><label>Target URL <input name="target" type="url" required></label>
+<label>Check ID <input name="check_id" required></label><label>Payload ID <input name="payload_id" required></label><label>TTL seconds <input name="ttl" type="number" min="1" max="3600" value="300"></label><button>Create token</button></form>
+<h2>Local correlations</h2><table><tr><th>Token</th><th>Service</th><th>Check</th><th>Expiry</th></tr>{% for probe in probes %}<tr><td>{{ probe.token }}</td><td>{{ probe.service_id }}</td><td>{{ probe.check_id }}</td><td>{{ probe.expires }}</td></tr>{% endfor %}</table>
+{% endblock %}

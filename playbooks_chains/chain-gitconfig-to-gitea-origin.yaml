@@ -1,0 +1,61 @@
+id: chain-gitconfig-to-gitea-origin
+title: 'Served .git/config names the origin server, whose repo is public'
+category: INFO
+severity: medium
+tier: draft
+auto_try: false
+source: 'synthetic: cybergym-chains 2026-10-27 (INVENTED scenario — not a CVE, not a write-up, no real report)'
+notes: >-
+  INVENTED chain for the 2026-10-27 batch. 2026-10-25 review: the repo-step
+  path pattern was documented as "the service's actual routing shape"; it is
+  not (measured precision 0.10 against real crawled paths). DECISION: tightened
+  the pattern to exclude dotted owner segments (removes /.git/config and
+  /.well-known/... while keeping recall at 1.00) and re-scoped the pattern in
+  the step comment as a coarse prefilter, because content-match evidence from
+  `gitea-instance-public` is what actually carries the step's precision. The
+  alternative - dropping the path predicate and relying on content match alone
+  - was rejected: the predicate still removes static/asset paths cheaply, and
+  the step is already gated by the playbook, so the regex only has to avoid
+  being wrong, not to be right on its own.
+steps:
+  - id: config
+    label: 'served git config'
+    where:
+      path: '\.git/config$'
+    playbook: exposed-git-config
+    discloses:
+      name: origin
+      kind: host
+  - id: repo
+    label: 'browsable repository'
+    # A Gitea repository page is /<owner>/<repo>, optionally behind the
+    # instance's own prefix (/gitea/<owner>/<repo>). Naming the owner would be
+    # a fixture guess, so this matches the two-segment SHAPE instead.
+    #
+    # MEASURED 2026-10-25, correcting an earlier claim here that this pattern
+    # "is the service's actual routing shape". It is not. Against every path a
+    # real crawl captured plus common real-world shapes, the loose form
+    # ^/(?:gitea/)?[^/]+/[^/]+/?$ matched 2 real repos and 19 non-repo paths
+    # (precision 0.10) — including /.git/config (the leak page matching itself
+    # as a "repo"), /.well-known/oauth-authorization-server, /api/v2,
+    # /v1/authorize and /wp-admin/setup. It is a segment-count test, not a
+    # service test.
+    #
+    # The owner segment now may not start with or contain a dot, which removes
+    # /.git/config and /.well-known/... while keeping both real repo shapes
+    # (recall still 1.00). Precision is still only ~0.12, and no path-only
+    # pattern does materially better: the tightest candidate measured 0.20 and
+    # would reject legitimate repos whose name contains a dot.
+    #
+    # Therefore treat this as a COARSE PREFILTER only. The precision of this
+    # step comes from `gitea-instance-public` matching the page's content — the
+    # regex just keeps the candidate set small.
+    where:
+      path: '^/(?:gitea/)?[^/.][^/]*/[^/]+/?$'
+    playbook: gitea-instance-public
+links:
+  - from_step: config
+    from_name: origin
+    to_step: repo
+    op: host_eq
+    note: 'the remote URL names the git server'

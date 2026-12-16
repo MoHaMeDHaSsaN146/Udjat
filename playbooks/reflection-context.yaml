@@ -1,0 +1,29 @@
+id: reflection-context
+category: INPVAL
+trigger:
+  indicator: "A GET parameter is written into an HTML response and a framed <b> marker comes back with its tag intact"
+  context: "the same page encodes the tag as an entity or drops it; the benign frame must be reflected before encoding can be judged"
+keywords: ["capabilityreflectionprobe", "reflection", "xss", "html-injection", "encoding"]
+technique: "Send one benign frame and one <b> frame through a declared GET parameter. If the benign frame is absent the page does not reflect the value (inconclusive). If the tag survives, the value reaches an HTML context unencoded; if the tag is entity-encoded, the sink is escaped. Then send a quote-plus-tag frame to test an attribute context. Nothing executes: no script, event handler or URL is sent, and the browser confirmation is a manual step."
+tool_hint: "curl -s 'https://<target>/search?q=udjat<b>udjatmark</b>' | grep -o '<b>udjatmark</b>'; compare with the same request carrying an apostrophe-free benign value"
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "writeup: PayloadsAllTheThings XSS Injection (https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/XSS%20Injection/README.md) + OWASP XSS"
+notes: "A reflected marker is not an executed XSS. Report the context and stop; a CSP, a sanitizer or a later escaping sink can still block the payload. Never send a script or an event handler from this check."
+steps:
+  - "Start from the capability finding (capability_confirmed) and the parameter it names."
+  - "Repeat the benign request and confirm the frame is present; absent means the page is not the reflecting sink."
+  - "Repeat with the <b> frame and inspect the raw response, not the rendered page."
+  - "If the tag is intact, record the HTML context; if encoded, record a negative."
+  - "If the HTML frame is stripped, try the attribute frame and inspect whether the quote and tag survive together."
+  - "Hand the context to a manual browser test; do not paste a payload into a live target from this check."
+verification:
+  true_positive: "The benign frame is reflected and the <b> tag (or the attribute quote plus tag) comes back byte-for-byte in the response body."
+  false_positive: "The tag is entity-encoded, the frame is absent, a filter strips the tag but leaves the text, or the reflection is inside a context the browser never renders as markup."
+references:
+  - "https://github.com/swisskyrepo/PayloadsAllTheThings/blob/master/XSS%20Injection/README.md"
+  - "https://owasp.org/www-community/attacks/xss/"
+  - "https://cwe.mitre.org/data/definitions/79.html"
+tier: tested

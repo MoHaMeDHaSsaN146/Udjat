@@ -1,0 +1,32 @@
+id: oob-callback
+title: "A parameter causes the server to fetch a callback URL"
+category: INPVAL
+severity: high
+safety_class: read_only
+preconditions:
+  - url_parameter
+endpoint_archetype: parameterised_get
+probe:
+  type: http
+  method: GET
+  mutate:
+    query.{param}: "{callback}"
+oracle:
+  type: oob
+  expect: "the operator's listener receives at least one callback during the probe window"
+  control: "a benign baseline request without the callback URL must not increment the listener"
+controls:
+  - "one GET; the callback URL is the only payload and no file, command or redirect is sent"
+  - "the counter delta is measured before and after this run, not the lifetime total"
+  - "a listener that was not configured makes the run skipped, never a clean negative"
+false_positive_notes: >
+  A callback can arrive from a scanner, a link preview or a previous run.  The
+  delta and the per-run window are what stop an old callback from confirming a
+  new probe; a zero delta is a negative only when the listener was reachable.
+  The callback proves that the server made an outbound request, not what it
+  did with the response.
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/07-Input_Validation_Testing/19-Testing_for_Server-Side_Request_Forgery"
+  - "https://cwe.mitre.org/data/definitions/918.html"
+lab_fixture: labs/techniques/fixtures/oob-callback.json
+tier: tested

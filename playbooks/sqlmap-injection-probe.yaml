@@ -1,0 +1,39 @@
+id: sqlmap-injection-probe
+category: INPVAL
+trigger:
+  indicator: endpoint has a query parameter, form field, or JSON body field that reaches
+    a database-backed response
+  context: any parameterized endpoint, especially ones discovered via param_discovery
+technique: Run sqlmap's detection-only mode against the parameter to confirm whether
+  it's injectable, without proceeding to data extraction
+tool_hint: sqlmap -u "<url>" --batch --level=1 --risk=1 --technique=BEU
+confidence: medium
+severity: critical
+auto_try: false
+requires_second_confirmation: true
+source: manual
+notes: "Keep --level/--risk low for the initial detection pass \u2014 higher levels\
+  \ generate far more requests and are noisier than needed just to confirm a finding\
+  \ Internal shared-budget fallback preserves the original benign query value, compares\
+  \ error/boolean controls, and repeats boolean positives (up to six requests); no\
+  \ data extraction. A supplied POST body (data) carries the tested value for\
+  \ forms that only execute on POST; the fallback masks CSRF/nonce/timestamp churn\
+  \ before comparing bodies and reads a stable 4xx on both controls as rejection,\
+  \ not as stability failure."
+steps:
+  - "Read the finding and choose exactly one parameter. The tool never picks a parameter by itself; a URL without a named parameter is an error."
+  - "Approve the match (layer 0). Then read the INPUT_SPECS fields: url, param, data, cookie, confirm. Prefilled URL/param values come from the finding's raw_json; verify them before submitting."
+  - "Fill data only for a POST-only form (e.g. postId=5&Submit=Submit). With a body the tested value rides the body; without one it rides the query string."
+  - "Paste an authenticated cookie only when the target requires it. Leave it blank to reuse the shared cookie jar. Cookie values are never logged."
+  - "Check confirm only when you accept sqlmap's multiple requests with real payloads on this in-scope target (layer 2)."
+  - "The first pass is detection-only at low level/risk with a narrow technique set. A lookalike negative is retried once with the full default suite; not_found stands only when both passes are negative."
+  - "If the tool is unavailable or the environment refuses it, read the result as an environment fact. Missing sqlmap can fall back to the bounded in-house probe, which is still detection-only."
+  - "Record the parameter, pass count, technique note, and cookie names (never values). Stop at detection: no dump, file read, OS shell, or data extraction."
+verification:
+  true_positive: "The tool names this parameter as injectable with parameter/payload context. A confirmation from the full-suite retry is annotated with the first pass's negative result; the bounded in-house fallback confirms only from its own repeated boolean/error controls."
+  false_positive: "A banner or unrelated page contains the word 'injectable', the parameter was never reached (WAF/CSRF/login redirect), the output matched neither verdict marker, the cookie was expired so an anonymous page was tested, a single fallback differential was not repeated, or a stable 4xx rejection on both controls was misread as a boolean signal or as an unstable baseline."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/07-Input_Validation_Testing/05-Testing_for_SQL_Injection"
+  - "https://cwe.mitre.org/data/definitions/89.html"
+  - "https://github.com/sqlmapproject/sqlmap/wiki/Usage"
+  - "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html"

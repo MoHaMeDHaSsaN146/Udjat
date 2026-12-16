@@ -1,0 +1,23 @@
+id: source-map
+category: INFO
+trigger:
+  indicator: "a shipped script ends with a sourceMappingURL that resolves to a readable map"
+  context: "a production bundle published with its .map file next to it"
+keywords: ["capabilitysourcemapprobe", "source-map", "sourcemap", "bundle", "disclosure"]
+technique: "Read one page, follow up to six same-origin scripts and up to three map references. A JSON map with a version and a non-empty sources list is a candidate; sourcesContent makes it the stronger form. A map embedded as a data: URI is decoded in memory, never fetched."
+tool_hint: "curl -s https://<target>/static/app.js | tail -2 ; curl -s https://<target>/static/app.js.map | head -c 200"
+confidence: high
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "OWASP WSTG-INFO-05 / source map disclosure, read 2026-11-28"
+notes: "GET only, same-origin scripts only, counts stored rather than source names. A 200 that is not a map is negative for that asset."
+steps:
+  - "Start from the capability finding; it names the script and the map."
+  - "Fetch the map with curl and confirm version/sources."
+  - "Report the map URL; remediation is not publishing maps in production."
+verification:
+  true_positive: "A JSON map with version and a non-empty sources array."
+  false_positive: "A 404, an HTML error page, or a JSON body without sources."
+references:
+  - "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/SourceMap"

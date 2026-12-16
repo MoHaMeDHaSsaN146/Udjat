@@ -1,0 +1,35 @@
+id: path-normalization-bypass
+title: "A protected path is reachable through a normalisation mismatch"
+category: AUTHZ
+severity: high
+safety_class: read_only
+preconditions:
+  - protected_route_denied
+  - route_path_known
+endpoint_archetype: protected_get
+probe:
+  type: http
+  method: GET
+  mutate: {}
+  variants:
+    - "{path}/..;{path}"
+    - "{path}/."
+oracle:
+  type: path_bypass
+  expect: "one normalised variant answers 2xx where the untouched path is denied"
+  control: "the untouched path is read first and must stay denied"
+controls:
+  - "GET only, one route, at most sixteen requests"
+  - "the untouched path is read first and must be denied, or the probe is blocked"
+  - "the variant body must differ from the denial body, not only its status"
+  - "no body is stored and no redirect is followed"
+lab_fixture: labs/techniques/fixtures/path-normalization-bypass.json
+tier: tested
+false_positive_notes: >
+  A WAF challenge page or a login redirect can answer 200 to a variant.  The
+  probe compares the body with the denial, repeats the winning variant without
+  the extra header, and reports a route that answers 200 to every path as an
+  inventory mismatch rather than a bypass.
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/05-Authorization_Testing/02-Testing_for_Bypassing_Authorization_Schema"
+  - "https://cwe.mitre.org/data/definitions/288.html"

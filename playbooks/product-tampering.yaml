@@ -1,0 +1,26 @@
+id: product-tampering
+category: AUTHZ
+trigger:
+  indicator: "admin product update endpoint or writable product description"
+  context: "operator-approved PracticeC authorization lane; administrator session required"
+keywords: ["product", "description", "href", "PUT", "admin"]
+technique: "Read one product as an administrator, replace the href in its description with a lab canary URL, verify the persisted change with a separate GET, then restore the exact original description."
+tool_hint: "authenticated manual/API check with an administrator session; restore before ending"
+confidence: high
+severity: high
+auto_try: false
+requires_second_confirmation: true
+source: manual
+notes: "The only mutation is one PUT to the chosen product; the original description is captured first and restored in a finally-style step. A 200 without a persisted change is not confirmation."
+steps:
+  - "Read the target product and store the exact original description and its hash outside the report."
+  - "PUT only the description, replacing the href with https://owasp.slack.com (the official challenge canary)."
+  - "GET the product again; confirmed only if the new href is persisted and the original is absent."
+  - "Restore the exact original description and GET again; report whether the hash matches the baseline."
+  - "Record product id, statuses and hashes; never paste session credentials."
+verification:
+  true_positive: "An administrator-only product update is accepted, the modified href is readable in a separate GET, and the original value is restored afterward."
+  false_positive: "The PUT is rejected, the response echoes the value but a fresh GET still has the old href, the session is not an administrator, or restoration fails."
+references:
+  - "https://owasp.org/companion-guide/latest/part2/broken-access-control.html#_change_the_href_of_the_link_within_the_o-saft_product_description"
+  - "https://cwe.mitre.org/data/definitions/639.html"

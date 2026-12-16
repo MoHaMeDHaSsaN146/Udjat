@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %} â€” System{% endblock %}
+{% block body %}
+<h1>System</h1>
+<p><a href="/system/logs">Open terminal logs →</a> <span class="muted">(bounded, redacted process output)</span></p>
+{% set tm = technique_metrics|default({}, true) %}
+<div class="card">
+  <h3>Technique run metrics</h3>
+  <p><b>{{ tm.runs or 0 }}</b> recorded runs ·
+  {% for name, n in (tm.verdicts or {}).items() %}<span class="badge">{{ name }} {{ n }}</span> {% endfor %}
+  · <a href="/metrics/techniques">per-card detail</a></p>
+
+  <h3>Shared request budgets</h3>
+  <p>Limits apply across scans and processes. Unsupported external active tools are blocked;
+  Python HTTP fallbacks remain available. A paused host retains its cooldown across restarts.</p>
+  <form action="/system/budgets" method="post">
+    <label>Host <input name="host" required placeholder="example.com"></label>
+    <label>Requests/s <input name="rate" type="number" min="0.1" max="1000" step="0.1" value="2" required></label>
+    <label>Burst <input name="burst" type="number" min="1" max="1000" value="2" required></label>
+    <label>In flight <input name="inflight" type="number" min="1" max="50" value="2" required></label>
+    <p><label><input type="checkbox" name="reset"> Reset adaptive cooldown now <span class="muted">(refused while requests are in flight)</span></label></p>
+    <button type="submit">Save host limits</button>
+    <p class="muted">Limits apply globally to this host; changing them preserves any server cooldown unless you explicitly reset it. Per-project limits live on the New scan form.</p>
+  </form>
+  <table><thead><tr><th>Host</th><th>State</th><th>Requests/s</th><th>In flight</th><th>Retry at (Unix UTC)</th></tr></thead>
+  <tbody>{% for b in budgets|default([]) %}<tr><td>{{ b.host }}</td><td>{{ b.status }}</td>
+  <td>{{ b.rate }}</td><td>{{ b.active }}/{{ b.inflight }}</td><td>{{ b.retry_at }}</td></tr>
+  {% else %}<tr><td colspan="5">No target requests recorded yet.</td></tr>{% endfor %}</tbody></table>
+</div>
+<p class="muted">Server process {{ pid or "unknown" }} · started {{ started or "unknown" }}
+— reload this page after a restart (the PID must change) to confirm the fresh process.<br>
+Running from <code>{{ cwd or "unknown" }}</code>{% if run_dir %} (UDJAT_RUN_DIR={{ run_dir }}){% endif %}
+— a shared-folder path here means the process still executes from the mount.<br>
+Projects dir <code>{{ projects_dir or "unknown" }}</code>{% if db_dir %} (UDJAT_DB_DIR={{ db_dir }}){% endif %}
+— the resolved <code>project.db</code> path decides whether SQLite writes land on local disk.</p>
+{% if restarting %}
+<div class="card">
+  <h3>Restart in progressâ€¦</h3>
+  <p class="muted">The server is respawning with the current code. This page answers
+  again in a few seconds â€” reload it to confirm.</p>
+</div>
+{% else %}
+<div class="card">
+  <h3>Restart service</h3>
+  <p class="muted">Respawns the server exactly as it was started and reloads edited
+  Python sources (checks, runners, routes). Running scans/fuzz jobs are interrupted.
+  Set the environment up so the app can relaunch itself (the normal
+  <code>python -m app.web</code> launch is enough).</p>
+  {% if error %}<p style="color:var(--red)"><b>{{ error }}</b></p>{% endif %}
+  {% if active %}
+  <p>Running right now:</p>
+  <ul>{% for job in active %}<li><code>{{ job }}</code></li>{% endfor %}</ul>
+  {% else %}
+  <p class="muted">No scans or fuzz jobs are running.</p>
+  {% endif %}
+  <form method="post" action="/system/restart">
+    <label><input type="checkbox" name="confirm" required>
+      I understand the service goes down for a few seconds</label><br>
+    {% if active %}
+    <label><input type="checkbox" name="force">
+      Restart anyway (interrupt the jobs above)</label><br>
+    {% endif %}
+    <p><button type="submit">Restart Udjat</button></p>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,35 @@
+id: graphql-field-authz
+title: "GraphQL field-level authorization probe"
+category: AUTHZ
+severity: high
+safety_class: read_only
+preconditions:
+  - graphql_endpoint_confirmed
+  - two_identities_available
+  - introspection_enabled
+endpoint_archetype: graphql_query
+probe:
+  type: matrix
+  method: POST
+  identities: [a, b, anonymous]
+  objects: ["{node_id}"]
+  body: '{"query": "query($id: ID!) { node(id: $id) { id owner secret } }", "variables": {"id": "{object}"}}'
+  resolve:
+    body: '{"query": "query { viewer { id } }"}'
+    json_path: data.viewer.id
+    into: node_id
+oracle:
+  type: content_similarity
+  expect: "b receives a's node fields through a nested object"
+  control: "a reading its own node must return the fields"
+controls:
+  - "a reading its own node must return the fields"
+  - "a random node id must return null or 404, not a soft 200"
+false_positive_notes: >
+  Nullable fields and partial responses are common.  Compare the specific
+  sensitive field, not the whole body, and do not treat a generic error object
+  as a denial.
+references:
+  - "https://portswigger.net/web-security/graphql"
+lab_fixture: labs/techniques/fixtures/graphql-field-authz.json
+tier: tested

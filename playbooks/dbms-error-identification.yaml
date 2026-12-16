@@ -1,0 +1,26 @@
+id: dbms-error-identification
+category: INFO
+trigger:
+  indicator: "A malformed value in a parameter returns an error naming the database engine (ORA-, SQL Server, PostgreSQL, MySQL, SQLite, DB2, Jet/ACE)"
+  context: "any endpoint whose parameter reaches a query; the finding names the engine and the parameter"
+keywords: ["capabilityverboseerrorprobe", "dbms", "sql", "ora-", "sqlstate", "syntax", "quoted", "error", "jet", "access"]
+technique: "Send one benign value, then three malformed shapes (non-numeric, negative, oversized). Two distinct engine error phrases that the benign baseline does not carry confirm that the value reaches the query text; the matched phrase names the engine. Nothing is read from the database."
+tool_hint: "curl -s 'https://<target>/search?id=%27' and read the error text; compare with '?id=1'"
+confidence: medium
+severity: low
+auto_try: false
+requires_second_confirmation: false
+source: "writeup: PayloadsAllTheThings, SQL Injection / DBMS Identification Error Based (read 2026-11-25)"
+notes: "Candidate at one phrase, confirmed at two. A vendor name in the page footer is not an error, and a WAF page echoing the payload is not a database: the benign baseline is the control."
+steps:
+  - "Start from the capability finding and the parameter it names."
+  - "Repeat the benign value and the malformed shapes with curl; the two bodies must differ."
+  - "Read the engine from the error text, and record it with the parameter."
+  - "Stop there: no UNION, no boolean chain, no file read. Remediation is a parameterised query plus a generic error page."
+verification:
+  true_positive: "Two distinct engine error phrases appear after a malformed value and neither is in the benign baseline."
+  false_positive: "An error template shown for every input, a footer product name, or a WAF page that quotes the payload."
+references:
+  - "https://github.com/swisskyrepo/PayloadsAllTheThings/tree/master/SQL%20Injection"
+  - "https://cwe.mitre.org/data/definitions/209.html"
+tier: tested

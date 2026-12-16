@@ -1,0 +1,1158 @@
+# Udjat research-source catalog — operator list, reviewed 2026-11-23.
+#
+# This is not a scraper and not a live feed.  It answers two questions:
+#   1. which sources were actually opened, and which were blocked/moved;
+#   2. which extracted pattern is represented by code, a dossier, or only
+#      reference material.
+#
+# status:
+#   implemented   — a bounded check/capability/collector exists and has tests
+#   dossier       — manual-only evidence (state-changing / critical / exploit)
+#   reference_only— knowledge that does not map to a safe web probe
+# access:
+#   readable | partial | moved | binary | unavailable
+#
+# Every dossier carries `references:` so the operator can re-open the original
+# item instead of trusting this file.  A reference is {source, url, note,
+# date_added, confidence}; `confidence` is read | excerpt | index and says how
+# much of the item was actually read.  The loader rejects a reference whose
+# `source` does not exist or whose `url` is not on that source's own host.
+version: 1
+reviewed: "2026-12-03"
+sources:
+  - id: portswigger
+    name: PortSwigger Research
+    url: https://portswigger.net/research
+    kind: research
+    language: en
+    access: readable
+    patterns:
+      - name: http-request-smuggling-and-desync
+        status: implemented
+        mapping: app/desync.py
+      - name: client-side-path-traversal
+        status: implemented
+        mapping: app/capabilities/client_side_path_traversal_probe.py
+      - name: web-cache-deception
+        status: implemented
+        mapping: app/capabilities/cache_deception_probe.py
+      - name: saml-signature-wrapping
+        status: implemented
+        mapping: app/capabilities/saml_wrap_probe.py
+      - name: websocket-origin-cswsh
+        status: implemented
+        mapping: app/capabilities/websocket_origin_probe.py
+      - name: url-validation-bypass
+        status: implemented
+        mapping: app/active_web.py
+      - name: csp-nonce-reuse
+        status: implemented
+        mapping: app/capabilities/csp_nonce_reuse_probe.py
+      - name: path-relative-stylesheet-import
+        status: implemented
+        mapping: app/capabilities/prssi_probe.py
+      - name: trace-method-and-xst
+        status: implemented
+        mapping: app/capabilities/trace_method_probe.py
+      - name: cookie-prefix-rules
+        status: implemented
+        mapping: app/capabilities/cookie_prefix_probe.py
+      - name: cors-origin-matrix
+        status: implemented
+        mapping: app/active_web.py
+      - name: unicode-codepoint-truncation
+        status: implemented
+        mapping: app/capabilities/unicode_overflow_probe.py
+        references:
+          - source: portswigger
+            url: https://portswigger.net/research/bypassing-character-blocklists-with-unicode-overflows
+            confidence: read
+            date_added: "2026-12-02"
+            note: "Low-byte truncation of a codepoint (U+4E3C -> '<') is a different transform from NFKC folding; bounded reflection probe added in Wave 2."
+    note: "Round 2 (2026-12-02): all 164 articles read from the Windows host; /research/rss and /research/newssitemap are feeds, not articles. 100 items had partial reads from round 1 and are included. New capability: unicode codepoint truncation."
+    coverage:
+      basis: reading
+      items_total: 164
+      items_read: 164
+      items_partial: 0
+      items_index_only: 0
+      items_remaining: 0
+      ledger: "Agent Talk/12-02-2026/source-wave2-portswigger-ledger.md"
+      closed: true
+      last_item_read_at: "2026-12-02"
+
+  - id: project-zero
+    name: Google Project Zero
+    url: https://projectzero.google
+    kind: research
+    language: en
+    access: readable
+    patterns:
+      - name: memory-corruption-and-type-confusion
+        status: reference_only
+        mapping: ""
+      - name: race-condition-memory-tracing
+        status: reference_only
+        mapping: ""
+      - name: browser-parser-and-sandbox-escapes
+        status: reference_only
+        mapping: ""
+      - name: fuzzing-and-llm-bug-finding
+        status: reference_only
+        mapping: ""
+    note: "Round 2: 240/240 read. Blogspot rate-limited the sitemap crawl (429), so the feed API and the projectzero.google mirror supplied the rows; no new web probe."
+    coverage:
+      basis: reading
+      items_total: 240
+      items_read: 240
+      items_partial: 0
+      items_index_only: 0
+      items_remaining: 0
+      ledger: "Agent Talk/12-02-2026/source-wave2-project-zero-ledger.md"
+      closed: true
+      last_item_read_at: "2026-12-02"
+
+  - id: assetnote
+    name: Assetnote (now Searchlight Cyber)
+    url: https://www.assetnote.io/resources
+    aliases:
+      - https://www.slcyber.io/
+    kind: research
+    language: en
+    access: readable
+    patterns:
+      - name: path-normalization-auth-bypass
+        status: implemented
+        mapping: app/capabilities/path_normalization_bypass.py
+      - name: api-schema-exposure
+        status: implemented
+        mapping: app/capabilities/api_schema_exposure_probe.py
+      - name: debug-and-management-surface
+        status: implemented
+        mapping: app/capabilities/debug_surface_probe.py
+      - name: cve-detection-engineering
+        status: reference_only
+        mapping: ""
+        references:
+          - source: assetnote
+            url: https://www.assetnote.io/resources
+            confidence: index
+            date_added: "2026-12-02"
+            note: "Detection-engineering posts describe writing CVE templates; the capability already exists as the nuclei collector (projectdiscovery row) and is not duplicated. Reclassified from dossier on 2026-12-02: the old mapping pointed at api-schema-exposure.yaml, which is a different technique."
+      - name: h2c-smuggling
+        status: implemented
+        mapping: app/capabilities/h2c_smuggling_probe.py
+        references:
+          - source: assetnote
+            url: https://www.slcyber.io/research/h2c-smuggling-in-the-wild
+            confidence: read
+            date_added: "2026-12-02"
+            note: "An edge that forwards Upgrade: h2c past a path rule; confirmed only when three specificity controls stay denied."
+    note: "Site redirects to Searchlight Cyber; the 116 live research posts at www.slcyber.io/research were enumerated and read in round 2 (the old 433 count is not reproducible). New capability: h2c smuggling."
+    coverage:
+      basis: reading
+      items_total: 116
+      items_read: 116
+      items_partial: 0
+      items_index_only: 0
+      items_remaining: 0
+      ledger: "Agent Talk/12-02-2026/source-wave2-assetnote-ledger.md"
+      closed: true
+      last_item_read_at: "2026-12-02"
+
+  - id: projectdiscovery
+    name: ProjectDiscovery
+    url: https://projectdiscovery.io/blog
+    kind: tools_research
+    language: en
+    access: partial
+    patterns:
+      - name: nuclei-template-detection
+        status: implemented
+        mapping: app/collectors/nuclei_scan.py
+      - name: recon-and-attack-surface
+        status: implemented
+        mapping: app/collectors
+      - name: interactsh-oob
+        status: dossier
+        mapping: playbooks/ssrf-oob-probe.yaml
+        references:
+          - source: projectdiscovery
+            url: https://projectdiscovery.io/blog
+            confidence: index
+            date_added: "2026-12-02"
+            note: "Interactsh OAST material; the blog index is client-rendered from Windows and the article-level URL was not recovered, so the house index is recorded rather than an invented link."
+    note: "All 171 blog posts read in round 2 through the blog API (the index is client-rendered); Nuclei stays a collector."
+    coverage:
+      basis: reading
+      items_total: 171
+      items_read: 171
+      items_partial: 0
+      items_index_only: 0
+      items_remaining: 0
+      ledger: "Agent Talk/12-02-2026/source-wave2-projectdiscovery-ledger.md"
+      closed: true
+      last_item_read_at: "2026-12-02"
+
+  - id: trail-of-bits
+    name: Trail of Bits Blog
+    url: https://blog.trailofbits.com
+    kind: research
+    language: en
+    access: readable
+    patterns:
+      - name: code-audit-and-static-analysis
+        status: reference_only
+        mapping: ""
+      - name: cryptography-and-protocol-review
+        status: reference_only
+        mapping: ""
+      - name: supply-chain-and-ecosystem-security
+        status: reference_only
+        mapping: ""
+      - name: state-divergence-authorization
+        status: dossier
+        mapping: playbooks/secondary-object-reference.yaml
+        references:
+          - source: trail-of-bits
+            url: https://blog.trailofbits.com
+            confidence: index
+            date_added: "2026-12-02"
+            note: "State-divergence/authorization analysis; the blog index is the recorded provenance because the per-article URL was not captured when the pattern was extracted."
+    note: "Round 2 read all 536 dated posts; the 286 author/category pages are not items."
+    coverage:
+      basis: reading
+      items_total: 536
+      items_read: 536
+      items_partial: 0
+      items_index_only: 0
+      items_remaining: 0
+      ledger: "Agent Talk/12-02-2026/source-wave2-trail-of-bits-ledger.md"
+      closed: true
+      last_item_read_at: "2026-12-02"
+
+  - id: hackerone-hacktivity
+    name: HackerOne Hacktivity
+    url: https://hackerone.com/hacktivity
+    kind: reports
+    language: en
+    access: readable
+    patterns:
+      - name: idor-object-enumeration
+        status: implemented
+        mapping: app/capabilities/object_existence_oracle_probe.py
+      - name: bola-object-read
+        status: implemented
+        mapping: app/capabilities/bola_object_read.py
+      - name: secondary-endpoint-object-reference
+        status: dossier
+        mapping: playbooks/secondary-object-reference.yaml
+        references:
+          - source: hackerone-hacktivity
+            url: https://hackerone.com/reports/2442008
+            confidence: read
+            date_added: "2026-12-02"
+            note: "Report #2442008 (attachment-summary object exposure). Appending .json returns the full vulnerability_information to a non-browser fetch."
+      - name: graphql-operation-object-reference
+        status: dossier
+        mapping: docs/CHECK_DOSSIER_object-reference-2026-12-01.md
+        references:
+          - source: hackerone-hacktivity
+            url: https://hackerone.com/reports/2207248
+            confidence: read
+            date_added: "2026-12-01"
+            note: "Report #2207248 (GraphQL billing object read through a JSON body). Read in full via reports/2207248.json."
+      - name: destructive-object-delete-idor
+        status: dossier
+        mapping: docs/CHECK_DOSSIER_object-reference-2026-12-01.md
+        references:
+          - source: hackerone-hacktivity
+            url: https://hackerone.com/reports/3401612
+            confidence: read
+            date_added: "2026-12-01"
+            note: "Report #3401612 (banner delete IDOR). State-changing: dossier only; read in full via reports/3401612.json."
+    note: "Wave 5: D2 checked. The reddelexc/hackerone-reports CSV at its 2026-11-07 update carries 15,219 rows with 15,219 unique report ids; every id was requested from reports/<id>.json, which returns the disclosed vulnerability_information without authentication, and 12,669 were read in full (3,580,548 words). The unread 2,550 are reports HackerOne removed: 404 at the origin, and 2,532 confirmed gone in the Wayback captures; Wayback still carried the full body for 180 of them and those are counted as reads. The hacktivity page itself is a JavaScript shell with no public list and its sitemap lists programs, not reports, so this CSV remains the largest public disclosed-report index. The newest id is 4,166,602 and the next 300 ids contain no disclosed report, so the tail is current as of the repository update."
+    coverage:
+      basis: reading
+      items_total: 15219
+      items_read: 12669
+      items_partial: 0
+      items_index_only: 0
+      items_remaining: 2550
+      ledger: "Agent Talk/12-02-2026/source-wave5-hackerone-hacktivity-ledger.md"
+      closed: false
+      last_item_read_at: "2026-12-03"
+
+  - id: bugcrowd
+    name: Bugcrowd Blog
+    url: https://www.bugcrowd.com/blog/
+    kind: reports
+    language: en
+    access: readable
+    patterns:
+      - name: request-smuggling
+        status: dossier
+        mapping: playbooks/http-smuggling-probe.yaml
+        references:
+          - source: bugcrowd
+            url: https://www.bugcrowd.com/blog/unveiling-te-0-http-request-smuggling-discovering-a-critical-vulnerability-in-thousands-of-google-cloud-websites
+            confidence: read
+            date_added: "2026-11-23"
+            note: "TE.0 request smuggling; read in full (recorded in docs/WRITEUP-PATTERNS-2026-11-23-agent1-round2.md)."
+      - name: rce-pathways
+        status: dossier
+        mapping: docs/CHECK_DOSSIER_sspp-and-swagger-ui-2026-11-23.md
+        references:
+          - source: bugcrowd
+            url: https://www.bugcrowd.com/blog/how-to-find-rce-a-list-of-pathways-and-detection-methods
+            confidence: read
+            date_added: "2026-11-23"
+            note: "Command injection, eval/SSTI, deserialization, JNDI, upload, LFI and container paths; read in full."
+      - name: api-security-testing
+        status: dossier
+        mapping: playbooks/api-schema-exposure.yaml
+        references:
+          - source: bugcrowd
+            url: https://www.bugcrowd.com/blog/what-vuln-scanners-miss-in-api-testing/
+            confidence: read
+            date_added: "2026-12-02"
+            note: "Unauthorized data access that scanners miss (BOLA-style field widening); read in full."
+      - name: mfa-conditional-access-trust
+        status: dossier
+        mapping: docs/CHECK_DOSSIER_otp-2fa.md
+        references:
+          - source: bugcrowd
+            url: https://www.bugcrowd.com/blog/mfa-security-part-1-how-attackers-bypass-multi-factor-authentication/
+            confidence: read
+            date_added: "2026-12-02"
+            note: "Conditional-access/trusted-device bypass paths; read in full. The implementing branch is app/capabilities/mfa_trust_header_probe.py."
+    note: "Wave 3: D3 closed through the WordPress REST collection (?rest_route=/wp/v2/posts, X-WP-Total 1,056); the wp-json path itself is 404 and post-sitemap2.xml still answers 406, so the sitemap could never be complete. All 1,056 posts read from the Windows host."
+    coverage:
+      basis: reading
+      items_total: 1056
+      items_read: 1056
+      items_partial: 0
+      items_index_only: 0
+      items_remaining: 0
+      ledger: "Agent Talk/12-02-2026/source-wave3-bugcrowd-ledger.md"
+      closed: true
+      last_item_read_at: "2026-12-02"
+
+  - id: pentester-land
+    name: Pentester Land Writeups
+    url: https://pentester.land/writeups
+    kind: index
+    language: en
+    access: readable
+    patterns:
+      - name: bug-bounty-writeup-index
+        status: reference_only
+        mapping: ""
+      - name: idor-and-access-control-patterns
+        status: reference_only
+        mapping: ""
+      - name: xss-and-ssrf-patterns
+        status: reference_only
+        mapping: ""
+    note: "Wave 4: /writeups.json carries 6,421 entries with 6,553 writeup links; 27 URLs repeat across entries, so the item set is 6,526 unique writeups. 6,328 read; the remaining 198 are 138 Wayback snapshots that timed out, 34 posts that now answer 404/410 with no snapshot, 24 bot-blocked pages (403) and one non-text binary. Cloudflare blocked the live fetch for most Medium links, so the same URL was read through its Wayback snapshot."
+    coverage:
+      basis: reading
+      items_total: 6526
+      items_read: 6328
+      items_partial: 0
+      items_index_only: 0
+      items_remaining: 198
+      ledger: "Agent Talk/12-02-2026/source-wave4-pentester-land-ledger.md"
+      closed: false
+      last_item_read_at: "2026-12-02"
+
+  - id: intigriti
+    name: Intigriti Blog
+    url: https://www.intigriti.com/blog
+    kind: reports
+    language: en
+    access: readable
+    patterns:
+      - name: web-and-api-hacking
+        status: reference_only
+        mapping: ""
+      - name: ai-and-llm-security
+        status: dossier
+        mapping: app/capabilities/llm_surface_probe.py
+        references:
+          - source: intigriti
+            url: https://www.intigriti.com/blog
+            confidence: index
+            date_added: "2026-12-02"
+            note: "The three technical posts read on 2026-12-02 were reached through /blog/feed; the per-post URL is not stable behind the login gate, so the house index is recorded."
+      - name: recon-and-exposure
+        status: reference_only
+        mapping: ""
+    note: "Wave 3: the site sitemap lists 776 URLs, of which 665 are blog posts across /blog/ and /researchers/blog/; all 665 read."
+    coverage:
+      basis: reading
+      items_total: 665
+      items_read: 665
+      items_partial: 0
+      items_index_only: 0
+      items_remaining: 0
+      ledger: "Agent Talk/12-02-2026/source-wave3-intigriti-ledger.md"
+      closed: true
+      last_item_read_at: "2026-12-02"
+
+  - id: hacktricks
+    name: HackTricks
+    url: https://book.hacktricks.wiki/
+    kind: reference
+    language: en
+    access: readable
+    patterns:
+      - name: web-pentesting-methodology
+        status: reference_only
+        mapping: ""
+      - name: auth-and-jwt-patterns
+        status: dossier
+        mapping: playbooks/jwt-alg-none-bypass.yaml
+        references:
+          - source: hacktricks
+            url: https://book.hacktricks.wiki/en/pentesting-web/hacking-jwt-json-web-tokens.html
+            confidence: read
+            date_added: "2026-12-02"
+            note: "JWT attack table (alg none, key confusion, jku/x5u); the playbook is the operator-run form."
+      - name: cloud-and-container-recon
+        status: reference_only
+        mapping: ""
+      - name: swagger-openapi-surface
+        status: implemented
+        mapping: app/capabilities/api_schema_exposure_probe.py
+      - name: ssti-engine-table
+        status: implemented
+        mapping: app/checks.py
+      - name: php-stream-wrapper-read
+        status: implemented
+        mapping: app/capabilities/lfi_wrapper_probe.py
+      - name: firebase-open-rules
+        status: implemented
+        mapping: app/capabilities/firebase_rules_probe.py
+      - name: orm-query-parser
+        status: implemented
+        mapping: app/capabilities/orm_injection_probe.py
+      - name: robots-disclosure
+        status: implemented
+        mapping: app/capabilities/robots_disclosure_probe.py
+      - name: email-header-injection
+        status: implemented
+        mapping: app/capabilities/email_header_injection_probe.py
+      - name: security-headers
+        status: implemented
+        mapping: app/capabilities/security_headers_probe.py
+      - name: comment-disclosure
+        status: implemented
+        mapping: app/capabilities/comment_disclosure_probe.py
+      - name: oidc-discovery
+        status: implemented
+        mapping: app/capabilities/oidc_discovery_probe.py
+      - name: url-secret
+        status: implemented
+        mapping: app/capabilities/url_secret_probe.py
+      - name: a2a-agent-card
+        status: implemented
+        mapping: app/capabilities/a2a_agent_card_probe.py
+        references:
+          - source: hacktricks
+            url: https://book.hacktricks.wiki/en/AI/AI-A2A-Protocol.html
+            confidence: read
+            date_added: "2026-12-02"
+            note: "Agent2Agent card at /.well-known/agent-card.json (legacy agent.json); the probe reads the card and never calls a listed skill."
+      - name: binary-format-strings
+        status: reference_only
+        mapping: ""
+      - name: macos-application-injection
+        status: reference_only
+        mapping: ""
+    note: "Wave 3: the sitemap index carries 18 language sitemaps; the English one lists 1,244 pages and all were read (the old 1,241 came from an earlier snapshot). GitBook pages whose slug contains a literal plus need it percent-encoded; eight were re-read that way."
+    coverage:
+      basis: reading
+      items_total: 1244
+      items_read: 1244
+      items_partial: 0
+      items_index_only: 0
+      items_remaining: 0
+      ledger: "Agent Talk/12-02-2026/source-wave3-hacktricks-ledger.md"
+      closed: true
+      last_item_read_at: "2026-12-02"
+
+  - id: owasp
+    name: OWASP Foundation
+    url: https://owasp.org/
+    kind: standards
+    language: en
+    access: readable
+    patterns:
+      - name: wstg-categories
+        status: implemented
+        mapping: app/checks.py
+      - name: asvs-verification
+        status: reference_only
+        mapping: ""
+      - name: api-security-top-10
+        status: implemented
+        mapping: app/authz_matrix.py
+      - name: PracticeC-lab
+        status: implemented
+        mapping: tests/lab_app
+      - name: http-methods-surface
+        status: implemented
+        mapping: app/capabilities/http_methods_surface_probe.py
+      - name: webassembly-testing
+        status: reference_only
+        mapping: ""
+    note: "Wave 3: D4 closed. The WSTG item set is the OWASP/wstg repository at commit 97d915f, not the site pages: 180 markdown files under document/ (21 README/index pages, 8 appendices, the foreword/about/introduction set and the test and framework pages), all 180 read. The old 161 was an earlier file count. coverage.items_total 259 = 79 site pages + 180 repository files; the two remaining items are the /projects/ and /supporters/bios/ JavaScript shells, so the source stays open."
+    coverage:
+      basis: reading
+      items_total: 259
+      items_read: 257
+      items_partial: 0
+      items_index_only: 0
+      items_remaining: 2
+      ledger: "Agent Talk/12-02-2026/source-wave3-owasp-wstg-ledger.md"
+      closed: false
+      last_item_read_at: "2026-12-02"
+
+  - id: payloads-all-the-things
+    name: PayloadsAllTheThings
+    url: https://github.com/swisskyrepo/PayloadsAllTheThings
+    kind: reference
+    language: en
+    access: readable
+    patterns:
+      - name: client-side-path-traversal
+        status: implemented
+        mapping: app/capabilities/client_side_path_traversal_probe.py
+      - name: prototype-pollution
+        status: implemented
+        mapping: app/browser/detectors/prototype_pollution.py
+      - name: web-cache-deception
+        status: implemented
+        mapping: app/capabilities/cache_deception_probe.py
+      - name: idor-and-mass-assignment
+        status: implemented
+        mapping: app/capabilities/mass_assignment_probe.py
+      - name: prompt-injection
+        status: dossier
+        mapping: app/capabilities/llm_surface_probe.py
+        references:
+          - source: payloads-all-the-things
+            url: https://github.com/swisskyrepo/PayloadsAllTheThings/tree/master/Prompt%20Injection
+            confidence: read
+            date_added: "2026-12-02"
+            note: "Prompt-injection catalogue; the probe stays dossier-only because a prompt payload is application-specific and not a web oracle."
+      - name: headless-browser
+        status: implemented
+        mapping: app/browser
+      - name: encoding-transformations
+        status: implemented
+        mapping: app/capabilities/unicode_normalization_probe.py
+      - name: external-variable-modification
+        status: implemented
+        mapping: app/capabilities/xxe_entity_probe.py
+      - name: tabnabbing
+        status: implemented
+        mapping: app/capabilities/tabnabbing_probe.py
+      - name: css-injection
+        status: implemented
+        mapping: app/capabilities/css_injection_probe.py
+      - name: orm-leak
+        status: implemented
+        mapping: app/capabilities/orm_injection_probe.py
+      - name: zip-slip
+        status: reference_only
+        mapping: ""
+      - name: latex-injection
+        status: reference_only
+        mapping: ""
+      - name: google-web-toolkit
+        status: reference_only
+        mapping: ""
+      - name: regular-expression-redos
+        status: reference_only
+        mapping: ""
+      - name: virtual-hosts
+        status: reference_only
+        mapping: ""
+      - name: dns-rebinding
+        status: reference_only
+        mapping: ""
+      - name: type-juggling
+        status: reference_only
+        mapping: ""
+      - name: java-rmi
+        status: reference_only
+        mapping: ""
+      - name: dependency-confusion
+        status: reference_only
+        mapping: ""
+      - name: denial-of-service
+        status: reference_only
+        mapping: ""
+      - name: xs-leak
+        status: reference_only
+        mapping: ""
+    note: "MIT-licensed catalogue; techniques are mapped to bounded probes, payloads are not executed blindly. Re-enumerated before reading on 2026-12-02: the item set is 63 technique folders that carry a README plus the repository README (64), not the earlier 75 estimate; .github, _LEARNING_AND_SOCIALS and _template_vuln are not technique items. All 64 were read in full. The reading added 17 family rows: 6 map to existing code (headless browser, encoding folding, XXE external variables, tabnabbing, CSS exfiltration, ORM leak) and 11 stay reference-only because they need an upload/extraction path, a browser, a third-party host, or are denial of service."
+    coverage:
+      basis: reading
+      items_total: 64
+      items_read: 64
+      items_partial: 0
+      items_index_only: 0
+      items_remaining: 0
+      ledger: "Agent Talk/12-02-2026/source-wave1-payloads-all-the-things-ledger.md"
+      closed: true
+      last_item_read_at: "2026-12-02"
+
+  - id: exploit-db
+    name: Exploit Database
+    url: https://www.exploit-db.com/
+    kind: cve_exploit
+    language: en
+    access: readable
+    patterns:
+      - name: cve-and-poc-mapping
+        status: implemented
+        mapping: app/nvd_feed.py
+      - name: jquery-extend-prototype-pollution
+        status: implemented
+        mapping: app/collectors/js_analysis.py
+      - name: local-searchsploit-sync
+        status: implemented
+        mapping: app/watchlist/sync.py
+    note: "EDB 52141 (jQuery 3.3.1) was read; the lab reproduces it locally with Chromium."
+    coverage:
+      basis: data_coverage
+      items_total: 48055
+      items_read: 48055
+      items_partial: 0
+      items_index_only: 0
+      items_remaining: 0
+      ledger: ""
+      closed: false
+      last_item_read_at: "2026-12-03"
+
+  - id: nvd
+    name: NIST NVD
+    url: https://nvd.nist.gov/
+    kind: cve
+    language: en
+    access: readable
+    patterns:
+      - name: cve-cvss-cpe-feed
+        status: implemented
+        mapping: app/nvd_feed.py
+      - name: incremental-lastmod
+        status: implemented
+        mapping: app/nvd_feed.py
+      - name: cisa-kev-cross-reference
+        status: implemented
+        mapping: app/watchlist/sync.py
+    note: "API 2.0 gateway enforces key, 6s pacing, 50/30s, two-hour floor and attribution."
+    coverage:
+      basis: data_coverage
+      items_total: 437865
+      items_read: 437865
+      items_partial: 0
+      items_index_only: 0
+      items_remaining: 0
+      ledger: ""
+      closed: false
+      last_item_read_at: "2026-12-03"
+
+  - id: seebug
+    name: Seebug (Knownsec)
+    url: https://www.seebug.org/
+    kind: cve_exploit
+    language: zh
+    access: unavailable
+    patterns:
+      - name: chinese-vulnerability-database
+        status: reference_only
+        mapping: ""
+      - name: citrix-netscaler-memory-leak
+        status: reference_only
+        mapping: ""
+      - name: model-context-inspector-unauth
+        status: dossier
+        mapping: app/capabilities/llm_surface_probe.py
+        references:
+          - source: seebug
+            url: https://www.seebug.org/
+            confidence: index
+            date_added: "2026-12-02"
+            note: "House index only: the origin answers HTTP 521, so no item-level URL is reachable. Kept as the honest provenance for a pattern that came from the Seebug index before the outage."
+    note: "Unavailable: the origin answered HTTP 521 (837 bytes, Cloudflare error page) from the Windows host on 2026-12-02, exactly as it did from Kali on 2026-11-23. No server-rendered content and no article was read; re-test before claiming any Seebug coverage."
+  
+    coverage:
+      basis: reading
+      items_total: 0
+      items_read: 0
+      items_partial: 0
+      items_index_only: 0
+      items_remaining: 0
+      ledger: ""
+      closed: false
+      last_item_read_at: ""
+
+  - id: 360-netlab
+    name: 360 Netlab
+    url: https://blog.netlab.360.com/
+    kind: threat_intel
+    language: zh
+    access: readable
+    patterns:
+      - name: botnet-and-dns-infrastructure
+        status: reference_only
+        mapping: ""
+      - name: ai-agent-supply-chain
+        status: reference_only
+        mapping: ""
+      - name: phishing-and-credential-theft
+        status: reference_only
+        mapping: ""
+    note: "Round 2 read all 249 posts through the paginated archive (the REST API and both sitemap spellings are disabled)."
+    coverage:
+      basis: reading
+      items_total: 249
+      items_read: 249
+      items_partial: 0
+      items_index_only: 0
+      items_remaining: 0
+      ledger: "Agent Talk/12-02-2026/source-wave2-360-netlab-ledger.md"
+      closed: true
+      last_item_read_at: "2026-12-02"
+
+  - id: tencent-xuanwu
+    name: Tencent Xuanwu Lab
+    url: https://xlab.tencent.com/
+    kind: research
+    language: en_zh
+    access: readable
+    patterns:
+      - name: agentic-coding-supply-chain
+        status: reference_only
+        mapping: ""
+      - name: ai-browser-crawler-security
+        status: reference_only
+        mapping: ""
+      - name: os-and-browser-vulnerabilities
+        status: reference_only
+        mapping: ""
+      - name: xxe-to-ntlm-relay
+        status: dossier
+        mapping: docs/CHECK_DOSSIER_xxe-ntlm-relay-2026-12-01.md
+        references:
+          - source: tencent-xuanwu
+            url: https://xlab.tencent.com/en/2019/03/18/ghidra-from-xxe-to-rce/
+            confidence: read
+            date_added: "2026-12-01"
+            note: "Ghidra project XXE → Java transparent NTLM → Net-NTLM capture; read in full from the Windows host."
+      - name: domain-borrowing-cdn-c2
+        status: reference_only
+        mapping: ""
+      - name: iis-webdav-propfind-rce
+        status: reference_only
+        mapping: ""
+    note: "Research index readable; OS/browser/agent security is dossier context, not an active web probe. The English archive was enumerated in full on 2026-12-01 (23 posts) and the Chinese archive on 2026-12-02 (4 pages, 35 posts). The Ghidra XXE-to-NTLM-relay chain is a branch of the xxe_entity_expansion tree and is dossier-only; Domain Borrowing (CDN C2) and the IIS 6.0 WebDAV PROPFIND overflow (CVE-2017-7269) are reference-only because neither is a target-side oracle a scanner may send. Wave 1 read the remaining 55 live posts (110,251 words); two archive entries (cn/2025/03/16/DeepSeek-671B and cn/2023/12/05/hide) are 404 at origin in every spelling tried, so the measured item set is 56 and those two are recorded as `gone` in the ledger, not counted as reads."
+    coverage:
+      basis: reading
+      items_total: 56
+      items_read: 56
+      items_partial: 0
+      items_index_only: 0
+      items_remaining: 0
+      ledger: "Agent Talk/12-02-2026/source-wave1-tencent-xuanwu-ledger.md"
+      closed: true
+      last_item_read_at: "2026-12-02"
+
+  - id: knownsec
+    name: Knownsec
+    url: https://www.knownsec.com/
+    kind: research
+    language: zh
+    access: partial
+    patterns:
+      - name: threat-intelligence-and-offensive-research
+        status: reference_only
+        mapping: ""
+      - name: seebug-and-zoomeye-ecosystem
+        status: reference_only
+        mapping: ""
+    note: "HTTP 200 from the Windows host on 2026-12-02 but only a 2.5 KB JavaScript shell: the HTML carries the <title>知道创宇</title>, an IE redirect and analytics tags, with no server-rendered research index. Recorded partial (not readable, not binary): nothing was extracted from it."
+    coverage:
+      basis: reading
+      items_total: 0
+      items_read: 0
+      items_partial: 0
+      items_index_only: 0
+      items_remaining: 0
+      ledger: ""
+      closed: false
+      last_item_read_at: ""
+
+  - id: qianxin-xlab
+    name: Qianxin XLab / QTI
+    url: https://ti.qianxin.com/
+    kind: threat_intel
+    language: zh
+    access: partial
+    patterns:
+      - name: apt-and-threat-actor-tracking
+        status: reference_only
+        mapping: ""
+      - name: vulnerability-intelligence-and-poc
+        status: reference_only
+        mapping: ""
+      - name: ai-threat-and-agent-abuse
+        status: reference_only
+        mapping: ""
+    note: "HTTP 200 from the Windows host on 2026-12-02 but a 1.6 KB Vue shell ('container-ti-alpha doesn't work properly without JavaScript'). The CVE/PoC pattern is served by the NVD feed, so it was reclassified from dossier to reference_only on 2026-12-02: the old mapping pointed at app/nvd_feed.py, which is code, not manual-only evidence."
+    coverage:
+      basis: reading
+      items_total: 0
+      items_read: 0
+      items_partial: 0
+      items_index_only: 0
+      items_remaining: 0
+      ledger: ""
+      closed: false
+      last_item_read_at: ""
+
+  - id: securelist
+    name: Kaspersky Securelist
+    url: https://securelist.com/
+    kind: threat_intel
+    language: en
+    access: readable
+    patterns:
+      - name: apt-and-targeted-attacks
+        status: reference_only
+        mapping: ""
+      - name: malware-and-exploit-analysis
+        status: reference_only
+        mapping: ""
+      - name: web-and-phishing-threats
+        status: reference_only
+        mapping: ""
+    note: "Wave 4: the four post sitemaps list exactly 1,000 + 1,000 + 1,000 + 396 = 3,396 posts and all were read. The other five sitemaps (webinars 120, threat_response 24, pages 22, authors 321, misc 1) are not articles and are excluded, which is why the catalog number held."
+    coverage:
+      basis: reading
+      items_total: 3396
+      items_read: 3396
+      items_partial: 0
+      items_index_only: 0
+      items_remaining: 0
+      ledger: "Agent Talk/12-02-2026/source-wave4-securelist-ledger.md"
+      closed: true
+      last_item_read_at: "2026-12-02"
+
+  - id: positive-technologies
+    name: Positive Technologies
+    url: https://global.ptsecurity.com/en/research/analytics/
+    aliases:
+      - https://www.ptsecurity.com/ww-en/analytics/
+    kind: research
+    language: en_ru
+    access: readable
+    patterns:
+      - name: web-application-attack-statistics
+        status: reference_only
+        mapping: ""
+      - name: access-control-and-web-vulnerabilities
+        status: dossier
+        mapping: docs/WRITEUP-PATTERNS-2026-11-23-agent1-round2.md
+        references:
+          - source: positive-technologies
+            url: https://global.ptsecurity.com/research/analytics/standoff-bug-bounty-in-review-2025/
+            confidence: read
+            date_added: "2026-11-23"
+            note: "Standoff Bug Bounty 2025 in review: CWE/OWASP distribution and access-control findings; read in full."
+      - name: incident-response-and-compromise
+        status: reference_only
+        mapping: ""
+    note: "Wave 3: the old 1,036 counted the analytics archive only. sitemap-site.xml publishes 1,790 leaf pages across analytics, threatscape, trending vulnerabilities, webinars, PT ESC, knowledge base and hacker groups; 1,772 read. The remaining 18 are 16 analytics pages behind a Qrator JS challenge (401 + qauth.js, no archive) and two non-text PDFs (one scanned, one corrupt). The host certificate chain does not verify on this Windows host, so this host's fetches disabled TLS verification and every row records tls_verified false."
+    coverage:
+      basis: reading
+      items_total: 1790
+      items_read: 1772
+      items_partial: 0
+      items_index_only: 0
+      items_remaining: 18
+      ledger: "Agent Talk/12-02-2026/source-wave3-positive-technologies-ledger.md"
+      closed: false
+      last_item_read_at: "2026-12-02"
+
+  - id: bi-zone
+    name: BI.ZONE
+    url: https://bi.zone/
+    kind: threat_intel
+    language: ru
+    access: readable
+    patterns:
+      - name: threat-intelligence-and-dfir
+        status: reference_only
+        mapping: ""
+      - name: email-and-phishing-configuration
+        status: reference_only
+        mapping: ""
+      - name: red-team-and-pentest
+        status: reference_only
+        mapping: ""
+    note: "Wave 3: the sitemap listed 1,456 URLs; nine were stale (five recovered from the Wayback snapshot of the same URL, four English news posts answer 404 with no snapshot). The four are counted as gone, so the live item set is 1,452 and all 1,452 were read. Listing pages whose prose is client-rendered are recorded as low_text/media_post rather than unread."
+    coverage:
+      basis: reading
+      items_total: 1452
+      items_read: 1452
+      items_partial: 0
+      items_index_only: 0
+      items_remaining: 0
+      ledger: "Agent Talk/12-02-2026/source-wave3-bi-zone-ledger.md"
+      closed: true
+      last_item_read_at: "2026-12-02"
+
+  - id: facct
+    name: F.A.C.C.T. (now F6)
+    url: https://www.facct.ru/
+    aliases:
+      - https://www.f6.ru/
+    kind: threat_intel
+    language: ru
+    access: readable
+    patterns:
+      - name: cybercrime-and-fraud
+        status: reference_only
+        mapping: ""
+      - name: digital-forensics-and-incident-response
+        status: reference_only
+        mapping: ""
+      - name: apt-and-malware-tracking
+        status: reference_only
+        mapping: ""
+    note: "Round 2 read all 597 URLs on www.f6.ru (the source alias); most are Russian-language threat-intelligence pages."
+    coverage:
+      basis: reading
+      items_total: 597
+      items_read: 597
+      items_partial: 0
+      items_index_only: 0
+      items_remaining: 0
+      ledger: "Agent Talk/12-02-2026/source-wave2-facct-ledger.md"
+      closed: true
+      last_item_read_at: "2026-12-02"
+
+  - id: pt-swarm
+    name: PT SWARM
+    url: https://swarm.ptsecurity.com/
+    kind: research
+    language: en
+    access: readable
+    patterns:
+      - name: product-security-and-rce-chains
+        status: dossier
+        mapping: docs/CHECK_DOSSIER_sspp-and-swagger-ui-2026-11-23.md
+        references:
+          - source: pt-swarm
+            url: https://swarm.ptsecurity.com/
+            confidence: index
+            date_added: "2026-12-02"
+            note: "Aggregated dossier (server-side prototype pollution, Swagger UI definition loading, cookie tossing) built from this house index; no single article owns it, so the index is the recorded provenance."
+      - name: sql-injection-edge-cases
+        status: dossier
+        mapping: playbooks/sqlmap-injection-probe.yaml
+        references:
+          - source: pt-swarm
+            url: https://swarm.ptsecurity.com/
+            confidence: index
+            date_added: "2026-12-03"
+            note: "House index for the SQL-injection edge-case family; the row is a playbook, not executable code, so it is a dossier."
+      - name: clickjacking-and-business-logic
+        status: dossier
+        mapping: playbooks/secondary-object-reference.yaml
+        references:
+          - source: pt-swarm
+            url: https://swarm.ptsecurity.com/the-click-that-shouldnt-have-worked-rce-via-clickjacking-in-internet-explorer/
+            confidence: read
+            date_added: "2026-12-02"
+            note: "RCE via clickjacking in Internet Explorer; read in full. Browser/desktop interaction stays manual."
+      - name: nul-byte-sql-truncation
+        status: dossier
+        mapping: docs/CHECK_DOSSIER_nul-byte-sql-2026-12-02.md
+        references:
+          - source: pt-swarm
+            url: https://swarm.ptsecurity.com/hack-the-elephant-one-bite-at-a-time-nul-byte-sql-injection-in-pdo_firebird-and-null-pointer-dereference-in-pdo-pgsql
+            confidence: read
+            date_added: "2026-12-02"
+            note: "CVE-2025-14179 (pdo_firebird NUL-byte quoting) + CVE-2025-14180; read in full. The scope normalizer refuses %00 by design, so this stays a dossier."
+      - name: aspnet-cookieless-source-disclosure
+        status: dossier
+        mapping: docs/CHECK_DOSSIER_aspnet-cookieless-2026-12-02.md
+        references:
+          - source: pt-swarm
+            url: https://swarm.ptsecurity.com/source-code-disclosure-in-asp-net-apps/
+            confidence: read
+            date_added: "2026-12-02"
+            note: "Cookieless session segment splitting /bin; read in full. Implementing branch is app/capabilities/session_path_segment_probe.py."
+      - name: xxe-php-filter-wrapper
+        status: dossier
+        mapping: docs/CHECK_DOSSIER_xxe-ntlm-relay-2026-12-01.md
+        references:
+          - source: pt-swarm
+            url: https://swarm.ptsecurity.com/impossible-xxe-in-php/
+            confidence: read
+            date_added: "2026-12-02"
+            note: "Impossible XXE in PHP (php://filter plus parameter entities); read in full and appended to the existing XXE dossier."
+    note: "Agent fetch read the index; agent-2 on Kali got HTTP 000. The whole blog was readable from the Windows host on 2026-12-02: 7 pages, 62 posts. The 7 posts read before Wave 1 were NUL-byte SQLi, clickjacking RCE, Dell Wyse chain, Impossible XXE, ASP.NET cookieless disclosure, CORS/ETP and nested-parser XSS; the remaining 55 were read in Wave 1, so all 62 are now in full (203,626 words, every response hashed). Product RCE chains stay dossiers, not automatic execution; \"partial\" recorded the Kali path, not the source."
+    coverage:
+      basis: reading
+      items_total: 62
+      items_read: 62
+      items_partial: 0
+      items_index_only: 0
+      items_remaining: 0
+      ledger: "Agent Talk/12-02-2026/source-wave1-pt-swarm-ledger.md"
+      closed: true
+      last_item_read_at: "2026-12-02"
+
+  - id: orange-tsai
+    name: Orange Tsai
+    url: https://blog.orange.tw/
+    kind: research
+    language: en
+    access: readable
+    patterns:
+      - name: web-parser-and-proxy-research
+        status: reference_only
+        mapping: ""
+        references:
+          - source: orange-tsai
+            url: https://blog.orange.tw/posts/2026-10-the-last-proof-of-human-craft-browser-full-chain/
+            confidence: read
+            date_added: "2026-12-02"
+            note: "All 101 sitemap URLs were read in full on 2026-12-02 (Wave 1). The newest post is a Microsoft Edge full chain built from logic bugs only. Browser exploitation, not a target-side oracle: it maps to the existing browser/OS reference rows, so it is a reference, not a new entry."
+    note: "Index source added 2026-12-02: parser, proxy and web-server edge cases (DEVCORE). All 101 sitemap URLs were read in full in Wave 1 (96,596 words): 85 prose posts and 16 image/slide posts classified `media_post`. The recurring code-relevant families are parser differentials, path confusion and proxy/header handling, which the path-normalization and desync work already covers; the rest are product chains. Access verified 200 from the Windows host."
+    coverage:
+      basis: reading
+      items_total: 101
+      items_read: 101
+      items_partial: 0
+      items_index_only: 0
+      items_remaining: 0
+      ledger: "Agent Talk/12-02-2026/source-wave1-orange-tsai-ledger.md"
+      closed: true
+      last_item_read_at: "2026-12-02"
+
+  - id: watchtowr-labs
+    name: watchTowr Labs
+    url: https://labs.watchtowr.com/
+    kind: research
+    language: en
+    access: readable
+    patterns:
+      - name: appliance-and-edge-device-research
+        status: reference_only
+        mapping: ""
+        references:
+          - source: watchtowr-labs
+            url: https://labs.watchtowr.com/adobe-commerce-magento-rce-cve-2022-24086/
+            confidence: read
+            date_added: "2026-12-02"
+            note: "All 104 posts from the post sitemap were read in full on 2026-12-02 (Wave 1). 98 mention a CVE and 78 describe remote code execution: the recurring shape is a pre-auth chain in an appliance or edge device (Citrix, Fortinet, Ivanti, MOVEit, Sitecore, Commvault). They map to the existing product-RCE dossier and the nuclei collector, so the row stays reference-only; the per-item ledger records the full list."
+    note: "Index source added 2026-12-02: appliance/edge-device auth bypass and pre-auth RCE writeups. All 104 posts were read in full in Wave 1 (348,127 words, every response hashed); no source-level gap remains. Access verified 200."
+    coverage:
+      basis: reading
+      items_total: 104
+      items_read: 104
+      items_partial: 0
+      items_index_only: 0
+      items_remaining: 0
+      ledger: "Agent Talk/12-02-2026/source-wave1-watchtowr-labs-ledger.md"
+      closed: true
+      last_item_read_at: "2026-12-02"
+
+  - id: star-labs
+    name: STAR Labs
+    url: https://starlabs.sg/blog/
+    kind: research
+    language: en
+    access: readable
+    patterns:
+      - name: web-and-browser-exploit-research
+        status: reference_only
+        mapping: ""
+        references:
+          - source: star-labs
+            url: https://starlabs.sg/blog/2026/04-three-bugs-walk-into-a-pdf-prototype-pollution-served-cold/
+            confidence: index
+            date_added: "2026-12-02"
+            note: "Sitemap enumerated (411 URLs, 2026-12-02); the web-relevant items are prototype-pollution and exploit-chain writeups, which map to the existing prototype-pollution detector and the product-chain dossier. No new entry."
+    note: "Round 2 read all 411 URLs (posts, advisories and site pages)."
+    coverage:
+      basis: reading
+      items_total: 411
+      items_read: 411
+      items_partial: 0
+      items_index_only: 0
+      items_remaining: 0
+      ledger: "Agent Talk/12-02-2026/source-wave2-star-labs-ledger.md"
+      closed: true
+      last_item_read_at: "2026-12-02"
+
+  - id: github-security-lab
+    name: GitHub Security Lab
+    url: https://github.blog/security/
+    kind: research
+    language: en
+    access: readable
+    patterns:
+      - name: supply-chain-and-codeql-research
+        status: reference_only
+        mapping: ""
+        references:
+          - source: github-security-lab
+            url: https://github.blog/ai-and-ml/generative-ai/under-the-hood-security-architecture-of-github-agentic-workflows/
+            confidence: index
+            date_added: "2026-12-02"
+            note: "Blog sitemap enumerated (341 security-tagged URLs, 2026-12-02). CodeQL/supply-chain/agent-security material; not a target-side web oracle, so it maps to the supply-chain reference rows instead of a new entry."
+    note: "Round 2 read all 341 security-tagged posts; CodeQL and supply-chain material stays reference-only."
+    coverage:
+      basis: reading
+      items_total: 341
+      items_read: 341
+      items_partial: 0
+      items_index_only: 0
+      items_remaining: 0
+      ledger: "Agent Talk/12-02-2026/source-wave2-github-security-lab-ledger.md"
+      closed: true
+      last_item_read_at: "2026-12-02"
+
+# Round ledger for the 5x200 detector sprint. Each round reads 200 items and
+# records what each one became; `pending` is a real status (a named target,
+# worked next round) and `reference_only` is reserved for material that is not
+# a web-application technique. The per-item rows live in Agent Talk/<date>/.
+rounds:
+  - round: 1
+    date: "2026-11-24"
+    sources: ["portswigger", "hackerone-hacktivity"]
+    items: 400
+    new_detectors: 5
+    extensions: 11
+    covered: 226
+    pending: 88
+    dossier: 57
+    reference_only: 13
+    ledger: "Agent Talk/11-24-2026/round1-ledger.md"
+    ledger_topup: "Agent Talk/11-24-2026/round1-topup.md"
+  - round: 2
+    date: "2026-11-24"
+    sources: ["assetnote", "owasp", "projectdiscovery", "intigriti", "bugcrowd", "pentester-land"]
+    new_detectors: 1
+    extensions: 1
+    ledger: "Agent Talk/11-24-2026/round2-ledger.md"
+    plan: "Agent Talk/11-24-2026/rounds-2-5-source-plan.md"

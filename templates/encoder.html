@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %} — Encoder{% endblock %}
+{% block body %}
+<h1>Encoder <span class="muted">local encode / decode toolbox</span></h1>
+<div class="card">
+<form method="post" action="/tools/encoder">
+<label>Codec:
+<select name="codec">
+{% for c in codecs %}
+<option value="{{ c.id }}" {% if c.id == codec %}selected{% endif %}>{{ c.label }}{% if c.decode_only %} (decode-only){% endif %}</option>
+{% endfor %}
+</select></label>
+<label>Direction:
+<select name="direction">
+<option value="encode" {% if direction == "encode" %}selected{% endif %}>encode</option>
+<option value="decode" {% if direction == "decode" %}selected{% endif %}>decode</option>
+</select></label>
+<label>XOR key (only for xor): <input name="key" value="{{ key }}" size="12" placeholder="A or 0x41"></label>
+<p><label>Input:<br><textarea name="text" rows="6" cols="80" maxlength="200000">{{ text }}</textarea></label></p>
+<p><button type="submit">Convert</button>
+<span class="muted">CLI: <code>python -m app.encoder --codec base64 --decode "…"</code> · JSON: <code>POST /api/encode</code></span></p>
+</form></div>
+{% if error %}<div class="card"><b>{{ error }}</b></div>{% endif %}
+{% if result %}<div class="card"><h3>Result ({{ codec }} / {{ direction }})</h3><pre class="evidence">{{ result }}</pre></div>{% endif %}
+<div class="card"><h3>Notes</h3>
+<p class="muted">Pure local transforms — nothing here sends requests or runs scans.
+JWT is decode/inspect-only; this page never mints tokens. XOR needs one character
+or a byte 0-255. Inputs over 200,000 chars are refused. The same decoders also run
+inside scans: the JS secret scan matches over decode variants so one encoding layer
+does not hide a finding.</p></div>
+{% endblock %}

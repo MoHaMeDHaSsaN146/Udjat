@@ -1,0 +1,31 @@
+id: race-condition-window
+title: "Two requests that should be serialised both commit"
+category: BUSLOGIC
+severity: high
+safety_class: state_change
+preconditions:
+  - single_use_action
+  - concurrent_window
+endpoint_archetype: form_post
+probe:
+  type: http
+  method: POST
+  mutate:
+    body.value: ""
+oracle:
+  type: state_delta
+  expect: "the single-use action is accepted twice when both requests are in flight together"
+  control: "the same two requests sent one after the other are accepted once"
+controls:
+  - "dossier only: the action commits, so the runner never sends it"
+  - "one throwaway object per pair, on the operator's own account; the object is deleted afterwards"
+  - "two requests per attempt, never a burst: this is a correctness test, not load"
+false_positive_notes: >
+  The control is the sequential pair: if it is also accepted twice, the action
+  is simply repeatable and there is no race. Timing alone is not evidence; the
+  verdict needs two committed states. Status codes can both be 200 with only one
+  commit, so the object's state is what gets read.
+references:
+  - "https://cwe.mitre.org/data/definitions/362.html"
+  - "https://portswigger.net/web-security/race-conditions"
+tier: draft

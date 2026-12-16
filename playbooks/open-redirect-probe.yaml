@@ -1,0 +1,29 @@
+id: open-redirect-probe
+category: INPVAL
+trigger:
+  indicator: "redirect-shaped parameter (next, url, return, continue, redirect) discovered on an endpoint"
+  context: "discovered parameters on crawled URLs used by the open-redirect probe bridge"
+technique: "Bounded open-redirect probe: up to 3 GET requests swapping only the chosen parameter for reserved example.org canary spellings (absolute, protocol-relative, backslash) and reading the Location header without following it. The canary host is never contacted."
+tool_hint: "built-in open-redirect-probe check from the matching report page (url + param prefilled)"
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "A-20: discovered_params with redirect-shaped names reach this playbook through the scan-time param bridge even though keyword scoring cannot see a family token. Suggestions only — execution requires approval."
+steps:
+  - "Confirm the parameter controls a navigation target (next, url, return, continue, redirect), not a value that is merely reflected in the page."
+  - "Approve this match (layer 0). The probe is three bounded GETs and follows no redirect."
+  - "Check the prefilled url and param against the finding. Each variant replaces only that parameter's value; other parameters stay untouched."
+  - "Read the Location header for each variant. Confirmation requires the host to be exactly example.org or a subdomain of it; the canary is never contacted."
+  - "Treat an off-origin redirect to any other host as evidence only. It is not this finding, and following it would leave scope."
+  - "Do not rate a 200 page that contains the canary string. Only a real Location header counts."
+  - "Record the parameter, each variant and status, and the exact Location host. Do not paste session cookies."
+verification:
+  true_positive: "One of the three bounded variants returns a Location whose host is example.org or ends in .example.org. The probe reports the variant that was accepted and states that the redirect was not followed."
+  false_positive: "The page echoes the value in HTML, the Location stays same-origin, the host is only a lookalike (example.org.evil.test), a WAF answers 403 for every variant, or all requests fail at the transport level."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/11-Client-side_Testing/04-Testing_for_Client-side_URL_Redirect"
+  - "https://cwe.mitre.org/data/definitions/601.html"
+  - "https://portswigger.net/web-security/dom-based/open-redirection"
+  - "https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html"

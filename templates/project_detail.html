@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %} — {{ project_name }}{% endblock %}
+{% block body %}
+<div class="page-head">
+  <h1>{{ project_name }}</h1>
+  <span class="sub"><code>{{ target }}</code></span>
+</div>
+
+<!-- 1 · status at a glance -->
+<div class="stat-grid">
+  <div class="stat"><div class="n">{{ counts.hosts }}</div><div class="l">hosts</div></div>
+  <div class="stat"><div class="n">{{ counts.endpoints }}</div><div class="l">endpoints</div></div>
+  <div class="stat"><div class="n">{{ counts.tech_stack }}</div><div class="l">tech fingerprints</div></div>
+  <div class="stat"><div class="n">{{ counts.findings }}</div><div class="l">findings</div></div>
+  <div class="stat"><div class="n">{{ suggested }}</div><div class="l"><a href="/projects/{{ project_name }}/suggestions">suggestions →</a></div></div>
+</div>
+
+<!-- 2 · shortcurt sections (every corner of the project in one place) -->
+<div class="card">
+  <h3>Explore this project</h3>
+  <div class="sec-nav">
+    <a href="/projects/{{ project_name }}/findings">Findings</a>
+    <a href="/projects/{{ project_name }}/endpoints">Endpoints</a>
+    <a href="/projects/{{ project_name }}/suggestions">Suggestions ({{ suggested }})</a>
+    <a href="/projects/{{ project_name }}/map">Target graph</a>
+    <a href="/projects/{{ project_name }}/target-map">Target map</a>
+    <a href="/projects/{{ project_name }}/report">Report</a>
+  </div>
+  <div class="sec-nav">
+    <a href="/projects/{{ project_name }}/active-web">Active checks</a>
+    <a href="/projects/{{ project_name }}/fuzzer">Fuzzer</a>
+    <a href="/projects/{{ project_name }}/techniques">Techniques</a>
+    <a href="/projects/{{ project_name }}/browser">Browser</a>
+    <a href="/projects/{{ project_name }}/diff">Diff</a>
+    <a href="/projects/{{ project_name }}/crawl-modes">Anon vs auth</a>
+  </div>
+  <div class="sec-nav">
+    <a href="/projects/{{ project_name }}/sessions">Sessions &amp; HAR</a>
+    <a href="/projects/{{ project_name }}/evidence">Evidence</a>
+    <a href="/projects/{{ project_name }}/chains">Chains</a>
+    <a href="/projects/{{ project_name }}/oast">OAST</a>
+    <a href="/projects/{{ project_name }}/priorities">Priorities</a>
+    <a href="/projects/{{ project_name }}/advanced">Advanced</a>
+    <a href="/projects/{{ project_name }}/api-specs">API schemas</a>
+  </div>
+</div>
+
+{% if targets is defined and targets %}
+<div class="card">
+<h3>Targets <span class="muted">({{ targets|length }} — each runs as its own scan)</span></h3>
+<table>
+<tr><th>target</th><th>hosts</th><th>findings</th></tr>
+{% for row in breakdown %}
+<tr><td><code>{{ row.target }}</code></td><td>{{ row.hosts }}</td><td>{{ row.findings }}</td></tr>
+{% else %}<tr><td colspan="3" class="muted">no target data yet</td></tr>
+{% endfor %}
+</table>
+<form method="post" action="/projects/{{ project_name }}/targets">
+<textarea name="targets" rows="2" cols="50" placeholder="one domain or URL per line"></textarea>
+<button type="submit">Add targets</button>
+</form>
+<p class="muted">Adding a target authorizes its host in <code>.scope</code>. A scan creates one run per target, so findings, checkpoints and live progress stay separate.</p>
+</div>
+{% endif %}
+
+<!-- 3 · scope & scan setup -->
+<div class="card">
+<h3>Scope <span class="muted">(.scope — active tests are refused outside it)</span></h3>
+<pre>{% for l in scope_lines %}{{ l }}
+{% else %}(empty — passive recon only){% endfor %}</pre>
+<p><a href="/projects/{{ project_name }}/scan">New scan (change scope / collectors)</a> · <a href="/projects/{{ project_name }}/scope/import">Review or import scope policy</a></p>
+{% if header_profile is defined %}
+<p class="muted">Request headers: {% if header_profile %}<b>{{ header_profile.name }}</b> (<code>{{ header_profile.id }}</code>, {{ "required" if header_profile.required else "optional" }}){% else %}none{% endif %}
+{% if header_problem is defined and header_problem %} — <b style="color:var(--red)">{{ header_problem }}</b>{% endif %}
+· <a href="/headers">manage profiles</a></p>
+{% endif %}
+</div>
+
+<div class="card">
+<h3>Scheduled re-scanning <span class="muted">(current: {{ schedule }})</span></h3>
+<form method="post" action="/projects/{{ project_name }}/schedule">
+<select name="schedule">
+{% for opt in ["off","daily","weekly"] %}<option value="{{ opt }}" {% if schedule == opt %}selected{% endif %}>{{ opt }}</option>{% endfor %}
+</select>
+<button type="submit">Set</button>
+<span class="muted">due projects auto-scan while the dashboard runs, then flow through diff + watchlist like a manual scan</span>
+</form>
+</div>
+
+<!-- 4 · scans -->
+<h3>Scans</h3>
+<table>
+<tr><th>id</th>{% if breakdown is defined %}<th>target</th>{% endif %}<th>started</th><th>finished</th><th>status</th><th></th></tr>
+{% for s in scans %}
+<tr><td>{{ s.id }}</td>{% if breakdown is defined %}<td><code>{{ s.target or "—" }}</code></td>{% endif %}<td class="muted">{{ s.started_at }}</td><td class="muted">{{ s.finished_at or "—" }}</td>
+<td><span class="badge {{ s.status }}">{{ s.status }}</span></td>
+<td>{% if s.status == "running" %}<a href="/projects/{{ project_name }}/scans/{{ s.id }}/live">watch live</a>{% endif %}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">no scans yet</td></tr>
+{% endfor %}
+</table>
+{% if latest_coverage is defined and latest_coverage %}
+<h4>Last scan partial or failed collectors <span class="muted">(scan {{ latest_scan_id }})</span></h4>
+<table>
+<tr><th>collector</th><th>status</th><th>reason</th></tr>
+{% for c in latest_coverage %}
+<tr><td><code>{{ c.collector_name }}</code></td><td><span class="badge {{ c.status }}">{{ c.status }}</span></td><td class="muted">{{ c.detail or "—" }}</td></tr>
+{% endfor %}
+</table>
+{% endif %}
+
+<!-- 5 · recent findings -->
+<h3>Recent findings</h3>
+<table>
+<tr><th>host</th><th>kind</th><th>category</th><th>value</th></tr>
+{% for f in recent %}
+<tr><td><code>{{ f.hostname }}</code></td><td>{{ f.kind }}</td><td>{{ f.category }}</td><td>{{ f.value[:160] }}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">none</td></tr>
+{% endfor %}
+</table>
+<p><a href="/projects/{{ project_name }}/findings">Open full findings →</a></p>
+{% endblock %}

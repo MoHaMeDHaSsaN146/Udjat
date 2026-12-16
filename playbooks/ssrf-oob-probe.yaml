@@ -1,0 +1,30 @@
+id: ssrf-oob-probe
+category: INPVAL
+trigger:
+  indicator: "URL-fetch parameter (url, redirect, next, callback, webhook, host) consumed server-side"
+  context: "any server-side fetch of an operator-controllable URL"
+technique: "Baseline GET vs a reserved .invalid canary injected through the parameter (reflection approximation, zero external traffic); with an operator-approved OAST session the OOB path injects a unique callback URL and confirms SSRF only via a correlated OAST event. Cloud-metadata ranges are default-DENY behind an explicit opt-in."
+tool_hint: "built-in ssrf-oob-probe check from the matching report page, or manual Collaborator payloads"
+confidence: medium
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "OOB path is double-gated: approval + in-check oob_confirm with an active OAST session. Metadata-range payloads are never sent unless allow_metadata is explicitly checked."
+steps:
+  - "Read the finding: the parameter must be one the server fetches (url, redirect, next, callback, webhook, image, import). A parameter that only reflects in the page is not SSRF."
+  - "Approve this match first (layer 0 consent). The default reflection path sends only a reserved .invalid canary, which cannot resolve, so it creates no external traffic."
+  - "On the approve form, read the INPUT_SPECS fields: url, param, allow_metadata, oast_session, oob_confirm. Prefilled values come from the finding's raw_json - check them before submitting; nothing runs until you submit."
+  - "Leave allow_metadata off unless the engagement explicitly permits cloud-metadata contact. It is a payload-class opt-in (default-deny), not ordinary consent."
+  - "For the OOB path, register an OAST session on the project OAST page, paste its id into oast_session, then check oob_confirm. The check refuses if either is missing."
+  - "Confirm only from the correlated OAST event or the explicit reflection/5xx signal described in verification. A callback from another test, your own browser, or a generic WAF page is not evidence."
+  - "Treat an error that begins 'did not run' as an environment refusal, not as proof the target is safe."
+  - "Record the parameter, baseline status, probe status, canary token, and whether an OAST event was correlated. Never paste cookies, auth headers, or raw bodies into the note."
+verification:
+  true_positive: "The baseline succeeds and the probe response mentions the unique .invalid canary only in the probe, or flips to 5xx while the baseline is below 400; or the OAST path yields a correlated event for the exact token submitted. Metadata content is confirmation only when allow_metadata was explicitly enabled."
+  false_positive: "The canary already appears in the baseline, the page echoes the whole URL generically, a WAF or proxy block page changes the status, the OAST event belongs to another probe or session, or the DNS hit came from the operator's own browser rather than the target."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/07-Input_Validation_Testing/19-Testing_for_Server-Side_Request_Forgery"
+  - "https://cwe.mitre.org/data/definitions/918.html"
+  - "https://portswigger.net/web-security/ssrf"
+  - "https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html"

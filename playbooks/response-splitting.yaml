@@ -1,0 +1,23 @@
+id: response-splitting
+category: INPVAL
+trigger:
+  indicator: "a CRLF payload writes a second status line into one response"
+  context: "a parameter that reaches a header or a redirect without encoding"
+keywords: ["capabilityresponsesplittingprobe", "crlf", "response-splitting", "header-injection", "smuggling"]
+technique: "One encoded payload that is a complete status line plus a header, sent in one parameter. The probe reads the single reply and reports a candidate only when that status line comes back. It never sends a second request and never waits for a queued response, so no cache or upstream connection is poisoned."
+tool_hint: "curl -s -i 'https://<target>/?next=%0d%0aHTTP/1.1%20200%20OK%0d%0aX-Udjat:1' | head -20"
+confidence: high
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: "OWASP WSTG-INPV-15 (HTTP response splitting), read 2026-11-28"
+notes: "Read-only and bounded to one response. A second request is never sent, so a shared cache is never poisoned."
+steps:
+  - "Start from the capability finding; it names the injected status line."
+  - "Repeat once with curl -i and read the raw headers."
+  - "Report the parameter; exploitation (cache poisoning) is out of scope."
+verification:
+  true_positive: "The injected status line or header appears in the single response."
+  false_positive: "A server that encodes or strips CR/LF."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/07-Input_Validation_Testing/15-Testing_for_HTTP_Response_Splitting"

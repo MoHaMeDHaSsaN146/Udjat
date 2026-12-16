@@ -1,0 +1,25 @@
+id: header-route-override
+category: AUTHZ
+trigger:
+  indicator: "live host"
+  context: "path-override header trust on a front-end proxy (X-Original-URL, X-Rewrite-URL, X-Forwarded-Prefix)"
+technique: "Four read-only GETs. A sentinel path the server hard-404s is requested again with each override header set to /. A 2xx where the baseline is 404 proves the proxy routes on the client-supplied path; no protected route is guessed and no payload is sent."
+tool_hint: "built-in header-route-override from the matching report page (url optional — blank probes the host base URL)"
+confidence: low
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "Class check, not a site rule: nothing here names PracticeC or /admin. A soft 404 (200 for the sentinel) is inconclusive by design — a flip cannot be distinguished from ordinary routing, so the check refuses to claim it. Suggestion-stage only; the scan queue adds the suggestion only after this probe already returned confirmed."
+steps:
+  - "Approve the match (layer 0). No in-check checkbox is required: four GETs, no body, no cookies."
+  - "Let the check request the sentinel path once. A hard 404 is required; anything else ends inconclusive."
+  - "Repeat the same request with X-Original-URL, X-Rewrite-URL and X-Forwarded-Prefix set to /, one header per request."
+  - "Confirmed only when one of them answers 2xx on a path that just hard-404ed. Record which header, both statuses and the request line."
+  - "Do not follow redirects for this verdict and do not treat a 3xx as a hit: missing paths commonly redirect to a login wall."
+verification:
+  true_positive: "Baseline sentinel GET returns 404 and the same URL returns 2xx with one override header naming /. The evidence names the header and both statuses."
+  false_positive: "The sentinel answers 200/3xx without any header (soft 404 — inconclusive), the flip comes from a redirect, or the host is a CDN edge that rewrites every unknown path."
+references:
+  - "https://portswigger.net/web-security/access-control"
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/05-Authorization_Testing/02-Testing_for_Bypassing_Authorization_Schema"

@@ -1,0 +1,32 @@
+id: http-request-smuggling
+title: "Two HTTP servers disagree about where one request ends"
+category: CONFIG
+severity: high
+safety_class: state_change
+preconditions:
+  - proxy_in_front
+  - second_server_in_chain
+endpoint_archetype: http_endpoint
+probe:
+  type: http
+  method: POST
+  mutate:
+    header.Content-Length: ""
+oracle:
+  type: time_delay
+  expect: "a second request on the same connection is answered as if it were the first request's body"
+  control: "the identical request with one unambiguous length header is answered normally"
+controls:
+  - "dossier only: a desynchronised connection affects other users, so the runner sends nothing"
+  - "one pair of probes per connection, against the operator's own listener or lab, never a shared target"
+  - "CL.TE and TE.CL only; no request that would be replayed to a third party, no cache poisoning step"
+false_positive_notes: >
+  Front-end and back-end must both be identified first: a single server cannot
+  disagree with itself, and a timeout alone is not a desync. The control is the
+  same request with one length header; if that also stalls, the connection is
+  slow, not confused. HTTP/2 downgrade variants need a client that speaks h2 and
+  are out of scope here.
+references:
+  - "https://cwe.mitre.org/data/definitions/444.html"
+  - "https://portswigger.net/web-security/request-smuggling"
+tier: draft

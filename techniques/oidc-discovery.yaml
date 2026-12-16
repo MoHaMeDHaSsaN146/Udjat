@@ -1,0 +1,28 @@
+id: oidc-discovery
+title: "Identity provider advertises a deprecated grant type"
+category: CONFIG
+severity: low
+safety_class: read_only
+preconditions:
+  - oidc_provider
+endpoint_archetype: discovery_document
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: content_match
+  json_path: grant_types_supported
+  json_contains: [implicit, password]
+  expect: "grant_types_supported contains implicit or password"
+  control: "a document with authorization_code only"
+controls:
+  - "one GET; the listed endpoints are never contacted"
+false_positive_notes: >
+  The document is public by design.  Only a deprecated grant type is reported;
+  a clean document is negative.
+references:
+  - "https://datatracker.ietf.org/doc/html/rfc8414"
+  - "https://cwe.mitre.org/data/definitions/287.html"
+lab_fixture: labs/techniques/fixtures/oidc-discovery.json
+tier: tested

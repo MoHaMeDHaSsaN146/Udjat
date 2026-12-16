@@ -1,0 +1,19 @@
+pydantic>=2.7
+pyyaml>=6.0
+fastapi>=0.115
+uvicorn>=0.30
+jinja2>=3.1
+websockets>=14
+python-multipart>=0.0.9
+pypdf>=4.0
+mcp>=2.0
+dnspython>=2.0
+mmh3>=4.0
+packaging>=24.0
+cryptography>=43.0
+h2>=4.2,<5
+# app/browser drives Chromium through Playwright; the browser itself is a
+# separate download: python -m playwright install --with-deps chromium
+playwright>=1.44
+# pip-installed scanner shelled out by the param_discovery collector
+arjun>=2.2

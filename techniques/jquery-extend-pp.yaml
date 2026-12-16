@@ -1,0 +1,41 @@
+id: jquery-extend-pp
+title: "jQuery deep-merge writes Object.prototype"
+category: CLIENT
+severity: high
+safety_class: read_only
+preconditions:
+  - jquery_present
+  - browser_verification_enabled
+endpoint_archetype: page
+probe:
+  type: browser
+  script: |
+    (() => {
+      try {
+        $.extend(true, {}, JSON.parse('{"__proto__":{"udjatPolluted":"yes"}}'));
+        return {"polluted": ({}).udjatPolluted === "yes" ? ["yes"] : []};
+      } catch (e) {
+        return {"polluted": []};
+      }
+    })()
+oracle:
+  type: content_match
+  expect: "a marker written through $.extend(true, …) is readable from a fresh object"
+  control: "the same merge against a patched build leaves the marker undefined"
+  json_path: polluted
+  json_contains: ["yes"]
+controls:
+  - "the merge is performed in the page against the shipped library, not against a guess of its version"
+  - "a page without a jQuery global (noConflict, module build) reports no pollution"
+  - "no gadget is exercised; the claim is pollution, not XSS"
+false_positive_notes: >
+  A page without a jQuery global (noConflict, module build) is negative, not
+  blocked.  A version below 3.4.0 whose merge does not pollute is a candidate:
+  a patched build or a different extend path.  The XSS gadget is a separate
+  step and needs its own evidence.
+references:
+  - "https://www.exploit-db.com/exploits/52141"
+  - "https://nvd.nist.gov/vuln/detail/CVE-2019-11358"
+  - "https://cwe.mitre.org/data/definitions/1321.html"
+lab_fixture: labs/techniques/fixtures/jquery-extend-pp.json
+tier: tested

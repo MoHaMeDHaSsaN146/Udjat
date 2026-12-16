@@ -1,0 +1,34 @@
+id: config-disclosure
+title: "A configuration document is served without a session"
+category: CONFIG
+severity: high
+safety_class: read_only
+preconditions:
+  - config_route_reachable
+  - structured_document
+endpoint_archetype: config_document
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: content_match
+  pattern: |-
+    (?i)["']?(?:db_)?(?:password|passwd|secret|api[_-]?key|access[_-]?key|private[_-]?key|token)["']?\s*[:=]\s*\S+
+  expect: "a JSON/YAML/properties document carries a credential-shaped key with a value"
+  control: "a random sibling path does not return the same document, and an HTML page is not a configuration"
+controls:
+  - "only the declared route is read; the probe never guesses a product path"
+  - "the random sibling path refuses a catch-all that answers every URL"
+  - "only key names are reported; values are never stored"
+false_positive_notes: >
+  A public configuration document that carries no secret is a disclosure, not a
+  credential leak, and is reported as a candidate.  A catch-all that answers a
+  random sibling path with the same body is refused.  An HTML error page, a
+  login page or a 401 is not a configuration document.
+references:
+  - "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/drupal/index.html"
+  - "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/joomla.html"
+  - "https://cwe.mitre.org/data/definitions/538.html"
+lab_fixture: labs/techniques/fixtures/config-disclosure.json
+tier: tested

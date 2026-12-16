@@ -1,0 +1,21 @@
+id: xpath-injection
+category: INPVAL
+trigger:
+  indicator: "a search or lookup parameter is evaluated in an XPath query"
+  context: "XML-backed search pages, login forms and product filters"
+technique: "TWO GETs: a random alphanumeric canary, then the same canary with a trailing single quote. Confirmed only when the quoted response carries a strong XPath error signature that the inert baseline does not. No boolean/time query, no data extraction, no file or external entity, no state change."
+tool_hint: "built-in xpath-injection check from the matching report page"
+confidence: medium
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "Read-only GETs against the named URL. A login/redirect gate, a 429, an unexplained 5xx or an already-erroring baseline is inconclusive. This detects an error-based signal only; a not_found result does not prove the route is safe."
+steps:
+  - "Provide the page URL and the exact parameter name backed by XPath."
+  - "Approve the match; the check sends one inert canary and one quote-appended canary."
+  - "Confirmed needs an XPath error signature in the quoted response absent from the baseline."
+  - "Both signatures, a gate, a 429 or an unexplained 5xx are inconclusive and need a manual look."
+verification:
+  true_positive: "The quoted response contains one of the bounded XPath/parser error signatures while the alphanumeric baseline is clean."
+  false_positive: "The baseline already contains the same parser error, the page is a generic 5xx, or the parameter never reaches the XML query."

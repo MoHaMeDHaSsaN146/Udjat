@@ -1,0 +1,245 @@
+{% extends "base.html" %}
+{% block title %} — Fuzzer{% endblock %}
+{% block body %}
+<style>
+.src-class{margin:6px 0;padding:4px 6px;border:1px solid var(--border);border-radius:var(--radius)}
+.src-items{max-height:150px;overflow:auto;margin-top:4px}
+.src-items label{display:inline-block;margin:0 10px 2px 0;font-size:12px}
+.src-item{display:inline-block;margin:0 12px 3px 0;font-size:12px}
+.src-item form{display:inline}
+#srcfilter{width:220px}
+.preview{margin-top:8px;padding:8px;border:1px solid var(--border);border-radius:var(--radius);font-family:monospace;font-size:12px;white-space:pre-wrap}
+details>summary{cursor:pointer;font-weight:700}
+</style>
+<h1>Fuzzer <span class="muted">{{ project_name }} · engine: {% if ffuf %}<b>ffuf</b>{% else %}python fallback (single-position only){% endif %}</span></h1>
+
+<div class="card">
+<h3>New job</h3>
+<form method="post" action="/projects/{{ project_name }}/fuzzer" id="jobform">
+<label>Target URL (write <code>FUZZ</code> where position 1 goes{% if ffuf %}, <code>FUZZ2</code> for cluster mode{% endif %}):<br>
+<input name="target" size="80" placeholder="https://target.com/FUZZ" value="{{ prefill_target }}" required></label><br>
+<label>Mode: <select name="mode">
+<option value="single">single position (FUZZ)</option>
+{% if ffuf %}<option value="cluster">cluster-bomb (FUZZ × FUZZ2, every combination)</option>{% endif %}
+</select></label>
+<label>Rate (req/s, min 1, default {{ default_rate }}): <input name="rate" value="{{ default_rate }}" size="5"></label>
+<label>Recursion depth (0–5, default 2): <input name="recursion" value="2" size="3"></label>
+<label>Content check: <select name="content_check"><option value="">none (status codes only)</option><option value="lfi">LFI signatures (body must prove traversal)</option></select></label>
+<label>Method: <select name="method"><option value="GET">GET</option><option value="POST">POST</option></select></label>
+<label><input type="checkbox" name="calibrate" checked> auto-calibrate (ffuf -ac / fallback baseline filter)</label><br>
+<label>POST body (FUZZ allowed here for POST):<br><textarea name="post_data" rows="2" cols="70" placeholder="q=FUZZ&x=1">{{ prefill_data }}</textarea></label><br>
+<label>Custom headers (Name: value per line, e.g. Cookie):<br><textarea name="headers" rows="2" cols="70" placeholder="Cookie: session=YOUR-OWN-TEST-VALUE"></textarea></label><br>
+<label>Proxy (http(s)://host:port, e.g. Burp 127.0.0.1:8080): <input name="proxy" size="30" placeholder=""></label>
+<label>Ignore sizes (ffuf -fs, space/comma separated): <input name="filter_sizes" size="14" placeholder="1234 5678"></label>
+<label>Ignore word-counts (-fw): <input name="filter_words" size="14" placeholder=""></label>
+<label>Approved by: <input name="approved_by" value="operator" size="12"></label><br>
+<label>Saved bundle: <select name="bundle" id="bundle" onchange="if(this.value){location.href='?bundle='+this.value+'#sources'}">
+<option value="">— none —</option>
+{% for b in bundles %}<option value="{{ b.id }}" {% if picked_bundle and picked_bundle.id == b.id %}selected{% endif %}>{{ b.name }} · {{ b.cls }} · {{ b.count }} src</option>{% endfor %}
+</select></label>
+{% if picked_bundle %}<span class="muted">loaded: {{ picked_bundle.count }} sources, class {{ picked_bundle.cls }}</span>{% endif %}<br>
+<label><input type="checkbox" name="wsort" {% if picked_bundle and picked_bundle.sort %}checked{% endif %}> sort merged list</label>
+<label>keep lines matching: <input name="winclude" size="18" placeholder="regex" value="{{ picked_bundle.include if picked_bundle and picked_bundle.include else '' }}"></label>
+<label>drop lines matching: <input name="wexclude" size="18" placeholder="regex" value="{{ picked_bundle.exclude if picked_bundle and picked_bundle.exclude else '' }}"></label><br>
+<p class="muted">Pick any mix of local, custom and SecLists sources below — the merge dedupes them into one payload, then applies the filters.</p>
+<button type="submit">Start fuzzing</button>
+<button type="button" onclick="previewMerge()">Preview merge</button>
+<div class="preview" id="preview">select sources and press Preview merge — nothing is sent to the target</div>
+</form>
+</div>
+
+<div class="card" id="sources">
+<h3>Sources</h3>
+<p>Filter: <input id="srcfilter" placeholder="search xss, jhaddix, raft…" oninput="filterSources()">
+<select id="srcclass" onchange="filterSources()"><option value="">all classes</option>
+{% for cls in inventory.keys() %}<option value="{{ cls }}">{{ cls }}</option>{% endfor %}</select>
+<span class="muted" id="selcount"></span></p>
+{% for cls, items in inventory.items() %}
+<div class="src-class" data-cls="{{ cls }}">
+<details {% if cls in ('xss','custom') %}open{% endif %}><summary>{{ cls }} <span class="muted">({{ items|length }} lists)</span></summary>
+<div class="src-items">
+{% for w in items %}
+<span class="src-item src" data-name="{{ w.name|lower }}" data-cls="{{ cls }}">
+<label><input type="checkbox" name="w1" form="jobform" value="{{ w.name }}" onchange="countSelected()" {% if w.name in selected_1 %}checked{% endif %}>
+<code>{{ w.name }}</code> ({{ w.lines }})</label>{% if w.custom %} <b>own</b>{% if w.name.startswith('custom-') %}<form class="inline" method="post" action="/projects/{{ project_name }}/fuzzer/wordlists/delete" onsubmit="return confirm('Delete {{ w.name }}?');"><input type="hidden" name="cls" value="{{ cls }}"><input type="hidden" name="lname" value="{{ w.name }}"><button type="submit">×</button></form>{% endif %}{% endif %}
+</span>
+{% endfor %}
+</div></details>
+</div>
+{% endfor %}
+{% if ffuf %}
+<details><summary>Position 2 sources (cluster mode only)</summary>
+{% for cls, items in inventory.items() %}
+<b>{{ cls }}</b> {% for w in items %}<label><input type="checkbox" name="w2" form="jobform" value="{{ w.name }}"> <code>{{ w.name }}</code></label> {% endfor %}<br>
+{% endfor %}
+</details>
+{% endif %}
+</div>
+
+<div class="card">
+<h3>Add your own list</h3>
+<p class="muted">Saved as <code>wordlists/&lt;class&gt;/custom-&lt;name&gt;.txt</code>; duplicates and blank lines are removed on save. Pick class <b>xss</b> to add XSS payloads, then tick it together with SecLists lists above.</p>
+<form method="post" action="/projects/{{ project_name }}/fuzzer/wordlists">
+<label>Class: <select name="cls">
+{% for cls in inventory.keys() if cls != 'seclists' %}<option value="{{ cls }}" {% if cls == 'custom' %}selected{% endif %}>{{ cls }}</option>{% endfor %}
+</select></label>
+<label>Name: <input name="lname" size="30" placeholder="my-xss-2026" required></label>
+<label><input type="checkbox" name="replace"> replace if it exists</label>
+<label>Load a .txt into the box: <input type="file" accept=".txt,text/plain" onchange="readFile(this)"></label><br>
+<textarea name="content" id="newlist" rows="5" cols="90" placeholder="&lt;script&gt;alert(1)&lt;/script&gt;&#10;&quot;&gt;&lt;svg onload=alert(1)&gt;"></textarea><br>
+<button type="submit">Save list</button>
+</form>
+</div>
+
+<div class="card">
+<h3>Saved bundles</h3>
+<p class="muted">A bundle is a named selection of sources + filters, e.g. “XSS-all” = Jhaddix + payloads.txt + your own list. Load one above to prefill the job.</p>
+<form method="post" action="/projects/{{ project_name }}/fuzzer/bundles" id="bundleform">
+<label>Name: <input name="bname" placeholder="XSS-all" required></label>
+<label>Class: <select name="bcls">
+{% for cls in inventory.keys() if cls != 'seclists' %}<option value="{{ cls }}" {% if cls == 'xss' %}selected{% endif %}>{{ cls }}</option>{% endfor %}
+</select></label>
+<label><input type="checkbox" name="bsort"> sort</label>
+<label>keep: <input name="binclude" size="14" placeholder="regex"></label>
+<label>drop: <input name="bexclude" size="14" placeholder="regex"></label>
+<div id="bundlehint" class="muted">Ticks currently selected in Sources are copied when you save.</div>
+<button type="submit" onclick="syncBundle()">Save current selection</button>
+</form>
+<table>
+<tr><th>id</th><th>name</th><th>class</th><th>sources</th><th>filters</th><th></th></tr>
+{% for b in bundles %}
+<tr><td>{{ b.id }}</td><td><code>{{ b.name }}</code></td><td>{{ b.cls }}</td><td>{{ b.count }}</td>
+<td>{% if b.sort %}sort {% endif %}{% if b.include %}keep={{ b.include }} {% endif %}{% if b.exclude %}drop={{ b.exclude }}{% endif %}{% if not b.sort and not b.include and not b.exclude %}—{% endif %}</td>
+<td><a href="?bundle={{ b.id }}#sources">load</a>
+<form class="inline" method="post" action="/projects/{{ project_name }}/fuzzer/bundles/{{ b.id }}/delete"><button type="submit">Delete</button></form></td></tr>
+{% else %}<tr><td colspan="6" class="muted">no bundles yet</td></tr>
+{% endfor %}
+</table>
+</div>
+
+<h3>Jobs</h3>
+<table>
+<tr><th>id</th><th>target</th><th>mode</th><th>rate</th><th>engine</th><th>status</th><th>hits</th><th>sugg</th><th>by</th><th></th></tr>
+{% for j in jobs %}
+<tr><td>{{ j.id }}</td><td><code>{{ j.target[:70] }}</code></td><td>{{ j.mode }}</td><td>{{ j.rate }}</td>
+<td>{{ j.engine or "—" }}</td><td><span class="badge {{ j.status }}">{{ j.status }}</span></td>
+<td>{{ j.hits }}</td><td>{{ j.suggestions }}</td><td>{{ j.approved_by }}</td>
+<td><a href="/projects/{{ project_name }}/fuzzer/jobs/{{ j.id }}">open</a></td></tr>
+{% else %}<tr><td colspan="10" class="muted">no jobs yet</td></tr>
+{% endfor %}
+</table>
+
+<div class="card">
+<h3>Saved modes (for automatic scans)</h3>
+<p class="muted">Name a mode once, tick it on any future scan form — it runs itself after recon. Use template <code>AUTO</code> to hit every in-scope host, or a fixed URL with <code>FUZZ</code>. Word filters are stored with the mode.</p>
+<form method="post" action="/projects/{{ project_name }}/fuzzer/presets">
+<label>Name: <input name="pname" placeholder="quick-dirs" required></label>
+<label>Target: <input name="ptarget" value="AUTO" size="40" required></label>
+<label>Mode: <select name="pmode"><option value="single">single</option>
+{% if ffuf %}<option value="cluster">cluster</option>{% endif %}</select></label>
+<label>Rate: <input name="prate" value="{{ default_rate }}" size="5"></label>
+<label>Recursion (0–5, default 2): <input name="precursion" value="2" size="3"></label>
+<label>Content check: <select name="pcheck"><option value="">none</option><option value="lfi">LFI signatures</option></select></label>
+<label>Method: <select name="pmethod"><option value="GET">GET</option><option value="POST">POST</option></select></label>
+<label><input type="checkbox" name="pcalibrate" checked> auto-calibrate</label><br>
+<label>POST body:<br><textarea name="ppost_data" rows="2" cols="70"></textarea></label><br>
+<label>Custom headers (Name: value per line):<br><textarea name="pheaders" rows="2" cols="70"></textarea></label><br>
+<label>Proxy: <input name="pproxy" size="30"></label>
+<label>Ignore sizes: <input name="pfilter_sizes" size="14"></label>
+<label>Ignore word-counts: <input name="pfilter_words" size="14"></label><br>
+<label><input type="checkbox" name="psort"> sort merged list</label>
+<label>keep: <input name="pinclude" size="16" placeholder="regex"></label>
+<label>drop: <input name="pexclude" size="16" placeholder="regex"></label><br>
+<b>Wordlists 1:</b><br>
+{% for cls, items in inventory.items() %}
+{{ cls }}: {% for w in items %}<label><input type="checkbox" name="pw1" value="{{ w.name }}"> <code>{{ w.name }}</code></label> {% endfor %}<br>
+{% endfor %}
+{% if ffuf %}
+<b>Wordlists 2 (cluster only):</b><br>
+{% for cls, items in inventory.items() %}
+{{ cls }}: {% for w in items %}<label><input type="checkbox" name="pw2" value="{{ w.name }}"> <code>{{ w.name }}</code></label> {% endfor %}<br>
+{% endfor %}
+{% endif %}
+<p><button type="submit">Save mode</button></p>
+</form>
+<table>
+<tr><th>id</th><th>name</th><th>target</th><th>mode</th><th>rate</th><th>rec</th><th>check</th><th></th></tr>
+{% for p in presets %}
+<tr><td>{{ p.id }}</td><td><code>{{ p.name }}</code></td><td><code>{{ p.target_template[:60] }}</code></td>
+<td>{{ p.mode }}</td><td>{{ p.rate }}</td><td>{{ p.recursion_depth if p.recursion_depth is not none else 2 }}</td><td>{{ p.content_check or "—" }}</td>
+<td><form class="inline" method="post" action="/projects/{{ project_name }}/fuzzer/presets/{{ p.id }}/delete"><button type="submit">Delete</button></form></td></tr>
+{% else %}<tr><td colspan="8" class="muted">no saved modes — Full mode on the scan form needs none</td></tr>
+{% endfor %}
+</table>
+</div>
+
+<div class="card">
+<h3>Built-in mode: LFI sweep</h3>
+<p class="muted">One job per path/file parameter found by param_discovery, using <code>lfi/lfi.txt</code>. Hits must carry a traversal signature in the body — a bare 200 proves nothing.</p>
+<form method="post" action="/projects/{{ project_name }}/fuzzer/lfi-sweep">
+<label>Rate: <input name="rate" value="{{ default_rate }}" size="5"></label>
+<label>Approved by: <input name="approved_by" value="operator" size="12"></label>
+<button type="submit">Run LFI sweep now</button>
+</form>
+</div>
+
+<script>
+function countSelected(){
+  var n=document.querySelectorAll('input[name="w1"]:checked').length;
+  var el=document.getElementById('selcount');
+  if(el) el.textContent=n+' selected';
+}
+function filterSources(){
+  var q=(document.getElementById('srcfilter').value||'').toLowerCase();
+  var cls=document.getElementById('srcclass').value;
+  document.querySelectorAll('.src-class').forEach(function(box){
+    var showClass=!cls||box.dataset.cls===cls;
+    var any=false;
+    box.querySelectorAll('.src-item').forEach(function(l){
+      var show=showClass && (!q||l.dataset.name.indexOf(q)>=0);
+      l.style.display=show?'inline-block':'none';
+      if(show) any=true;
+    });
+    box.style.display=any?'block':'none';
+    if(any&&q) box.querySelector('details').open=true;
+  });
+}
+function readFile(input){
+  var f=input.files&&input.files[0];
+  if(!f) return;
+  var r=new FileReader();
+  r.onload=function(){document.getElementById('newlist').value=r.result;};
+  r.readAsText(f);
+}
+function mergeParams(){
+  var names=[].slice.call(document.querySelectorAll('input[name="w1"]:checked')).map(function(i){return i.value;});
+  var sort=document.querySelector('input[name="wsort"]').checked?'true':'false';
+  var inc=document.querySelector('input[name="winclude"]').value||'';
+  var exc=document.querySelector('input[name="wexclude"]').value||'';
+  return 'names='+encodeURIComponent(names.join(','))+'&sort='+sort+'&include='+encodeURIComponent(inc)+'&exclude='+encodeURIComponent(exc);
+}
+async function previewMerge(){
+  var out=document.getElementById('preview');
+  out.textContent='reading sources…';
+  try{
+    var r=await fetch('/api/projects/{{ project_name }}/fuzzer/wordlists/preview?'+mergeParams());
+    var d=await r.json();
+    if(!r.ok){out.textContent=d.detail||'error';return;}
+    var lines=['sources: '+d.sources+' · lines after filters: '+d.lines+' · unique: '+d.unique+' · duplicates removed: '+d.duplicates+(d.capped?' (capped)':'')];
+    d.per_source.forEach(function(s){lines.push('  '+s.name+': '+s.lines+' lines, '+s.kept+' new');});
+    lines.push('sample: '+d.sample.join(' | '));
+    out.textContent=lines.join('\n');
+  }catch(e){out.textContent='preview failed: '+e;}
+}
+function syncBundle(){
+  var form=document.getElementById('bundleform');
+  form.querySelectorAll('input[name="bsources"]').forEach(function(n){n.remove();});
+  document.querySelectorAll('input[name="w1"]:checked').forEach(function(i){
+    var h=document.createElement('input');h.type='hidden';h.name='bsources';h.value=i.value;form.appendChild(h);
+  });
+  var n=document.querySelectorAll('input[name="w1"]:checked').length;
+  document.getElementById('bundlehint').textContent=n+' source(s) will be saved.';
+}
+countSelected();
+</script>
+{% endblock %}

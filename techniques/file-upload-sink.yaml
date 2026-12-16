@@ -1,0 +1,34 @@
+id: file-upload-sink
+title: "A file the request uploads reaches a path that serves or executes it"
+category: INPVAL
+severity: critical
+safety_class: state_change
+preconditions:
+  - upload_form_present
+  - writable_storage_sink
+endpoint_archetype: upload_endpoint
+probe:
+  type: http
+  method: POST
+  mutate:
+    body.file: ""
+oracle:
+  type: state_delta
+  expect: "the stored object is fetchable at a returned path and its bytes equal the marker"
+  control: "the same bytes sent without the chosen name are refused or renamed"
+controls:
+  - "dossier only: the pack declares a write, so the runner sends nothing"
+  - "one throwaway file carrying a plain marker, never a shell or a webshell"
+  - "the stored object is read once to compare bytes; it is never executed"
+false_positive_notes: >
+  A 200 on the upload proves nothing: many applications accept and discard.
+  Confirmation is a second request to the stored path whose bytes equal the
+  marker. An extension the server rewrites, or a Content-Disposition
+  attachment on retrieval, is a negative for execution and only a note for a
+  stored-render sink. An extension wordlist is not a technique by itself; this
+  card covers the sink that makes the name matter, not a payload catalogue.
+  Every artefact created is deleted by the operator at the end of the run.
+references:
+  - "https://cwe.mitre.org/data/definitions/434.html"
+  - "https://owasp.org/www-community/vulnerabilities/Unrestricted_File_Upload"
+tier: draft

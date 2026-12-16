@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %} — Fuzz job {{ job.id }}{% endblock %}
+{% block body %}
+<h1>Fuzz job {{ job.id }} <span class="badge {{ job.status }}">{{ job.status }}</span></h1>
+<div class="card">
+<code>{{ job.target }}</code><br>
+<span class="muted">mode {{ job.mode }} · {{ job.rate }} req/s · engine {{ job.engine or "…" }} · by {{ job.approved_by }} · hits <b id="hcount">{{ job.hits }}</b></span>
+</div>
+<h3>Live hits</h3>
+<table id="hits"><tr><th>status</th><th>size</th><th>url</th><th>payload</th></tr></table>
+<p class="muted"><a href="/api/projects/{{ project_name }}/fuzzer/jobs/{{ job.id }}/status">status JSON</a></p>
+<script>
+(function(){
+  var seen = 0, table = document.getElementById("hits");
+  function add(h){
+    var tr = document.createElement("tr");
+    [h.status, h.length, h.url, h.payload].forEach(function(v, i){
+      var td = document.createElement("td");
+      td.textContent = v;
+      if (i === 2){ td.innerHTML = ""; var c = document.createElement("code"); c.textContent = v; td.appendChild(c); }
+      tr.appendChild(td);
+    });
+    table.appendChild(tr);
+    document.getElementById("hcount").textContent = table.rows.length - 1;
+  }
+  var ws;
+  try { ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "{{ ws_url }}"); }
+  catch(e){ return; }
+  ws.onmessage = function(ev){
+    var s = JSON.parse(ev.data);
+    (s.events || []).slice(seen).forEach(function(e){ if (e.type === "hit") add(e); });
+    seen = (s.events || []).length;
+    if (s.done) ws.close();
+  };
+})();
+</script>
+{% endblock %}

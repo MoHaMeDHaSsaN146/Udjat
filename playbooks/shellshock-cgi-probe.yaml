@@ -1,0 +1,31 @@
+id: shellshock-cgi-probe
+category: CONFIG
+trigger:
+  indicator: "a discovered path contains /cgi-bin/"
+  context: "legacy Apache/CGI server"
+technique: "Send a request with a crafted User-Agent that exploits unsanitized environment-variable parsing in old Bash (CVE-2014-6271), and check for evidence the injected command ran"
+tool_hint: "curl -A \"() { :;}; echo VULNERABLE-SHELLSHOCK-TEST\" http://<target>/cgi-bin/<script>"
+applies_to:
+  kind: ["endpoint"]
+confidence: medium
+severity: critical
+auto_try: false
+requires_second_confirmation: true
+source: "manual"
+notes: "Very old CVE — only worth testing on clearly legacy-looking hosts. Use a harmless marker string, never a real command."
+steps:
+  - "Use a finding whose endpoint path contains /cgi-bin/. The check refuses any other path because the test would not reach a CGI handler."
+  - "Approve this match AND tick the second confirmation. The check is classified critical because the CVE-2014-6271 family reaches command execution, so it needs both gates even though it is zero-input: two GETs, one baseline and one with a crafted User-Agent."
+  - "Read the baseline first. If the marker already appears there, the page echoes input and no verdict is possible."
+  - "The crafted header contains only a harmless echo of a random marker, never a command, file read or reverse shell."
+  - "A marker that appears only in the crafted response is inconclusive by design: it is consistent with CVE-2014-6271 but not proof. Do not escalate; verify on an isolated copy."
+  - "Treat no marker in the crafted response as not_found for this header vector. This check never emits confirmed."
+  - "Record the cgi-bin path, both statuses and the two marker-presence flags. Never include the marker value or any header beyond the User-Agent class."
+verification:
+  true_positive: "The check has no confirmed verdict by design. The closest positive is marker_in_probed=true with marker_in_baseline=false, returned as inconclusive and requiring isolated-copy verification of the CVE-2014-6271 family."
+  false_positive: "The marker appears in both baseline and probe (input reflection), it appears in neither, the endpoint is not under /cgi-bin/, or a WAF/error page answers both requests. None of these proves or disproves Shellshock."
+references:
+  - "https://nvd.nist.gov/vuln/detail/CVE-2014-6271"
+  - "https://cwe.mitre.org/data/definitions/78.html"
+  - "https://owasp.org/www-community/attacks/Command_Injection"
+  - "https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html"

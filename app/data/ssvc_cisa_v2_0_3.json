@@ -1,0 +1,261 @@
+{
+  "title": "CISA Coordinator v2.0.3",
+  "version": "2.0.3",
+  "source_revision": "c0503d9a611abcb64a02049480e3700beaf4e65d",
+  "source": "https://github.com/CERTCC/SSVC/blob/c0503d9a611abcb64a02049480e3700beaf4e65d/docs/ssvc-calc/CISA-Coordinator.json",
+  "license": "docs/licenses/certcc-ssvc.txt",
+  "decisions_table": [
+    {
+      "Exploitation": "none",
+      "Automatable": "no",
+      "Technical Impact": "partial",
+      "Mission & Well-being": "low",
+      "Decision": "Track"
+    },
+    {
+      "Decision": "Track",
+      "Exploitation": "none",
+      "Automatable": "no",
+      "Technical Impact": "partial",
+      "Mission & Well-being": "medium"
+    },
+    {
+      "Decision": "Track",
+      "Exploitation": "none",
+      "Automatable": "no",
+      "Technical Impact": "partial",
+      "Mission & Well-being": "high"
+    },
+    {
+      "Decision": "Track",
+      "Exploitation": "none",
+      "Automatable": "no",
+      "Technical Impact": "total",
+      "Mission & Well-being": "low"
+    },
+    {
+      "Decision": "Track",
+      "Exploitation": "none",
+      "Automatable": "no",
+      "Technical Impact": "total",
+      "Mission & Well-being": "medium"
+    },
+    {
+      "Decision": "Track*",
+      "Exploitation": "none",
+      "Automatable": "no",
+      "Technical Impact": "total",
+      "Mission & Well-being": "high"
+    },
+    {
+      "Decision": "Track",
+      "Exploitation": "none",
+      "Automatable": "yes",
+      "Technical Impact": "partial",
+      "Mission & Well-being": "low"
+    },
+    {
+      "Decision": "Track",
+      "Exploitation": "none",
+      "Automatable": "yes",
+      "Technical Impact": "partial",
+      "Mission & Well-being": "medium"
+    },
+    {
+      "Decision": "Attend",
+      "Exploitation": "none",
+      "Automatable": "yes",
+      "Technical Impact": "partial",
+      "Mission & Well-being": "high"
+    },
+    {
+      "Decision": "Track",
+      "Exploitation": "none",
+      "Automatable": "yes",
+      "Technical Impact": "total",
+      "Mission & Well-being": "low"
+    },
+    {
+      "Decision": "Track",
+      "Exploitation": "none",
+      "Automatable": "yes",
+      "Technical Impact": "total",
+      "Mission & Well-being": "medium"
+    },
+    {
+      "Decision": "Attend",
+      "Exploitation": "none",
+      "Automatable": "yes",
+      "Technical Impact": "total",
+      "Mission & Well-being": "high"
+    },
+    {
+      "Decision": "Track",
+      "Exploitation": "poc",
+      "Automatable": "no",
+      "Technical Impact": "partial",
+      "Mission & Well-being": "low"
+    },
+    {
+      "Decision": "Track",
+      "Exploitation": "poc",
+      "Automatable": "no",
+      "Technical Impact": "partial",
+      "Mission & Well-being": "medium"
+    },
+    {
+      "Decision": "Track*",
+      "Exploitation": "poc",
+      "Automatable": "no",
+      "Technical Impact": "partial",
+      "Mission & Well-being": "high"
+    },
+    {
+      "Decision": "Track",
+      "Exploitation": "poc",
+      "Automatable": "no",
+      "Technical Impact": "total",
+      "Mission & Well-being": "low"
+    },
+    {
+      "Decision": "Track*",
+      "Exploitation": "poc",
+      "Automatable": "no",
+      "Technical Impact": "total",
+      "Mission & Well-being": "medium"
+    },
+    {
+      "Decision": "Attend",
+      "Exploitation": "poc",
+      "Automatable": "no",
+      "Technical Impact": "total",
+      "Mission & Well-being": "high"
+    },
+    {
+      "Decision": "Track",
+      "Exploitation": "poc",
+      "Automatable": "yes",
+      "Technical Impact": "partial",
+      "Mission & Well-being": "low"
+    },
+    {
+      "Decision": "Track",
+      "Exploitation": "poc",
+      "Automatable": "yes",
+      "Technical Impact": "partial",
+      "Mission & Well-being": "medium"
+    },
+    {
+      "Decision": "Attend",
+      "Exploitation": "poc",
+      "Automatable": "yes",
+      "Technical Impact": "partial",
+      "Mission & Well-being": "high"
+    },
+    {
+      "Decision": "Track",
+      "Exploitation": "poc",
+      "Automatable": "yes",
+      "Technical Impact": "total",
+      "Mission & Well-being": "low"
+    },
+    {
+      "Decision": "Track*",
+      "Exploitation": "poc",
+      "Automatable": "yes",
+      "Technical Impact": "total",
+      "Mission & Well-being": "medium"
+    },
+    {
+      "Decision": "Attend",
+      "Exploitation": "poc",
+      "Automatable": "yes",
+      "Technical Impact": "total",
+      "Mission & Well-being": "high"
+    },
+    {
+      "Decision": "Track",
+      "Exploitation": "active",
+      "Automatable": "no",
+      "Technical Impact": "partial",
+      "Mission & Well-being": "low"
+    },
+    {
+      "Decision": "Track",
+      "Exploitation": "active",
+      "Automatable": "no",
+      "Technical Impact": "partial",
+      "Mission & Well-being": "medium"
+    },
+    {
+      "Decision": "Attend",
+      "Exploitation": "active",
+      "Automatable": "no",
+      "Technical Impact": "partial",
+      "Mission & Well-being": "high"
+    },
+    {
+      "Decision": "Track",
+      "Exploitation": "active",
+      "Automatable": "no",
+      "Technical Impact": "total",
+      "Mission & Well-being": "low"
+    },
+    {
+      "Decision": "Attend",
+      "Exploitation": "active",
+      "Automatable": "no",
+      "Technical Impact": "total",
+      "Mission & Well-being": "medium"
+    },
+    {
+      "Decision": "Act",
+      "Exploitation": "active",
+      "Automatable": "no",
+      "Technical Impact": "total",
+      "Mission & Well-being": "high"
+    },
+    {
+      "Decision": "Attend",
+      "Exploitation": "active",
+      "Automatable": "yes",
+      "Technical Impact": "partial",
+      "Mission & Well-being": "low"
+    },
+    {
+      "Decision": "Attend",
+      "Exploitation": "active",
+      "Automatable": "yes",
+      "Technical Impact": "partial",
+      "Mission & Well-being": "medium"
+    },
+    {
+      "Decision": "Act",
+      "Exploitation": "active",
+      "Automatable": "yes",
+      "Technical Impact": "partial",
+      "Mission & Well-being": "high"
+    },
+    {
+      "Decision": "Attend",
+      "Exploitation": "active",
+      "Automatable": "yes",
+      "Technical Impact": "total",
+      "Mission & Well-being": "low"
+    },
+    {
+      "Decision": "Act",
+      "Exploitation": "active",
+      "Automatable": "yes",
+      "Technical Impact": "total",
+      "Mission & Well-being": "medium"
+    },
+    {
+      "Decision": "Act",
+      "Exploitation": "active",
+      "Automatable": "yes",
+      "Technical Impact": "total",
+      "Mission & Well-being": "high"
+    }
+  ]
+}

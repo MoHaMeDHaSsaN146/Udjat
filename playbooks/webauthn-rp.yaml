@@ -1,0 +1,24 @@
+id: webauthn-rp
+category: CONFIG
+trigger:
+  indicator: "A page calls navigator.credentials and its options route advertises rp.id"
+  context: "Passkey login where the relying-party id is served by the application"
+keywords: ["capabilitywebauthnrpprobe", "webauthn", "passkey", "rp-id", "credential", "scope"]
+technique: "Read the login page for WebAuthn call sites, then the declared options route for the rp.id it advertises. Compare that id with the host serving the page: equal or a suffix is normal; a parent domain means every host under it can mint assertions for the same credentials."
+tool_hint: "Built-in webauthn_rp_probe (two GETs); manual equivalent: open the options response in DevTools and read rp.id."
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "OWASP WSTG v5 08/40"
+notes: "Registration itself is never attempted — creating a credential is account state and stays manual."
+steps:
+  - "Start from the capability candidate."
+  - "List the hosts under the advertised RP ID and ask which of them are less trusted."
+  - "Report the RP ID and the host that served it."
+verification:
+  true_positive: "The RP ID covers hosts the relying party does not control to the same degree as the origin."
+  false_positive: "The RP ID equals the host, or the parent domain is the intended single sign-on boundary."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/08-Authentication/40-Passkeys_and_WebAuthn"
+tier: tested

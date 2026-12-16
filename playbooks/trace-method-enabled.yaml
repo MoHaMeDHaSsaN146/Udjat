@@ -1,0 +1,26 @@
+id: trace-method-enabled
+category: CONFIG
+trigger:
+  indicator: "The server answers TRACE and repeats a canary header value in the response body"
+  context: "Origin or intermediary in front of a legacy stack; a proxy that forwards TRACE without stripping it"
+keywords: ["trace", "xst", "tracing", "echo", "max-forwards", "methods"]
+technique: "Send a single TRACE with Max-Forwards: 0 and one canary header. A body that repeats the canary value means the method is enabled and reflects caller headers. Treat the echo as transport evidence: do not chain it into a request, and do not send credentials in the canary."
+tool_hint: "Built-in trace_method_probe (one TRACE, no body); manual equivalent: curl -X TRACE -H 'Max-Forwards: 0' -H 'X-Canary: 1' -i <route>."
+confidence: high
+severity: low
+auto_try: false
+requires_second_confirmation: false
+source: "PortSwigger research: trace-desync-attack; RFC 9110 §9.3.8 (TRACE)"
+notes: "A 200 with no body is not an echo, and many modern servers answer 405. In a browser the response is unreadable from a page, so the impact is on intermediaries and on request-smuggling chains, not on same-origin script."
+steps:
+  - "Start from the capability candidate; it already carries the canary and the status."
+  - "Repeat once with a different canary to rule out a fixed string in an error page."
+  - "Check whether a proxy in front strips TRACE while the origin still answers it."
+  - "Stop at the echo; do not chain it into an authenticated request."
+verification:
+  true_positive: "Two TRACE requests with different canaries each return their own canary value in the body."
+  false_positive: "The route echoes every header of every method, the status is 405/501, or a 2xx arrives with an empty body."
+references:
+  - "https://portswigger.net/research/trace-desync-attack"
+  - "https://www.rfc-editor.org/rfc/rfc9110.html"
+tier: tested

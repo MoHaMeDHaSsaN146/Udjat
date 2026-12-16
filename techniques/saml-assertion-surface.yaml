@@ -1,0 +1,33 @@
+id: saml-assertion-surface
+title: "A SAML response is accepted on a field the signature does not cover"
+category: AUTHN
+severity: high
+safety_class: state_change
+preconditions:
+  - saml_acs_endpoint
+  - signed_assertion_observed
+endpoint_archetype: saml_acs
+probe:
+  type: http
+  method: POST
+  mutate:
+    body.SAMLResponse: ""
+oracle:
+  type: state_delta
+  expect: "a re-serialised assertion that keeps the signature but moves the subject is accepted as a session"
+  control: "the untouched assertion is accepted, and a broken signature is refused"
+controls:
+  - "dossier only: an accepted assertion mints a session, which is a state change"
+  - "one throwaway service-provider account; the identity provider is never touched"
+  - "no signature forgery, no key material, no replay against a live user"
+false_positive_notes: >
+  Most SAML bugs live in the parser difference between the signature check and
+  the subject read (namespace, comment, wrapping), so a plain field edit is
+  refused and proves nothing. The control is the untouched assertion: if that
+  is already refused the flow is misconfigured and the test is blocked, not
+  negative. A response that logs in because the SP trusts an unsigned response
+  is a different finding and must be stated as such.
+references:
+  - "https://cwe.mitre.org/data/definitions/347.html"
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/04-Authentication_Testing/"
+tier: draft

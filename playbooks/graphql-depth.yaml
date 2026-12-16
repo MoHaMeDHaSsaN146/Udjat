@@ -1,0 +1,23 @@
+id: graphql-depth
+category: INFO
+trigger:
+  indicator: "the endpoint accepts a recursive selection eight levels deep"
+  context: "a GraphQL API with no depth or complexity limit in front of the executor"
+keywords: ["capabilitygraphqldepthprobe", "graphql", "depth", "complexity", "recursion"]
+technique: "Introspect once, find a cycle of object types whose fields take no argument, then send one query that nests that cycle eight levels. A server without a depth limit answers with data; a server with one rejects it and usually names the limit in the error."
+tool_hint: "curl -s -X POST https://<target>/graphql -H 'Content-Type: application/json' -d '{\"query\":\"{a{...}}\"}'"
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "OWASP GraphQL Cheat Sheet (depth limits), read 2026-11-28"
+notes: "One read-only query built from the target's own schema. The finding states the missing limit, not a denial of service: nothing is amplified beyond eight levels."
+steps:
+  - "Start from the capability finding; it names the cycle and the depth reached."
+  - "Repeat the query with curl and read the answer or the limit error."
+  - "Report the depth the server accepted; remediation is a depth/complexity cap."
+verification:
+  true_positive: "The eight-level query returns data instead of a limit error."
+  false_positive: "A server that rejects the query with a depth or complexity message."
+references:
+  - "https://cheatsheetseries.owasp.org/cheatsheets/GraphQL_Cheat_Sheet.html"

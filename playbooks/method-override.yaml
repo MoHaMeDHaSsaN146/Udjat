@@ -1,0 +1,24 @@
+id: method-override
+category: CONFIG
+trigger:
+  indicator: "A method the origin refuses still has an effect when named in X-HTTP-Method-Override"
+  context: "REST back ends behind a proxy or WAF that authorises by method"
+keywords: ["capabilitymethodoverrideprobe", "method", "override", "delete", "put", "proxy", "waf"]
+technique: "Read the route with GET and with DELETE first to learn which methods are refused, then repeat the GET with an override header naming the refused one. A body or status that changes only with the header means the request line and the applied method disagree, so anything authorising on the request line is looking at the wrong thing."
+tool_hint: "Built-in method_override_probe (two baseline requests + three headers); manual equivalent: add X-HTTP-Method-Override: DELETE in Repeater."
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "OWASP WSTG v5 06/05 HTTP Methods"
+notes: "No body is sent, so methods that need a payload cannot be triggered from here. Confirming a real state change is manual."
+steps:
+  - "Start from the capability candidate."
+  - "Check whether the proxy in front refuses DELETE while the origin accepts the override."
+  - "Report both statuses and the header name."
+verification:
+  true_positive: "The same URL performs the overridden action while the request line says GET."
+  false_positive: "The header is ignored and the body differs for another reason (personalisation, caching)."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/06-Configuration_and_Deployment_Management/05-HTTP_Methods"
+tier: tested

@@ -1,0 +1,23 @@
+id: cache-deception
+category: CONFIG
+trigger:
+  indicator: "a private page is stored by the cache under a URL with a static suffix"
+  context: "a cache rule that treats .css/.js suffixes or matrix parameters as static, in front of an authenticated page"
+keywords: ["capabilitycachedeceptionprobe", "cache-deception", "web-cache", "static-suffix", "private-page"]
+technique: "With approval, request the declared account route with a static suffix appended, then read the same URL anonymously. A 200 that carries the account page for an anonymous caller means the cache stored a private response. The first request writes the entry, so the capability is gated."
+tool_hint: "curl -s -b 'session=...' 'https://<target>/account/xyz.css' ; curl -s 'https://<target>/account/xyz.css' | grep -i 'account'"
+confidence: medium
+severity: high
+auto_try: false
+requires_second_confirmation: true
+source: "OWASP Web Cache Deception, read 2026-11-28"
+notes: "Gated: the probe writes a cache entry, which outlives the request. Without allow_state_change it returns a dossier and sends nothing. Only the declared account route and three suffixes are used."
+steps:
+  - "Start from the capability finding; it names the route and the suffix that was stored."
+  - "Repeat in the lab only, and never against a shared cache in production without the operator's window."
+  - "Report the route and suffix; remediation is a cache rule that keys on the response, not the extension."
+verification:
+  true_positive: "The anonymous read of the suffixed URL returns the private page."
+  false_positive: "A public page, or a cache that answers the anonymous read with a login redirect."
+references:
+  - "https://owasp.org/www-community/attacks/Web_Cache_Deception"

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %} — Terminal logs{% endblock %}
+{% block body %}
+<h1>Terminal logs</h1>
+<p class="muted">
+  The newest {{ limit }} redacted lines from
+  {% if source == "terminal" %}<code>{{ log_file }}</code>{% else %}the running dashboard process{% endif %}.
+  Application logs are rotated locally; the raw terminal view reads at most the last 2 MiB.
+</p>
+
+<form method="get" action="/system/logs">
+  <label>Source
+    <select name="source" onchange="this.form.submit()">
+      <option value="app" {% if source != "terminal" %}selected{% endif %}>Application log</option>
+      <option value="terminal" {% if source == "terminal" %}selected{% endif %}>Raw terminal.log</option>
+    </select>
+  </label>
+  <label>Level
+    <select name="level">
+      <option value="" {% if not level %}selected{% endif %}>All</option>
+      {% for item in ["INFO", "WARNING", "ERROR", "CRITICAL"] %}
+      <option value="{{ item }}" {% if level == item %}selected{% endif %}>{{ item }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Search <input name="q" value="{{ query }}" size="36" placeholder="collector, error, target..."></label>
+  <label>Lines <input name="limit" type="number" min="1" max="2000" value="{{ limit }}" style="width:90px"></label>
+  <button type="submit">Apply</button>
+  <a href="/system/logs" class="muted">Reset</a>
+</form>
+
+<p class="muted">
+  Source <code>{{ "terminal.log" if source == "terminal" else "application log" }}</code>
+  · Process <code>{{ pid }}</code>
+  {% if log_file %}· file <code>{{ log_file }}</code>{% endif %}
+  {% if source == "terminal" %}
+    · {{ "available" if available else "not available yet" }}
+    {% if available %}· {{ file_bytes }} bytes{% if truncated %} · tail limited to 2 MiB{% endif %}{% endif %}
+  {% endif %}
+  · refreshed <span id="refreshed">{{ generated_at }}</span>
+  · <a href="/system">back to System</a>
+</p>
+
+{% if source == "terminal" and not available %}
+<p class="card">
+  Raw terminal capture is not present yet. It is created when Udjat is started
+  through <code>scripts/kali/run.sh</code>; the application log above is still
+  available.
+</p>
+{% endif %}
+
+<pre id="log-lines" class="evidence" style="max-height:65vh;overflow:auto">{% for line in logs %}{{ line }}
+{% endfor %}</pre>
+<p id="log-empty" class="muted" {% if logs %}style="display:none"{% endif %}>No lines match this filter.</p>
+<p class="muted" id="log-error" style="color:var(--red)"></p>
+<p class="muted">This view only reads logs. It cannot run commands.</p>
+
+<script>
+(function () {
+  const params = new URLSearchParams(window.location.search);
+  const target = document.getElementById('log-lines');
+  const refreshed = document.getElementById('refreshed');
+  const empty = document.getElementById('log-empty');
+  const errorBox = document.getElementById('log-error');
+  async function refresh() {
+    try {
+      const response = await fetch('/api/system/logs?' + params.toString(), {
+        credentials: 'same-origin', headers: {'Accept': 'application/json'}
+      });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const data = await response.json();
+      const lines = data.lines || [];
+      target.textContent = lines.join('\n');
+      empty.style.display = lines.length ? 'none' : '';
+      refreshed.textContent = data.generated_at || '';
+      errorBox.textContent = '';
+    } catch (err) {
+      errorBox.textContent = 'Log refresh failed: ' + err.message;
+    }
+  }
+  window.setInterval(refresh, 2500);
+  refresh();
+})();
+</script>
+{% endblock %}

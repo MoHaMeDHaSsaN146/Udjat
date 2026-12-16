@@ -1,0 +1,38 @@
+id: second-order-injection-candidate
+category: INPVAL
+trigger:
+  indicator: authenticated storage field whose value is rendered somewhere else
+  context: a writable field that persists plus a page that renders it back
+technique: 'Read-only at the sink: the operator stores a canary through the account, then
+  names the page that renders it and the exact marker (read mode). Confirm only when it
+  reappears raw there; the escaped form alone is a clean negative. Write mode is the bounded
+  alternative: one explicitly confirmed POST stores a fresh random canary in the observed
+  field, then read-only GETs inspect every same-service endpoint from the same discovery for
+  that exact canary. The canary is never placed in a sink URL, so an echo cannot fake storage.'
+tool_hint: 'Read mode: store your own value, then name the rendering page and marker. Write
+  mode: select write, confirm, and provide the storage field (plus any hidden fields if the
+  form needs them). Exactly one inert canary POST; no exploit payload, deletion or credential
+  change.'
+confidence: medium
+severity: high
+auto_try: false
+requires_second_confirmation: true
+source: 'design:labs/real-world/vw/DESIGN-authenticated-testing.md (A1, read-only sink 2026-11-11)'
+notes: |
+  Two modes, one approval gate. Read mode preserves the 2026-11-11 semi-manual contract.
+  Write mode is a bounded canary probe, not an exploit: exactly one POST writes a random
+  `udjat-so-...` value (shaped for an email/URL slot when the form says so), and at most 20
+  read-only GETs look for that value on endpoints discovered by the same scan. The write goes
+  through the shared mutation gate, needs the operator's explicit confirmation, and never
+  deletes, changes credentials, or sends an injection payload. `mode` is a required field with
+  no default, so `auto_checks.inputs_for` refuses to invent it; a scan can never turn this into
+  an automatic write.
+  Sink selection is general: same scheme/host/port from the endpoint inventory, GET-capable,
+  non-static, and never a logout/delete route. The operator can constrain the list with
+  `sinks`. A hit is a storage finding; exploitability at the sink still depends on how the
+  stored value is used, so the verdict names the raw/escaped observation rather than claiming
+  script execution. No live write was executed while developing this change.
+exclude: []
+keywords:
+- second
+- order

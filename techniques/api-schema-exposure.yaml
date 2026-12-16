@@ -1,0 +1,37 @@
+id: api-schema-exposure
+title: "API definition served without a session"
+category: INFO
+severity: medium
+safety_class: read_only
+preconditions:
+  - api_definition_reachable
+  - definition_is_json
+  - anonymous_access
+endpoint_archetype: api_document
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: content_match
+  pattern: |-
+    (?i)"(?:openapi|swagger)"\s*:
+  json_path: paths
+  expect: "a JSON document with openapi/swagger and a non-empty paths object"
+  control: "a random path under the same root returns 404, so the 200 is not a catch-all handler"
+controls:
+  - "the control path 404s; a catch-all makes the verdict inconclusive"
+  - "the body parses as JSON and carries openapi/swagger plus paths"
+  - "a documented-public operation is measured separately; a security block is intent, not enforcement"
+false_positive_notes: >
+  A public API may publish its definition on purpose, so the finding is the
+  disclosure, not an exploit: the operator confirms intent.  A SPA catch-all
+  that answers every path with the same HTML is refused by the control and the
+  JSON check.  A 401 is negative, and a JSON body without openapi/swagger and
+  paths is not a definition.
+references:
+  - "https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/swagger-openapi-ui.html"
+  - "https://owasp.org/API-Security/editions/2023/en/0xa9-improper-inventory-management/"
+  - "https://cwe.mitre.org/data/definitions/1059.html"
+lab_fixture: labs/techniques/fixtures/api-schema-exposure.json
+tier: tested

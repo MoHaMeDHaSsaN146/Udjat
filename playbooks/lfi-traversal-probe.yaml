@@ -1,0 +1,29 @@
+id: lfi-traversal-probe
+category: INPVAL
+trigger:
+  indicator: "path/file parameter (file, path, page, download) used in a server-side file operation"
+  context: "file download/include endpoints and fuzz hits from lfi payload lists"
+technique: "Bounded dotdot reflect probe: a plain marker filename vs literal and URL-encoded dotdot spellings — 4 requests total, harmless nonexistent marker files only, status/body deltas as the signal. No file content is ever requested or echoed; real LFI confirmation stays manual (e.g. the LFI sweep content-check)."
+tool_hint: "built-in lfi-traversal-probe check from the matching report page, or the LFI sweep saved mode"
+confidence: low
+severity: high
+auto_try: false
+requires_second_confirmation: true
+source: "manual"
+notes: "A-18 fuzz-hit class bridge points lfi fuzz hits here; the probe is an approximation by design and never claims confirmation."
+steps:
+  - "Provide the endpoint URL and the file/path parameter. The check needs the confirm box because it sends traversal-shaped requests."
+  - "Approve this match (layer 0) and check confirm (layer 2). Layer 1 is on because the check probes a file-handling boundary."
+  - "The check sends four requests with harmless nonexistent marker filenames: one plain baseline and three dotdot spellings. It never asks for a real file."
+  - "Compare the plain baseline with each variant. A status or body difference is a reflect signal, not file inclusion."
+  - "Any delta is reported inconclusive: traversal handling differs, but no file content was requested or echoed. Confirm manually or with the capped LFI sweep."
+  - "No delta across all four requests is not_found for this approximation. A login/access/error gate is inconclusive."
+  - "Record the parameter, the four statuses and any deltas. Never request /etc/passwd, web.config or any real file."
+verification:
+  true_positive: "This check has no confirmed verdict by design. A variant status/body delta is returned as inconclusive with the explicit note that no file content was requested."
+  false_positive: "All variants match the plain baseline (not_found), a marker response hits a login/access/error gate, or the page reflects the whole URL generically. A 200 alone is never traversal evidence."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/07-Input_Validation_Testing/11-Testing_for_File_Inclusion"
+  - "https://cwe.mitre.org/data/definitions/22.html"
+  - "https://portswigger.net/web-security/file-path-traversal"
+  - "https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html"

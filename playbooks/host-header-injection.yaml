@@ -1,0 +1,24 @@
+id: host-header-injection
+category: CONFIG
+trigger:
+  indicator: "an absolute URL (reset link, redirect) is built from the request Host header"
+  context: "password-reset, invitation or login flows on any web app"
+keywords: ["capabilityhostheaderprobe", "host-header", "reset-link", "reset-poisoning", "x-forwarded-host"]
+technique: "Two GETs: a baseline, then the same request with a reserved .invalid Host header. Confirmation needs the canary in a URL-shaped sink (Location, Set-Cookie, href/action/src) that the baseline does not carry; a body-only echo is inconclusive, and a 400/403/421 refusal is not_found."
+tool_hint: "built-in host-header-injection check from the matching report page"
+confidence: medium
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "Read-only: no state change, no redirect followed. The canary is a reserved .invalid name used only as a header value and is never contacted. Header reflection without a consuming sink is not proof of Host trust."
+steps:
+  - "Approve the match (layer 0). No in-check checkbox is required: two ordinary GETs, no body, no credentials."
+  - "Let the baseline succeed; a transport failure ends the probe as inconclusive, not negative."
+  - "Repeat the request with Host set to a reserved .invalid canary."
+  - "Look for the canary only in URL-shaped sinks: Location, Set-Cookie, href/action/src attributes."
+  - "Call it confirmed only when a sink carries the canary and the baseline does not."
+  - "Treat a 400/403/421 as not_found (the server refuses a foreign Host), and a body-only echo as inconclusive."
+verification:
+  true_positive: "A 2xx/3xx response puts the canary in Location, Set-Cookie or an HTML URL attribute, and the baseline response does not contain it. Evidence names the sink and both statuses."
+  false_positive: "The canary appears only as prose in the body, the server rejects the foreign Host, or the redirect is a constant location that ignores the header."

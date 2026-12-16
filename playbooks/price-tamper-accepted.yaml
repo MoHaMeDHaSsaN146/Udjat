@@ -1,0 +1,24 @@
+id: price-tamper-accepted
+category: BUSLOGIC
+trigger:
+  indicator: "an order/checkout form carries a price or amount field next to a quantity"
+  context: "ticket, booking, donation or shop flows; isolated lab with a session"
+technique: "Read the order form, submit it untouched once to learn the server's total, then submit the same form with only the price-family field replaced by a tiny decimal. Confirmation needs the server-rendered total to fall to the tampered price while both responses are 2xx. No checkout is followed and no order is recorded beyond the page's own response."
+tool_hint: "built-in price-tamper-accepted check from the matching report page"
+confidence: medium
+severity: high
+auto_try: false
+requires_second_confirmation: true
+source: "manual"
+notes: "The POSTs pass through the shared mutation gate. A page that ignores the price field stays not_found; a total that cannot be read from both responses stays inconclusive. This proves the order total was computed from client input — it does not prove payment capture, persistence or a full purchase chain."
+steps:
+  - "Provide the order page URL, the price field and the quantity field; add the submit button name and value as a small JSON map."
+  - "The GET must reach a POST form carrying both fields. A login gate, a cross-service action or a missing field is refused before any write."
+  - "Baseline POST keeps the form's original values; probe POST changes only the price field to the canary decimal."
+  - "Confirmed requires both 2xx responses and a server total that falls to the canary direction."
+verification:
+  true_positive: "The untouched form yields a normal total (e.g. 15) and the same form with price=0.01 yields a materially lower total (e.g. 0.01) from the server-rendered order confirmation."
+  false_positive: "The page echoes the posted price without recomputing a total, a cached response replays the baseline, the form action crosses services, or a login gate answers the probe."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/10-Business_Logic_Testing/"
+  - "https://cwe.mitre.org/data/definitions/840.html"

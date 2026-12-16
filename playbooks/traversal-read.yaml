@@ -1,0 +1,24 @@
+id: traversal-read
+category: INPVAL
+trigger:
+  indicator: "a file parameter returns the bytes of a public file through ../ segments"
+  context: "a page that includes or downloads a file named by a query parameter"
+keywords: ["capabilitytraversalreadprobe", "path-traversal", "lfi", "dot-dot-slash", "file-read"]
+technique: "Read /robots.txt directly, then ask the same parameter for that file through one to six parent segments in three spellings (plain, encoded, double-encoded). A traversal that returns the same bytes is a read; a random name at the same depth is the control, so a catch-all page cannot be mistaken for one."
+tool_hint: "curl -s 'https://<target>/?file=../../../../robots.txt' | head -3 ; curl -s 'https://<target>/?file=../../../../udjat-random.txt'"
+confidence: high
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: "OWASP WSTG-ATHZ / Path Traversal, read 2026-11-28"
+notes: "Read-only: the target is a public file the site already serves, never a system file. The body is hashed, not stored."
+steps:
+  - "Start from the capability finding; it names the parameter, the depth and the spelling."
+  - "Repeat the winning spelling with curl and diff the bytes against the direct file."
+  - "Confirm the random control does not return them."
+  - "Report the parameter and the depth; a system-file read is a separate manual step."
+verification:
+  true_positive: "The traversal body hashes the same as the direct public file and the control does not."
+  false_positive: "A catch-all page, or a 200 whose body differs from the direct file."
+references:
+  - "https://owasp.org/www-community/attacks/Path_Traversal"

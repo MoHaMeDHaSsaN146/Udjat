@@ -1,0 +1,31 @@
+id: concurrent-session-window
+title: "Two sessions stay valid for the same account"
+category: AUTHN
+severity: low
+safety_class: state_change
+preconditions:
+  - two_logins_possible
+  - session_list_page
+endpoint_archetype: login_endpoint
+probe:
+  type: http
+  method: POST
+  mutate:
+    body.username: ""
+oracle:
+  type: state_delta
+  expect: "after the second login the first session still reads private data, and the session list does not show both"
+  control: "logging out the first session makes it fail while the second stays valid"
+controls:
+  - "dossier only: two logins are two writes, so the runner sends nothing"
+  - "one throwaway account, two sessions, no third party"
+  - "the second session is closed by the operator when the test ends"
+false_positive_notes: >
+  Concurrent sessions are often a product decision, so the finding only matters
+  where the application claims one session per account or shows a session list
+  that omits one. A shared session id (same value in both logins) is session
+  fixation, a different card.
+references:
+  - "https://cwe.mitre.org/data/definitions/613.html"
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/06-Session_Management_Testing/11-Testing_for_Concurrent_Sessions"
+tier: draft

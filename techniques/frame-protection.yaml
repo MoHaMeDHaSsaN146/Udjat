@@ -1,0 +1,35 @@
+id: frame-protection
+title: "The page can be framed by another site"
+category: CONFIG
+severity: medium
+safety_class: read_only
+preconditions:
+  - html_page_reachable
+  - no_frame_policy_declared
+endpoint_archetype: html_document
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: header_delta
+  expect: "neither X-Frame-Options nor CSP frame-ancestors is present"
+  control: "a page that declares DENY or frame-ancestors is negative"
+  headers:
+    - name: X-Frame-Options
+      expected: absent
+    - name: Content-Security-Policy
+      not_contains: frame-ancestors
+controls:
+  - "one GET; the page is never rendered in a frame"
+  - "ALLOW-FROM is reported as a candidate because no current browser enforces it"
+  - "a non-HTML answer is negative: framing does not apply"
+false_positive_notes: >
+  A framable page is a precondition, not a working overlay: clickjacking needs a
+  victim and a decoy page.  A page that sets CSP without frame-ancestors is still
+  framable, so the report names the header it looked for and did not find.
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/11-Client-side_Testing/09-Testing_for_Clickjacking"
+  - "https://cwe.mitre.org/data/definitions/1021.html"
+tier: tested
+lab_fixture: labs/techniques/fixtures/frame-protection.json

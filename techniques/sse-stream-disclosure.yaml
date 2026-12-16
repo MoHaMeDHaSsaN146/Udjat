@@ -1,0 +1,31 @@
+id: sse-stream-disclosure
+title: "A server-sent event stream is readable without a session"
+category: INFO
+severity: medium
+safety_class: read_only
+preconditions:
+  - html_target
+  - sse_subscription_published
+endpoint_archetype: event_stream
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: sse
+  expect: "a stream the page subscribes to delivers a data event to a request with no credentials"
+  control: "the same request with a session cookie either streams the same events or is refused"
+controls:
+  - "one GET of the page and one GET of the stream; the connection is closed after the first event"
+  - "the first event is read, not stored; no subscription is created and nothing is acknowledged"
+  - "no credential is sent, so a stream that only answers a logged-in user reads negative"
+false_positive_notes: >
+  A public stream (build status, price ticks) is meant to be readable: the
+  finding needs an event whose content is per-user. The probe states how many
+  events arrived and stops; judging whether a field is personal is the
+  operator's call. A stream that returns 200 and no data line is negative.
+references:
+  - "https://cwe.mitre.org/data/definitions/200.html"
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/11-Client-side_Testing/20-Testing_for_Server-Sent_Events"
+lab_fixture: labs/techniques/fixtures/sse-stream-disclosure.json
+tier: tested

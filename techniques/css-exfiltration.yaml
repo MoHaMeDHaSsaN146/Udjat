@@ -1,0 +1,30 @@
+id: css-exfiltration
+title: "Injected CSS reads a value one selector at a time"
+category: CLIENT
+severity: medium
+safety_class: state_change
+preconditions:
+  - css_injection_sink
+  - secret_in_attribute_or_value
+endpoint_archetype: html_document
+probe:
+  type: http
+  method: POST
+  mutate:
+    body.style: ""
+oracle:
+  type: state_delta
+  expect: "attribute selectors that match a prefix make the page request a URL only on a match"
+  control: "a selector for a value that is not present makes no request"
+controls:
+  - "dossier only: the CSS is stored markup and the confirmation is an outbound request"
+  - "the listener is local; one character is recovered, not a whole token"
+  - "no iframe of a third-party page, no font-based cross-origin read"
+false_positive_notes: >
+  CSS cannot read a value directly: the evidence is a request that only fires
+  when the selector matches. A page that strips style attributes or sets a
+  strict style-src reads as negative, as does a value that is not in the DOM.
+references:
+  - "https://cwe.mitre.org/data/definitions/79.html"
+  - "https://portswigger.net/web-security/css-injection"
+tier: draft

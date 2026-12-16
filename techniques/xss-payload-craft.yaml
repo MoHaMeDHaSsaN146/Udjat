@@ -1,0 +1,31 @@
+id: xss-payload-craft
+title: "The payload shape is the technique: what survives the filter, not the sink"
+category: CLIENT
+severity: medium
+safety_class: state_change
+preconditions:
+  - reflection_or_stored_sink
+  - filter_in_front
+endpoint_archetype: html_document
+probe:
+  type: http
+  method: GET
+  mutate:
+    query.q: ""
+oracle:
+  type: reflection
+  expect: "a marker that survives the filter unchanged reaches an executable context"
+  control: "the same marker with the filter-triggering characters removed is echoed as text"
+controls:
+  - "dossier only where the payload has to be stored or clicked; the read-only form is the reflection check"
+  - "the marker is inert (a comment or a data attribute), never a cookie read"
+  - "payloads target the operator's own instance; nothing is sent to a third party's page"
+false_positive_notes: >
+  A different encoding that still lands as text is not a finding. The card exists
+  because "no parentheses", "no equals" and event-handler-only payloads are the
+  same class: the detection is the surviving marker in an executable context,
+  and the variant only matters for the filter in front.
+references:
+  - "https://cwe.mitre.org/data/definitions/79.html"
+  - "https://portswigger.net/web-security/cross-site-scripting/cheat-sheet"
+tier: draft

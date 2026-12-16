@@ -1,0 +1,27 @@
+id: feature-flag-bypass
+title: "A client-supplied feature flag changes the response"
+category: CONFIG
+severity: medium
+safety_class: read_only
+preconditions:
+  - page_reachable
+endpoint_archetype: page
+probe:
+  type: http
+  method: GET
+  mutate:
+    header.X-Feature-Flag: "udjat-canary"
+oracle:
+  type: content_diff
+  change: different
+  expect: "the body differs from a baseline without the flag"
+  control: "the same route with no flag value"
+controls:
+  - "three GETs, an invented flag name, nothing toggled server-side"
+false_positive_notes: >
+  Caching or A/B assignment can change the body without a flag being read from
+  the request; the probe reports the name it sent so the operator can tell.
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/06-Configuration_and_Deployment_Management/22-Feature_Flag_Security_Bypass"
+lab_fixture: labs/techniques/fixtures/feature-flag-bypass.json
+tier: tested

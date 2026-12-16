@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %} — Request headers{% endblock %}
+{% block body %}
+<h1>Request headers</h1>
+<p class="muted">One library for every project on this machine. A project stores only the profile id; choose it when you create the project, or change it on the project's scan page. Header names are free text — the preset only fills the field, you can type any name you need.</p>
+{% if error %}<div class="card" style="border-color:var(--red)">{{ error }}</div>{% endif %}
+<table>
+<tr><th>ID</th><th>Name</th><th>Header</th><th>Mode</th><th></th></tr>
+{% for p in profiles %}
+{% set kv = p.headers.items() | list | first %}
+<tr>
+<td><code>{{ p.id }}</code></td>
+<td>{{ p.name }}</td>
+<td><code>{{ kv[0] }}</code>: {{ kv[1] }}</td>
+<td>{{ "required" if p.required else "optional" }}</td>
+<td>
+<form method="post" action="/headers" class="inline">
+<input type="hidden" name="profile_id" value="{{ p.id }}">
+<input name="name" value="{{ p.name }}" size="12" title="profile name">
+<input name="header_name" value="{{ kv[0] }}" size="20" title="header name (free text)">
+<input name="header_value" value="{{ kv[1] }}" size="20" title="header value">
+<label class="muted"><input type="checkbox" name="required" value="on" {% if p.required %}checked{% endif %}> required</label>
+<button type="submit">Save</button>
+</form>
+<form method="post" action="/headers/{{ p.id }}/delete" class="inline" onsubmit="return confirm('delete this header profile?')">
+<button type="submit">Delete</button>
+</form>
+</td>
+</tr>
+{% else %}
+<tr><td colspan="5" class="muted">no header profiles yet — create one below</td></tr>
+{% endfor %}
+</table>
+<div class="card">
+<h3>New header profile</h3>
+<form method="post" action="/headers">
+<p><label>Profile name <input name="name" placeholder="Intigriti" required size="24"></label></p>
+<p><label>Preset <select id="preset">
+<option value="">— custom —</option>
+{% for pr in presets %}<option value="{{ pr.id }}">{{ pr.name }}</option>{% endfor %}
+</select></label> <span class="muted">optional: fills the header name below, which stays editable</span></p>
+<p><label>Header name <input id="header-name" name="header_name" placeholder="X-Intigriti-Username" required size="26"></label></p>
+<p><label>Header value <input name="header_value" placeholder="your-intigriti-username" required size="26"></label></p>
+<p><label><input type="checkbox" name="required" value="on" checked> Required on every request
+<span class="muted">— tools that cannot send it are skipped; optional ones run with a note</span></label></p>
+<button type="submit" class="primary">Add profile</button>
+</form>
+<p class="muted">Values are stored locally with owner-only permissions and are never logged. The form edits one header per profile; the stored format supports more.</p>
+</div>
+<div class="card">
+<h3>Where headers can be applied</h3>
+<p class="muted">These target-facing tools accept a custom request header: {% for t in header_tools %}<code>{{ t }}</code>{% if not loop.last %}, {% endif %}{% endfor %}.</p>
+<p class="muted">When the profile is <b>required</b>, a target-facing tool that cannot carry the header is <b>not run</b>; the scan records <b>HEADER NOT APPLIED</b> and marks that collector partial. When it is <b>optional</b>, the tool runs without the header and the scan records a note. No target request is ever sent without a required header.</p>
+</div>
+<script>
+const HEADER_PRESETS = {{ presets | tojson }};
+const presetSelect = document.getElementById("preset");
+presetSelect.addEventListener("change", () => {
+  const chosen = HEADER_PRESETS.find(p => p.id === presetSelect.value);
+  if (!chosen) return;
+  const names = Object.keys(chosen.headers || {});
+  document.getElementById("header-name").value = names[0] || "";
+});
+</script>
+{% endblock %}

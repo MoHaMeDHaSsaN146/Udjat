@@ -1,0 +1,23 @@
+id: websocket-origin
+category: CONFIG
+trigger:
+  indicator: "the WebSocket handshake completes for a foreign Origin"
+  context: "a WebSocket endpoint that authenticates by cookie and does not check Origin"
+keywords: ["capabilitywebsocketoriginprobe", "websocket", "cswsh", "origin", "handshake"]
+technique: "Two handshakes and nothing else: one with a foreign Origin, one with the site's own Origin as the control. A 101 for the foreign Origin while the control also upgrades means the server does not validate Origin — the cross-site WebSocket hijacking precondition."
+tool_hint: "curl -s -i -N -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Origin: https://udjat.invalid' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' https://<target>/ws | head -5"
+confidence: high
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "OWASP WSTG-CLNT-10 / CSWSH, read 2026-11-28"
+notes: "Read-only: two handshakes, no message is sent after the upgrade, and the socket is closed immediately."
+steps:
+  - "Start from the capability finding; it shows the two handshake statuses."
+  - "Repeat with curl against the lab only."
+  - "Report the missing Origin check; a message-level attack is out of scope."
+verification:
+  true_positive: "A 101 for a foreign Origin, with the same-origin control also upgrading."
+  false_positive: "A 403 for the foreign Origin, or a handshake that never upgrades."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/11-Client-side_Testing/10-Testing_WebSockets"

@@ -1,0 +1,22 @@
+id: xxe-file-read
+category: INPVAL
+trigger:
+  indicator: "an endpoint accepts an XML body"
+  context: "SOAP/stock-check style APIs and any route that parses XML"
+technique: "Two POSTs: a control document with no entity, then the same document declaring <!ENTITY xxe SYSTEM \"file:///etc/passwd\">. Confirmation requires the file's first line in the response and a clean control. Only a read is attempted — no network entity and no expect://."
+tool_hint: "built-in xxe-file-read check from the matching report page"
+confidence: high
+severity: high
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "Bounded and read-only in effect, but it is a POST, so the mutation gate must allow the host or the check returns inconclusive. A parser error (5xx) is not negative evidence. Never use expect://, php://filter chains or out-of-band callbacks here."
+steps:
+  - "Give the XML endpoint URL. The POSTs pass through the mutation gate; a refusal is inconclusive, not a negative."
+  - "The check first posts a document without any entity and refuses to judge if that response already contains root:x:0:0."
+  - "It then posts the same document with an external entity pointing at file:///etc/passwd."
+  - "Confirmed needs a 2xx response containing root:x:0:0 while the control stayed clean."
+  - "A 5xx parser error, a gate page or a transport failure is inconclusive."
+verification:
+  true_positive: "The entity-bearing request returns the file's own first line and the control request does not. Evidence records both statuses and the marker flag."
+  false_positive: "The control already contains the marker, the endpoint reflects the DTD text instead of resolving it, or a proxy serves a cached page."

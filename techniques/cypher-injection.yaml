@@ -1,0 +1,30 @@
+id: cypher-injection
+title: "A parameter reaches a Neo4j Cypher query"
+category: INPVAL
+severity: high
+safety_class: read_only
+# A Cypher parser error means nothing on a host fingerprinted as another DB.
+context:
+  dbms: [neo4j]
+preconditions:
+  - parameter_reaches_a_query
+endpoint_archetype: search_endpoint
+probe:
+  type: http
+  method: GET
+  mutate:
+    query.{param}: "'"
+oracle:
+  type: error_signature
+  expect: "Neo.ClientError / Cypher / org.neo4j exception text the baseline does not carry"
+  control: "a benign value, and an error already present in the baseline"
+controls:
+  - "unbalanced quotes only; no valid MATCH that could read another node"
+false_positive_notes: >
+  A plain SQL error is the control.  A stack trace shown on every input is the
+  baseline, not a finding.
+references:
+  - "https://hacktricks.wiki/en/pentesting-web/sql-injection/index.html"
+  - "https://cwe.mitre.org/data/definitions/89.html"
+lab_fixture: labs/techniques/fixtures/cypher-injection.json
+tier: tested

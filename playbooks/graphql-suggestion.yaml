@@ -1,0 +1,23 @@
+id: graphql-suggestion
+category: INFO
+trigger:
+  indicator: "a misspelled field is answered with a 'Did you mean' suggestion"
+  context: "an Apollo-style GraphQL server with introspection disabled but suggestions left on"
+keywords: ["capabilitygraphqlsuggestionprobe", "graphql", "suggestion", "schema", "enumeration"]
+technique: "Send one valid selection to prove the endpoint executes, then one unknown field. A suggestion in the error, or a suggestions array in the payload, names a real field: the schema can be enumerated without introspection."
+tool_hint: "curl -s -X POST https://<target>/graphql -H 'Content-Type: application/json' -d '{\"query\":\"{udjatNoSuchField}\"}'"
+confidence: high
+severity: low
+auto_try: false
+requires_second_confirmation: false
+source: "OWASP GraphQL Cheat Sheet (field suggestions), read 2026-11-28"
+notes: "Two read-only queries; nothing from the schema is executed. A generic 'Cannot query field' error is negative."
+steps:
+  - "Start from the capability finding; it names the suggested field."
+  - "Repeat the query with curl and read the error."
+  - "Report the endpoint and the suggestion feature; remediation is disabling suggestions."
+verification:
+  true_positive: "The error names a valid field or carries a suggestions array."
+  false_positive: "A generic unknown-field error with no suggestion."
+references:
+  - "https://cheatsheetseries.owasp.org/cheatsheets/GraphQL_Cheat_Sheet.html"

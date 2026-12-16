@@ -1,0 +1,23 @@
+id: trace-method
+category: CONFIG
+trigger:
+  indicator: "TRACE with Max-Forwards: 0 echoes the canary header back"
+  context: "a server or proxy that leaves the TRACE method enabled"
+keywords: ["capabilitytracemethodprobe", "trace", "cross-site-tracing", "echo", "methods"]
+technique: "One TRACE with Max-Forwards: 0 and a canary header. A body that contains the canary means the request was echoed. A 405/501 is negative; a 200 without the echo is negative too, because a status alone does not prove the header came back."
+tool_hint: "curl -s -X TRACE -H 'Max-Forwards: 0' -H 'X-Udjat: canary' https://<target>/ | head"
+confidence: high
+severity: low
+auto_try: false
+requires_second_confirmation: false
+source: "OWASP WSTG-CONF-06 / RFC 9110 §9.3.8, read 2026-11-28"
+notes: "Read-only: one request, no body, and the echo is never chained into another request."
+steps:
+  - "Start from the capability finding; it shows the echoed canary."
+  - "Repeat once with curl and read the body."
+  - "Report the echo; remediation is disabling TRACE at the edge."
+verification:
+  true_positive: "The response body contains the canary header value."
+  false_positive: "A 405/501, or a 200 that does not echo the header."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/06-Test_HTTP_Methods"

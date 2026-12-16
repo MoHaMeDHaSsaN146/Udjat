@@ -1,0 +1,29 @@
+id: dalfox-xss-probe
+category: INPVAL
+trigger:
+  indicator: "endpoint reflects a query parameter or form field back into the HTML response"
+  context: "any endpoint with reflected input"
+technique: "Run dalfox against the parameter to confirm whether injected markup survives unescaped (reflected/DOM XSS), stopping at proof of reflection"
+tool_hint: "dalfox url \"<url>\""
+confidence: medium
+severity: high
+auto_try: false
+requires_second_confirmation: true
+source: "manual"
+notes: "A confirmed reflection is the finding — no need to chase a full exploit chain (cookie theft, etc.) to prove the weakness exists"
+steps:
+  - "Read the finding: the parameter must be reflected into an HTML response. A parameter used only server-side, or reflected into JSON with no browser context, is a different question."
+  - "Approve the match (layer 0), then read the INPUT_SPECS fields: url, param, cookie, confirm. Prefilled URL/param values come from the finding's raw_json; verify them before submitting."
+  - "Supply a cookie when the reflected page is behind login; otherwise the check reuses the shared jar. Cookie values are never logged."
+  - "Check confirm only when you accept dalfox's multiple payload requests on this in-scope target (layer 2)."
+  - "Treat only dalfox's verified marker as confirmation. Weaker markers are not proof; a clean negative is a result, not a failure to keep trying."
+  - "If the binary is missing or refused, the bounded in-house reflection probe uses inert markup only. It never sends script or alert payloads and never opens a browser."
+  - "Record the parameter, cookie names, and the marker class. Stop at proof of reflection; do not chase cookie theft or a full exploit chain."
+verification:
+  true_positive: "Dalfox reports a verified finding for this parameter (its verified marker), or the bounded fallback observes the inert marker reflected verbatim where the baseline did not contain it."
+  false_positive: "Only a weak/unverified marker is present, the value is reflected safely inside a non-executable context, a WAF or error page echoes the payload, the session expired so the anonymous page was tested, or the fallback marker already appeared in the baseline."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/07-Input_Validation_Testing/01-Testing_for_Reflected_Cross_Site_Scripting"
+  - "https://cwe.mitre.org/data/definitions/79.html"
+  - "https://github.com/hahwul/dalfox"
+  - "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html"

@@ -1,0 +1,29 @@
+id: jwt-alg-none-bypass
+category: AUTHN
+trigger:
+  indicator: "JWT token found in Authorization header or cookie"
+  context: "token-based auth endpoint"
+technique: "Decode the JWT header, change 'alg' to 'none', strip the signature segment, resend, and check whether the server still accepts it"
+tool_hint: "jwt_tool -X a <token>"
+confidence: medium
+severity: high
+auto_try: false
+requires_second_confirmation: true
+source: "manual"
+notes: "Confirm the server truly skips signature verification rather than just tolerating a malformed header — false positives are common"
+steps:
+  - "Supply a signed original JWT (three segments) for your own test account, plus the protected endpoint it reaches. The check refuses an already-unsigned token."
+  - "Approve this match AND tick the second confirmation: the playbook is AUTHN, so the classification rule requires both gates. The check itself stays bounded and sends a small fixed sequence of GETs."
+  - "Establish the controls first: anonymous must be denied, the original token must return a distinct 2xx body, and an invalid-signature twin must be distinctly denied."
+  - "Only then does the check send the two unsigned twins (three-segment alg=none and two-segment alg=none). Read both statuses and bodies."
+  - "Call it confirmed only when an unsigned twin reproduces the exact original 2xx status and body while both controls were denied. Verify the account identity before reporting."
+  - "Treat both variants rejected as not_found for those variants. A generic Bearer response, redirect, 429/5xx, or identical body for invalid signatures is inconclusive."
+  - "Record the endpoint, control results and unsigned-variant statuses. Never paste the token or its signature."
+verification:
+  true_positive: "Anonymous and invalid-signature requests are denied, the original signed token returns a distinct 2xx body, and an alg=none variant (with or without the trailing dot) returns that same 2xx status and body."
+  false_positive: "The endpoint accepts any Bearer value, anonymous access is not denied, the original token has no distinct baseline, the invalid-signature twin is also accepted, or the unsigned response is a redirect/rate-limit page rather than the authenticated body."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/06-Session_Management_Testing/10-Testing_JSON_Web_Tokens"
+  - "https://cwe.mitre.org/data/definitions/347.html"
+  - "https://portswigger.net/web-security/jwt"
+  - "https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html"

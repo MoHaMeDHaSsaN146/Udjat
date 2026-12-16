@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %} — Endpoints{% endblock %}
+{% block body %}
+<h1>Endpoint inventory <span class="muted">{{ project_name }}{% if chosen %} · run {{ chosen }}{% endif %}</span></h1>
+<p>Every discovered path, including ones nothing matched. Forms and parameters come from the captured HTML (names and types only, never values) and from query strings on discovered URLs. Auth mode is the anon-vs-session observation, not a verdict.</p>
+<div class="stat-grid">
+<div class="stat-card"><b>{{ counts.total }}</b><span>endpoints</span></div>
+<div class="stat-card"><b>{{ counts.with_forms }}</b><span>with forms</span></div>
+<div class="stat-card"><b>{{ counts.with_params }}</b><span>with params</span></div>
+<div class="stat-card"><b>{{ counts.with_suggestions }}</b><span>with a suggestion</span></div>
+<div class="stat-card"><b>{{ counts.candidates }}</b><span>inputs, no suggestion yet</span></div>
+</div>
+<p><a href="/projects/{{ project_name }}/endpoints?view=all{% if chosen %}&scan_id={{ chosen }}{% endif %}">all</a> · <a href="/projects/{{ project_name }}/endpoints?view=candidates{% if chosen %}&scan_id={{ chosen }}{% endif %}">inputs, no suggestion ({{ counts.candidates }})</a>
+{% if scans and scans|length > 1 %} · run:
+{% for s in scans[:8] %}<a href="/projects/{{ project_name }}/endpoints?scan_id={{ s.id }}{% if view != 'all' %}&view={{ view }}{% endif %}">{{ s.id }}</a>{% if not loop.last %} · {% endif %}{% endfor %}
+{% endif %}</p>
+{% if not rows %}
+<p class="muted">No endpoints recorded for this {% if chosen %}run{% else %}project{% endif %} yet.</p>
+{% else %}
+<div class="card">
+<div class="table-wrap">
+<table>
+<tr><th>Endpoint</th><th>Method / source</th><th>Auth mode</th><th>Forms (action · method · fields)</th><th>Query parameters</th><th>Suggestions</th><th>Test</th></tr>
+{% for row in rows %}
+<tr>
+<td><code>{{ row.hostname }}</code><br><code>{{ row.full_path }}</code>{% if row.candidate %}<br><span class="badge suggested">inputs, no suggestion</span>{% endif %}</td>
+<td>{{ (row.method or "GET")|upper }}<br><span class="muted">{{ row.source or "—" }}</span></td>
+<td>{% if row.classification %}<span class="badge {{ 'suggested' if row.classification == 'auth-gated' else 'approved' if row.classification == 'auth-diff' else 'rejected' if row.classification == 'auth-blocked' else 'rejected' }}">{{ row.classification }}</span>{% else %}<span class="muted">not compared</span>{% endif %}</td>
+<td>{% if row.forms %}{% for form in row.forms %}<code>{{ form.action_path }}</code> · {{ form.method|upper }}<span class="muted"> ({{ form.source_mode }})</span><br>
+{% for field in form.fields %}<span class="muted">·</span> <code>{{ field.name }}</code> <span class="muted">{{ field.type }}</span>{% if not loop.last %}, {% endif %}{% endfor %}{% if not loop.last %}<br><br>{% endif %}{% endfor %}{% else %}<span class="muted">—</span>{% endif %}</td>
+<td>{% if row.query %}<code>{{ row.query }}</code>{% endif %}
+{% if row.params %}{% for p in row.params %}<br><code>{{ p.name }}</code> <span class="muted">({{ p.source_mode }})</span>{% endfor %}{% endif %}
+{% if not row.query and not row.params %}<span class="muted">—</span>{% endif %}</td>
+<td>{% if row.matches %}{% for m in row.matches %}{% if m.status in ('suggested', 'approved', 'executed', 'confirmed') %}<a href="/projects/{{ project_name }}/suggestions/{{ m.match_id }}/approve"><code>{{ m.playbook_id }}</code></a>{% else %}<code>{{ m.playbook_id }}</code>{% endif %} <span class="badge {{ m.status }}">{{ m.status }}</span>{% if m.approved_by %}<br><span class="muted">by {{ m.approved_by }} {{ m.approved_at or "" }}</span>{% endif %}{% if not loop.last %}<br>{% endif %}{% endfor %}{% else %}<span class="muted">none</span>{% endif %}</td>
+<td>{% if row.has_inputs %}
+<form method="post" action="/projects/{{ project_name }}/endpoints/{{ row.id }}/request-test">
+<select name="playbook_id">{% for pb in playbooks %}<option value="{{ pb.id }}">{{ pb.id }}{% if pb.severity %} ({{ pb.severity }}){% endif %}</option>{% endfor %}</select><br>
+<select name="param"><option value="">(whole endpoint)</option>
+{% for p in row.params %}<option value="{{ p.name }}">param {{ p.name }}</option>{% endfor %}
+{% for form in row.forms %}{% for field in form.fields %}<option value="{{ field.name }}">form {{ field.name }} [{{ field.type }}]</option>{% endfor %}{% endfor %}
+</select><br>
+<button type="submit">Request test</button>
+</form>
+<p class="muted">Queues one suggested match; running it still needs approval on the normal page (scope, second confirmation, rate limit, audit).</p>
+<a href="{{ row.fuzz }}">Prefill fuzzer</a>
+{% else %}<span class="muted">no inputs to test</span>{% endif %}</td>
+</tr>
+{% endfor %}
+</table>
+</div>
+</div>
+{% endif %}
+{% endblock %}

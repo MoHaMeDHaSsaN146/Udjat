@@ -1,0 +1,31 @@
+id: format-string
+title: "A printf conversion reaches a format function unchanged"
+category: INPVAL
+severity: medium
+safety_class: read_only
+preconditions:
+  - page_reachable
+  - parameter_accepted
+endpoint_archetype: query_parameter
+probe:
+  type: http
+  method: GET
+  mutate:
+    query.{param}: "%s%s%x%p"
+oracle:
+  type: content_match
+  expect: "conversion output (a 0x word or (null)) that the inert control never had"
+  control: "the same parameter with an inert random marker"
+  pattern: '(?i)(?:0x[0-9a-f]{6,}|\(null\))'
+controls:
+  - "two GETs, percent-encoded conversions, no write conversion sent to a sink that executes it"
+  - "a literal echo of %s%s%x is reported negative, not blocked"
+false_positive_notes: >
+  A page that renders attacker text through a template that happens to print
+  0x… elsewhere in the body can look like a leak; that is why the control
+  response is compared for hex words too. Confirmation of a real leak (stack
+  remnant) is manual.
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/11-Injection/12-Format_String_Injection"
+lab_fixture: labs/techniques/fixtures/format-string.json
+tier: tested

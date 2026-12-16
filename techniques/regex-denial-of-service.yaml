@@ -1,0 +1,31 @@
+id: regex-denial-of-service
+title: "A user-supplied string is matched by a backtracking expression"
+category: CONFIG
+severity: medium
+safety_class: state_change
+preconditions:
+  - user_string_matched_by_regex
+  - server_side_pattern
+endpoint_archetype: form_post
+probe:
+  type: http
+  method: POST
+  mutate:
+    body.field: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!"
+oracle:
+  type: time_delay
+  expect: "a 30-character input takes an order of magnitude longer than a 10-character one"
+  control: "a well-formed input of the same length is answered at the baseline time"
+controls:
+  - "dossier only: a ReDoS test is a resource attack even when it is small, so the runner sends nothing"
+  - "two single requests on the operator's own instance, with a hard client timeout"
+  - "never on a shared or production host; a 10x time difference is enough, no escalation to outage"
+false_positive_notes: >
+  Latency is noisy: the verdict needs a length-scaling curve, not one slow
+  response. A WAF or a cold cache produces the same shape on the control, which
+  is why the control input is the same length. Server-side timeouts that cut the
+  request early read as negative.
+references:
+  - "https://cwe.mitre.org/data/definitions/1333.html"
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/07-Input_Validation_Testing/11.27-Testing_for_Regular_Expression_Denial_of_Service"
+tier: draft

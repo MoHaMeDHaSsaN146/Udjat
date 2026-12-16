@@ -1,0 +1,32 @@
+id: xxe-php-filter-source
+title: "An XML entity is expanded, and php://filter reads the app's own source"
+category: INPVAL
+severity: high
+safety_class: state_change
+preconditions:
+  - xml_body_accepted
+  - doctype_reaches_the_parser
+endpoint_archetype: xml_import
+probe:
+  type: http
+  method: POST
+  mutate: {}
+oracle:
+  type: reflection
+  expect: "the marker comes back only when it is declared as an internal entity"
+  control: "the plain marker in the same body is not reflected"
+controls:
+  - "three POSTs at most, to one declared route; no other path is read"
+  - "the wrapper entity targets the application's own script, never /etc/passwd, file:// or http://"
+  - "no nested entity, no parameter entity, no out-of-band channel"
+  - "state_change by the schema's rule: a POST body is never labelled read_only, so the pack stays dossier-only"
+false_positive_notes: >
+  A route that echoes the body cannot be told apart from a parser, so the plain
+  marker is the control and the verdict is inconclusive.  A blob that does not
+  decode to a PHP source header is not a read; the probe decodes the characters
+  instead of trusting their shape.  A DOCTYPE refused with 4xx is a negative,
+  not a blocked case.
+references:
+  - "https://github.com/swisskyrepo/PayloadsAllTheThings/tree/master/XXE%20Injection"
+  - "https://cwe.mitre.org/data/definitions/611.html"
+tier: draft

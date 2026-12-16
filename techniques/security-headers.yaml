@@ -1,0 +1,34 @@
+id: security-headers
+title: "HTML page omits hardening headers"
+category: CONFIG
+severity: low
+safety_class: read_only
+preconditions:
+  - http_target
+endpoint_archetype: html_document
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: header_delta
+  expect: "x-content-type-options / referrer-policy / content-security-policy absent"
+  control: "a hardened page carries all three"
+  headers:
+    - name: X-Content-Type-Options
+      expected: absent
+    - name: Referrer-Policy
+      expected: absent
+    - name: Content-Security-Policy
+      expected: absent
+controls:
+  - "one GET; no header is changed"
+  - "HSTS is judged only over https"
+false_positive_notes: >
+  A JSON or image response is not judged (only HTML).  A missing header is a
+  precondition, not a vulnerability; the report says so.
+references:
+  - "https://owasp.org/www-project-secure-headers/"
+  - "https://cwe.mitre.org/data/definitions/693.html"
+tier: tested
+lab_fixture: labs/techniques/fixtures/security-headers.json

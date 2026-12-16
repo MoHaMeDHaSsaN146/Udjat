@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %} — Diff{% endblock %}
+{% block body %}
+<h1>Diff / monitoring <span class="muted">{{ project_name }}</span></h1>
+<form method="get" action="/projects/{{ project_name }}/diff">
+<label>From scan: <select name="a">
+{% for s in scans %}<option value="{{ s.id }}" {% if a == s.id %}selected{% endif %}>#{{ s.id }} {{ s.started_at[:16] }} ({{ s.status }})</option>{% endfor %}</select></label>
+<label>To scan: <select name="b">
+{% for s in scans %}<option value="{{ s.id }}" {% if b == s.id %}selected{% endif %}>#{{ s.id }} {{ s.started_at[:16] }} ({{ s.status }})</option>{% endfor %}</select></label>
+<button type="submit">Compare</button>
+</form>
+{% if a and b %}
+<h3>NEW ({{ result.new|length }})</h3>
+<table>
+<tr><th>host</th><th>kind</th><th>value</th></tr>
+{% for f in result.new %}<tr><td><code>{{ f.hostname }}</code></td><td>{{ f.kind }}</td><td>{{ f.value[:200] }}</td></tr>
+{% else %}<tr><td colspan="3" class="muted">none</td></tr>{% endfor %}
+</table>
+<h3>CHANGED ({{ result.changed|length }})</h3>
+<table>
+<tr><th>host</th><th>kind</th><th>was</th><th>now</th></tr>
+{% for p in result.changed %}<tr><td><code>{{ p.now.hostname }}</code></td><td>{{ p.now.kind }}</td><td class="muted">{{ p.was.value[:140] }}</td><td>{{ p.now.value[:140] }}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">none</td></tr>{% endfor %}
+</table>
+<h3>GONE ({{ result.gone|length }})</h3>
+<table>
+<tr><th>host</th><th>kind</th><th>value</th></tr>
+{% for f in result.gone %}<tr><td><code>{{ f.hostname }}</code></td><td>{{ f.kind }}</td><td>{{ f.value[:200] }}</td></tr>
+{% else %}<tr><td colspan="3" class="muted">none</td></tr>{% endfor %}
+</table>
+{% else %}
+<p class="muted">need two finished scans to compare — run a scan first</p>
+{% endif %}
+{% endblock %}

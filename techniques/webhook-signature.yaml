@@ -1,0 +1,30 @@
+id: webhook-signature
+title: "An inbound webhook is accepted without a signature"
+category: AUTHN
+severity: high
+safety_class: state_change
+preconditions:
+  - inbound_webhook_url
+  - webhook_triggers_effect
+endpoint_archetype: webhook_endpoint
+probe:
+  type: http
+  method: POST
+  mutate:
+    header.X-Signature: ""
+oracle:
+  type: state_delta
+  expect: "a body with no signature header changes the state the webhook is meant to change"
+  control: "the same body with a wrong signature is refused"
+controls:
+  - "dossier only: the webhook writes state, so the runner sends nothing"
+  - "one event for the operator's own account, delivered from a local listener"
+  - "the body is the provider's own test event, never a forged payment or refund"
+false_positive_notes: >
+  Many providers sign and the receiver verifies; a 2xx alone is not acceptance,
+  the object the webhook touches has to change. A receiver that queues the event
+  and verifies asynchronously reads as negative on the immediate check.
+references:
+  - "https://cwe.mitre.org/data/definitions/347.html"
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/12-API_Testing/09-Testing_Webhooks"
+tier: draft

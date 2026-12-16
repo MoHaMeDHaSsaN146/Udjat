@@ -1,0 +1,23 @@
+id: mass-assignment
+category: AUTHZ
+trigger:
+  indicator: "a privileged field sent in an update body comes back on the object"
+  context: "an update endpoint that binds the request body to the model without an allow-list"
+keywords: ["capabilitymassassignmentprobe", "mass-assignment", "over-posting", "role", "update"]
+technique: "With approval, update one declared object with a fixed set of privileged field names (role, is_admin, verified, balance), then read it back through the same route. A field that comes back with the injected value means the binder accepted a field the UI never offers. The original values are recorded so they can be restored."
+tool_hint: "curl -s -X PATCH https://<target>/api/users/1 -H 'Content-Type: application/json' -d '{\"role\":\"admin\"}'"
+confidence: medium
+severity: high
+auto_try: false
+requires_second_confirmation: true
+source: "OWASP API Security API6:2019 (mass assignment), read 2026-11-28"
+notes: "Gated: it writes an object. Without allow_state_change it returns a dossier. Only the operator's declared object is touched, and the original values are in the dossier for restore."
+steps:
+  - "Start from the capability finding; it names the object and the field that stuck."
+  - "Restore the original value first, then repeat in the lab."
+  - "Report the endpoint and the accepted field; remediation is an explicit allow-list."
+verification:
+  true_positive: "The read-back carries the injected privileged value."
+  false_positive: "A binder that ignores unknown fields, or a read-back from a cache that never stored the write."
+references:
+  - "https://owasp.org/API-Security/editions/2019/en/0xa6-mass-assignment/"

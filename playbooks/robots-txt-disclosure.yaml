@@ -1,0 +1,13 @@
+id: robots-txt-disclosure
+category: INFO
+trigger:
+  indicator: "robots.txt served with Disallow rules"
+  context: "any web root that serves a robots.txt"
+technique: "Read /robots.txt, list every Disallow/Allow path, then request each listed path to see whether the rule marks a real but unlinked route. Compare the response with the same path requested after removing the rule's prefix guess."
+tool_hint: "curl -s http://<target>/robots.txt"
+confidence: medium
+severity: info
+auto_try: false
+requires_second_confirmation: false
+source: "manual"
+notes: "The file itself is informational, not a weakness. It becomes a finding only when a listed path is reachable and serves something the app does not link to. Never treat a 404 for a listed path as evidence either way; report the reachable ones with their status and title."

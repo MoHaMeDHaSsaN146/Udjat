@@ -1,0 +1,35 @@
+id: csp-nonce-reuse
+title: "The CSP nonce is the same in two responses"
+category: CONFIG
+severity: medium
+safety_class: read_only
+preconditions:
+  - page_reachable
+  - csp_with_nonce
+endpoint_archetype: html_document
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: content_diff
+  change: token_same
+  token: 'nonce="([^"]+)"'
+  expect: "the nonce in the second uncached response equals the first one"
+  control: "two responses that carry different nonces prove the value is per response"
+controls:
+  - "two GETs with Cache-Control: no-cache; no body, no cookie change"
+  - "an Age above zero or a cache HIT makes the comparison inconclusive"
+  - "the nonce is printed as a length and a short prefix, never in full"
+false_positive_notes: >
+  A CDN that serves one cached document to every visitor produces the same
+  nonce twice while the origin rotates it.  The Age/X-Cache check is what
+  separates the two, and a cache that omits both headers cannot be told apart —
+  that case is reported inconclusive, not confirmed.  A nonce in a nonce
+  attribute without a policy nonce is still a static value, but the policy is
+  what makes it a control.
+references:
+  - "https://portswigger.net/research/hunting-nonce-based-csp-bypasses-with-dynamic-analysis"
+  - "https://cwe.mitre.org/data/definitions/330.html"
+lab_fixture: labs/techniques/fixtures/csp-nonce-reuse.json
+tier: tested

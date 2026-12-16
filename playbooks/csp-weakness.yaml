@@ -1,0 +1,27 @@
+id: csp-weakness
+category: CONFIG
+trigger:
+  indicator: "the Content-Security-Policy carries a directive that makes it bypassable"
+  context: "a page that ships a CSP but trusts unsafe-inline, unsafe-eval, a wildcard or a data: script source"
+keywords: ["capabilitycspweaknessprobe", "csp", "unsafe-inline", "unsafe-eval", "allowlist-bypass"]
+technique: "Read one policy and report the directives that defeat it: unsafe-inline without a nonce, unsafe-eval, a wildcard or scheme in script-src, strict-dynamic without a nonce, and a nonce policy with no base-uri. Presence of a header is measured elsewhere; this is about whether the policy can stop injection."
+tool_hint: "curl -sI https://<target>/ | grep -i content-security-policy"
+confidence: high
+severity: medium
+auto_try: false
+requires_second_confirmation: false
+source: "PortSwigger CSP bypass taxonomy, read 2026-11-28"
+notes: "Read-only: one response header. A missing header is a different finding (security-headers); this probe reports only a policy that is present and weak."
+steps:
+  - "Start from the capability finding; it names the directive."
+  - "Read the header with curl -I and confirm the directive."
+  - "Report the directive and the bypass it enables."
+steps:
+  - "Start from the capability finding; it names the directive."
+  - "Read the header with curl -I and confirm the directive."
+  - "Report the directive and the bypass it enables."
+verification:
+  true_positive: "A present policy containing one of the listed weak directives."
+  false_positive: "A strict nonce/hash policy with base-uri and no unsafe-* directive."
+references:
+  - "https://portswigger.net/web-security/cross-site-scripting/content-security-policy"

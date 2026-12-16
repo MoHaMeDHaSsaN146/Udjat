@@ -1,0 +1,24 @@
+id: oidc-discovery
+category: CONFIG
+trigger:
+  indicator: "openid-configuration lists implicit or password in grant_types_supported"
+  context: "an OIDC provider still enabling a deprecated flow"
+keywords: ["capabilityoidcdiscoveryprobe", "oidc", "oauth", "discovery", "grant"]
+technique: "Read /.well-known/openid-configuration once and report the grant types. Do not contact the endpoints it lists; the grant list is the evidence."
+tool_hint: "curl -s https://<target>/.well-known/openid-configuration | jq .grant_types_supported"
+confidence: high
+severity: low
+auto_try: false
+requires_second_confirmation: false
+source: "RFC 8414 / OWASP OIDC guidance"
+notes: "Low severity; the weak grant is the lead."
+steps:
+  - "Start from the capability finding and the issuer."
+  - "Confirm the grant is enabled, not only listed."
+  - "Report the issuer and the grant; remediation is to disable the flow."
+verification:
+  true_positive: "grant_types_supported contains implicit or password."
+  false_positive: "A 404, a non-JSON body, or authorization_code only."
+references:
+  - "https://datatracker.ietf.org/doc/html/rfc8414"
+tier: tested

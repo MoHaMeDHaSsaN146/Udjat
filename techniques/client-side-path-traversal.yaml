@@ -1,0 +1,33 @@
+id: client-side-path-traversal
+title: "Client-side path traversal through a location value"
+category: INPVAL
+severity: high
+safety_class: read_only
+preconditions:
+  - same_origin_script
+  - location_source
+  - network_sink
+endpoint_archetype: browser_script
+probe:
+  type: http
+  method: GET
+  mutate: {}
+oracle:
+  type: content_match
+  expect: "the served script joins a path prefix with a location value in the same window as a fetch/XHR/axios sink"
+  control: "a numeric cast, encodeURIComponent or a strict allow-list in the same window removes the claim"
+  pattern: '(?is)(?:location\.(?:hash|search|pathname)|URLSearchParams)[\s\S]{0,400}(?:fetch\s*\(|axios\.|XMLHttpRequest)'
+controls:
+  - "the script is served by the same origin as the page"
+  - "the source is a location value, not a constant"
+  - "no traversal request is sent by the scanner; confirmation is manual in a browser"
+false_positive_notes: >
+  Minified bundles can place a source and a sink near each other by accident.
+  The window is bounded, a sanitizer in that window refuses the claim, and the
+  verdict is candidate only. A URL that is built with URLSearchParams or a
+  numeric id cannot carry the dots.
+references:
+  - "https://github.com/PortSwigger/client-side-path-traversal-exploitation"
+  - "https://wstg.owasp.org/latest/4-Web_Application_Security_Testing/11-Client-side/19-Client-side_Path_Traversal"
+lab_fixture: labs/techniques/fixtures/client-side-path-traversal.json
+tier: tested

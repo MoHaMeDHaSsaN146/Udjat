@@ -1,0 +1,28 @@
+id: command-injection
+category: INPVAL
+trigger:
+  indicator: "An unbalanced quote, subshell or backtick in a parameter produces a shell syntax error the benign baseline did not have"
+  context: "the value is interpolated into a shell command (CGI, a wrapper script, a converter, a device API); the error text names the interpreter"
+keywords: ["capabilitycommandinjectionprobe", "shell", "syntax", "unbalanced", "parameter"]
+technique: "Send a benign value first and keep the body as the control. Then send unbalanced constructs only — an open single quote, an open double quote, an open $(, an open backtick — which a shell rejects before executing anything. A shell error that the baseline does not contain means the value reached a command line. Never send a valid command to confirm."
+tool_hint: "curl -s 'https://<target>/<endpoint>?<param>=%27' and compare the body with the benign value; look for 'sh: 1: Syntax error' / 'unexpected EOF'"
+confidence: medium
+severity: critical
+auto_try: false
+requires_second_confirmation: false
+source: "writeup: HackTricks command injection (https://hacktricks.wiki/en/pentesting-web/command-injection.html) + PayloadsAllTheThings Command Injection + PT 2025-2026 incident report (TrueConf parameter injection)"
+notes: "The probe is candidate-only: an application can echo a shell-looking error. No command output is ever read and no valid command is sent. Blind timing (sleep) is deliberately not used because it executes a process."
+steps:
+  - "Start from the capability finding (capability_candidate) and the parameter it names."
+  - "Repeat the benign and the unbalanced request with curl; diff the error text, not the status alone."
+  - "If the shell error names the interpreter (sh/bash/cmd.exe), identify the wrapper from the route (CGI, converter, device API)."
+  - "Do not send a working command, a reverse shell, or a file read; the syntax error is the evidence."
+  - "Report the exact parameter, the payload shape and the error string; remediation is to avoid the shell and use an argument vector."
+verification:
+  true_positive: "The unbalanced value produces a shell syntax error that the benign baseline does not, on the same route and parameter."
+  false_positive: "The baseline already carries the same error (template/framework message), the route normalises the value before any shell, or the error comes from a WAF."
+references:
+  - "https://hacktricks.wiki/en/pentesting-web/command-injection.html"
+  - "https://github.com/swisskyrepo/PayloadsAllTheThings/tree/master/Command%20Injection"
+  - "https://cwe.mitre.org/data/definitions/78.html"
+tier: tested

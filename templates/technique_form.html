@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %} — New technique card{% endblock %}
+{% block body %}
+<h1>New technique card <span class="badge suggested">draft</span></h1>
+<p class="muted">Hand-written card: no write-up, no model call, no JavaScript. The schema is the form — a validation error comes back with everything you typed still in place.</p>
+{% if error %}<div class="card"><p><b>Fix this:</b> {{ error }}</p></div>{% endif %}
+{% if warnings %}<div class="card"><p><b>Review before saving:</b></p><ul>{% for w in warnings %}<li>{{ w }}</li>{% endfor %}</ul></div>{% endif %}
+<form method="post" action="/techniques/new">
+
+<fieldset class="card">
+<legend><b>1. Identity</b></legend>
+<label>id (kebab-case, 3–64 chars):<br><input name="id" value="{{ vals.id }}" size="50"></label><br>
+<label>Title:<br><input name="title" value="{{ vals.title }}" size="70"></label><br>
+<label>Category: <select name="category">
+{% for c in ["INFO","CONFIG","IDENT","AUTHN","AUTHZ","SESS","INPVAL","ERR","CRYPST","BUSLOGIC","CLIENT"] %}
+<option value="{{ c }}" {% if vals.category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+</select></label><br>
+<label>Endpoint archetype (what the target route is):<br>
+<input name="endpoint_archetype" value="{{ vals.endpoint_archetype }}" list="archetypes" size="40">
+<datalist id="archetypes">{% for a in choices.archetypes %}<option value="{{ a }}">{% endfor %}</datalist>
+</label>
+<p class="muted">Examples are read from the {{ choices.archetypes|length }} archetypes the shipped cards already use.</p>
+</fieldset>
+
+<fieldset class="card">
+<legend><b>2. Safety (decides whether this card may ever run)</b></legend>
+<label>Safety class: <select name="safety_class">
+{% for s in choices.safety_classes %}<option value="{{ s }}" {% if vals.safety_class == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+</select></label>
+<label>Severity: <select name="severity">
+{% for s in choices.severities %}<option value="{{ s }}" {% if vals.severity == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+</select></label><br>
+<label>Tier: <select name="tier">
+{% for t in choices.tiers %}<option value="{{ t }}" {% if vals.tier == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+</select></label>
+<p class="muted"><code>read_only</code> must use GET/HEAD/OPTIONS/TRACE. <code>tested</code>/<code>trusted</code> need an existing <code>lab_fixture</code>; <code>trusted</code> also needs false-positive notes. <code>state_change</code> or <code>severity: critical</code> is dossier-only.</p>
+<label>Lab fixture (repo-relative path, blank for none):<br><input name="lab_fixture" value="{{ vals.lab_fixture }}" size="60"></label>
+</fieldset>
+
+<fieldset class="card">
+<legend><b>3. Preconditions</b></legend>
+<label>One token per line (lowercase, underscores):<br>
+<textarea name="preconditions" rows="3" cols="60">{{ vals.preconditions }}</textarea>
+<datalist id="preconditions">{% for p in choices.preconditions %}<option value="{{ p }}">{% endfor %}</datalist>
+</label>
+<p class="muted">Existing vocabulary: {{ choices.preconditions|join(", ") }}</p>
+</fieldset>
+
+<fieldset class="card">
+<legend><b>4. Probe</b></legend>
+<label>Probe type: <select name="probe_type">
+{% for t in choices.probe_types %}<option value="{{ t }}" {% if vals.probe_type == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+</select></label>
+<p class="muted"><b>http</b> = send one shaped request; <b>matrix</b> = the same read as two identities over one object.</p>
+
+<label>Method: <select name="probe_method">
+{% for m in choices.methods %}<option value="{{ m }}" {% if vals.probe_method == m %}selected{% endif %}>{{ m }}</option>{% endfor %}
+</select></label>
+
+<p><b>Mutate rows</b> — which field the probe changes. Keys must start with <code>header.</code>, <code>query.</code> or <code>body.</code>; the runner applies exactly those three (a <code>path.</code> key validates but is ignored, so it is refused here). Values are the probe value, e.g. <code>https://evil.example</code> or a second-tenant id.</p>
+<table>
+<tr><th>key</th><th>value</th></tr>
+{% for row in vals.mutates %}
+<tr><td><input name="mutate_key" value="{{ row.key }}" size="28" placeholder="header.Origin"></td>
+<td><input name="mutate_value" value="{{ row.value }}" size="50"></td></tr>
+{% endfor %}
+</table>
+
+<label>Matrix identities (one per line, at least 2 — e.g. tenant_a, tenant_b):<br>
+<textarea name="identities" rows="2" cols="40">{{ vals.identities }}</textarea></label><br>
+<label>Matrix objects (one per line, at least 1 — e.g. {id}):<br>
+<textarea name="objects" rows="2" cols="40">{{ vals.objects }}</textarea></label>
+</fieldset>
+
+<fieldset class="card">
+<legend><b>5. Paste a write-up (deterministic, offline — optional)</b></legend>
+<label>Write-up text (headings, a request block, the expected result):<br>
+<textarea name="writeup" rows="6" cols="90">{{ vals.writeup }}</textarea></label><br>
+<button type="submit" name="intent" value="extract">Extract into the form → review</button>
+<p class="muted">No model call and no network: it finds the first request, the category keywords and the expected/control sentences, then fills this same form. Nothing is saved until you press Save.</p>
+</fieldset>
+
+<fieldset class="card">
+<legend><b>6. Paste a raw request (deterministic, offline)</b></legend>
+<label>Request line, headers, blank line, body:<br>
+<textarea name="raw_request" rows="8" cols="90" placeholder="GET /api/orders/42 HTTP/1.1&#10;Host: shop.example.test&#10;Origin: https://shop.example.test&#10;&#10;">{{ vals.raw_request }}</textarea></label><br>
+<button type="submit" name="intent" value="parse">Parse request → fill method and mutate rows</button>
+<p class="muted">Only header/query/body <i>names</i> are used. Values (cookies, bearer tokens) are never copied into the card.</p>
+</fieldset>
+
+<fieldset class="card">
+<legend><b>7. Oracle and controls</b></legend>
+<label>Oracle type: <select name="oracle_type">
+{% for o in choices.oracle_types %}<option value="{{ o }}" {% if vals.oracle_type == o %}selected{% endif %}>{{ o }}</option>{% endfor %}
+</select></label><br>
+<label>Vulnerable when (expect):<br><textarea name="oracle_expect" rows="2" cols="80">{{ vals.oracle_expect }}</textarea></label><br>
+<label>Header name (only for <code>header_delta</code>):<br><input name="oracle_header" value="{{ vals.oracle_header }}" size="40" placeholder="X-Frame-Options"></label>
+<label> that header must be:
+<select name="oracle_header_expected">
+{% for e in ["present","absent"] %}<option value="{{ e }}" {% if vals.oracle_header_expected == e %}selected{% endif %}>{{ e }}</option>{% endfor %}
+</select></label>
+<p class="muted">A declared header policy is decidable from one observation; with no probe mutation it can only reach <i>candidate</i>, never <i>confirmed</i>.</p>
+<label>Content pattern (only for <code>content_match</code>):<br><textarea name="oracle_pattern" rows="2" cols="80" placeholder="(?i)Disallow:\s*/admin">{{ vals.oracle_pattern }}</textarea></label><br>
+<label>JSON path (dotted, e.g. <code>paths</code>): <input name="oracle_json_path" value="{{ vals.oracle_json_path }}" size="40"></label>
+<label>JSON contains (comma separated, optional): <input name="oracle_json_contains" value="{{ vals.oracle_json_contains }}" size="40"></label>
+<p class="muted">A content policy without a probe mutation is a medium <i>candidate</i>: one observation has no differential.</p>
+<label>Expected statuses (comma separated, e.g. <code>200,204</code>): <input name="oracle_expect_status" value="{{ vals.oracle_expect_status }}" size="20"></label>
+<label>Control statuses (e.g. <code>401,403</code>): <input name="oracle_control_status" value="{{ vals.oracle_control_status }}" size="20"></label><br>
+<label>Negative control (what a healthy target does):<br><textarea name="oracle_control" rows="2" cols="80">{{ vals.oracle_control }}</textarea></label><br>
+<label>Controls (one per line, at least 1):<br><textarea name="controls" rows="3" cols="80">{{ vals.controls }}</textarea></label><br>
+<label>References (one https URL per line, at least 1):<br><textarea name="references" rows="2" cols="80">{{ vals.references }}</textarea></label><br>
+<label>False-positive notes:<br><textarea name="false_positive_notes" rows="3" cols="80">{{ vals.false_positive_notes }}</textarea></label>
+</fieldset>
+
+<label><input type="checkbox" name="overwrite"> overwrite if this id already exists</label><br>
+<button type="submit" name="intent" value="save">Save card as draft</button>
+</form>
+{% endblock %}

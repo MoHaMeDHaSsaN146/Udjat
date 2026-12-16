@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %} — Priority review{% endblock %}
+{% block body %}
+<h1>Priority review</h1>
+<p>Review advisory applicability and operator context before using the pinned CISA Coordinator 2.0.3 decision table. Missing inputs stay unknown. EPSS/KEV describe external exploitation signals; findings require their own evidence.</p>
+{% if message %}<p>{{ message }}</p>{% endif %}
+{% for row in alerts %}
+<article><h2>{{ row.identifier }} — {{ row.ssvc.outcome }}</h2>
+<p>{{ row.software_name }} {{ row.version }} · {{ row.host }} · {{ row.confirmation }}</p>
+<p>Stored KEV flag: {{ row.is_kev }} · EPSS: {{ row.epss if row.epss is not none else "missing" }} · EPSS current enough for ranking: {{ row.epss_usable }}</p>
+<p>{{ row.ssvc.version }}</p><ul>{% for reason in row.ssvc.reason %}<li>{{ reason }}</li>{% endfor %}</ul>
+<form method="post"><input type="hidden" name="alert_id" value="{{ row.id }}">{% for key,values in options.items() %}<label>{{ key }} <select name="{{ key }}">{% for value in values %}<option value="{{ value }}" {% if row.ssvc.inputs[key]==value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>{% endfor %}<label>Operator <input name="actor" value="operator"></label><button>Save local review</button></form>
+<details><summary>Sources and freshness</summary><pre>{{ row.sources | tojson(indent=2) }}</pre></details></article>
+{% else %}<p>No stored advisories for this project. Existing Watchlist sync supplies OSV/EPSS/KEV data; this page does not fetch feeds. Reviews begin with unknown inputs.</p>{% endfor %}
+<h2>Graph hypotheses</h2><p>{{ graph.coverage }} Depth cap {{ graph.depth_cap }}, path cap {{ graph.path_cap }}, excluded edges {{ graph.excluded_edges }}.</p>
+{% for path in graph.paths %}<details><summary>Services {{ path.services | join(" → ") }} · confidence {{ path.confidence if path.confidence is not none else "unknown" }}</summary><pre>{{ path | tojson(indent=2) }}</pre></details>{% else %}<p>No service paths with an allowed origin are available.</p>{% endfor %}
+{% endblock %}

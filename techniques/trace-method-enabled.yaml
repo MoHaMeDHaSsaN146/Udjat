@@ -1,0 +1,32 @@
+id: trace-method-enabled
+title: "TRACE echoes the request back"
+category: CONFIG
+severity: low
+safety_class: read_only
+preconditions:
+  - route_reachable
+endpoint_archetype: method_surface
+probe:
+  type: http
+  method: TRACE
+  mutate:
+    header.X-Udjat-Canary: "{marker}"
+oracle:
+  type: reflection
+  expect: "the response body repeats a canary header value sent in the request"
+  control: "the same route answers 405/501, or answers 200 without the canary"
+controls:
+  - "one request with Max-Forwards: 0 and one canary header; no body"
+  - "a 2xx alone is not an echo: the canary value must come back"
+  - "the echo is never chained into another request"
+false_positive_notes: >
+  Many servers answer TRACE with a 200 and no body, which is not an echo.
+  A proxy that reflects arbitrary headers in an error page looks similar but
+  is a different bug; the canary has to be the header this probe sent.  In a
+  browser the response is unreadable from a page, so the impact is on
+  intermediaries and legacy clients, not on a same-origin script.
+references:
+  - "https://www.rfc-editor.org/rfc/rfc9110.html"
+  - "https://portswigger.net/research/trace-desync-attack"
+lab_fixture: labs/techniques/fixtures/trace-method-enabled.json
+tier: tested

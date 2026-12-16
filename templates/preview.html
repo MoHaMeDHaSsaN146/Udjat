@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %} — Scan preview{% endblock %}
+{% block body %}
+<h1>Scan preview <span class="muted">{{ preview_name }}</span></h1>
+<p class="muted">Read-only — nothing started, nothing written.</p>
+<div class="card">
+<h3>Scope (would be resolved as)</h3>
+<p class="muted">{{ preview.scope_note }}</p>
+<pre>{% for l in preview.scope_preview %}{{ l }}
+{% endfor %}</pre>
+<p>Profile <b>{{ preview.profile }}</b> ({{ preview.workers }} collectors at once) —
+ETA <b>~{{ preview.eta_total }}s</b></p>
+</div>
+<div class="card">
+<h3>Tier plan (each tier runs together, tiers in order)</h3>
+{% for tier in preview.tiers %}
+<p><b>Tier {{ loop.index0 }}</b> <span class="muted">(~{{ preview.tier_etas[loop.index0] }}s — slowest of the tier)</span><br>
+{% for c in tier %}<code>{{ c }}</code> (~{{ preview.per_collector[c] }}s){% if not loop.last %}, {% endif %}{% endfor %}</p>
+{% endfor %}
+</div>
+<div class="card">
+<h3>Binaries</h3>
+<table>
+<tr><th>collector</th><th>found</th><th>missing (fallback used)</th></tr>
+{% for b in preview.binaries %}
+<tr><td><code>{{ b.collector }}</code></td>
+<td class="muted">{{ b.found|join(", ") or "—" }}</td>
+<td>{{ b.missing|join(", ") or "—" }}</td></tr>
+{% endfor %}
+</table>
+</div>
+<div class="card">
+<h3>Adapter contracts (17.6 — from the pinned help-probe snapshot)</h3>
+<table>
+<tr><th>tool</th><th>approved version</th><th>path</th><th>required flags</th><th>state</th></tr>
+{% for a in preview.adapter_contracts %}
+<tr><td><code>{{ a.name }}</code></td>
+<td>{{ a.approved_version or "not probed yet" }}</td>
+<td class="muted">{{ a.approved_path or "—" }}</td>
+<td class="muted">{{ a.required|join(", ") or "—" }}</td>
+<td>{% if a.disabled %}<b>DISABLED (contract drift)</b>{% elif a.pending_review %}drift pending review{% else %}ok{% endif %}</td></tr>
+{% endfor %}
+</table>
+<p class="muted">{{ preview.adapter_claim }}</p>
+</div>
+<p><a href="/projects/{{ preview_name }}/scan{% if target %}?input={{ target }}{% endif %}"><button class="primary">Back to start it for real</button></a></p>
+{% endblock %}

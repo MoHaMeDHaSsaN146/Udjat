@@ -1,0 +1,23 @@
+id: padding-oracle
+category: CRYPST
+trigger:
+  indicator: "a flipped ciphertext byte gets a different error than random bytes"
+  context: "an endpoint that decrypts a caller-supplied ciphertext and reports padding failures distinctly"
+keywords: ["capabilitypaddingoracleprobe", "padding-oracle", "cbc", "ciphertext", "crypto"]
+technique: "The operator supplies one ciphertext the application accepts. Send it unchanged, with one bit flipped in the last block, and as random bytes. A distinct error for the flipped value that the random value does not produce is a candidate: the endpoint is telling the caller the padding was wrong. No plaintext is recovered."
+tool_hint: "curl -s 'https://<target>/api/decrypt?token=<original>' ; curl -s 'https://<target>/api/decrypt?token=<flipped>'"
+confidence: medium
+severity: high
+auto_try: false
+requires_second_confirmation: true
+source: "OWASP WSTG-CRYP-02 (padding oracle), read 2026-11-28"
+notes: "Gated and bounded to three requests with an operator-supplied ciphertext. No plaintext is recovered and no value is accepted as authentic."
+steps:
+  - "Start from the capability finding; it names the three answers."
+  - "Repeat in the lab with the same three values."
+  - "Report the differential; exploitation is a separate, manual cryptanalysis."
+verification:
+  true_positive: "The flipped value produces an error the random value does not."
+  false_positive: "A single generic error for all three values."
+references:
+  - "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/09-Testing_for_Weak_Cryptography/02-Testing_for_Padding_Oracle"

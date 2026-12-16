@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %} — New scan{% endblock %}
+{% block body %}
+<div class="hero">
+<h2>What are we testing today?</h2>
+<p>Paste a domain, URL, IP, or CIDR — Udjat figures out the rest.</p>
+<form method="post" action="/start" onsubmit="document.getElementById('startveil').hidden=false">
+<input type="text" name="target" value="{{ target }}" placeholder="example.com — or https://staging.example.com/app" required>
+<br><br>
+<label class="muted">Project name (optional): <input name="name" value="{{ name }}" placeholder="defaults to target"></label>
+<br><br>
+<label class="muted">Request headers: <select name="header_profile">
+<option value="">— none —</option>
+{% for p in header_profiles %}<option value="{{ p.id }}" {% if p.id == header_profile %}selected{% endif %}>{{ p.name }}{% if p.required %} · required{% endif %}</option>{% endfor %}
+</select></label>
+<p class="muted">Applied to every request this project sends; a required profile skips tools that cannot carry it. <a href="/headers">Create or edit header profiles</a>.</p>
+<button type="submit" class="primary">Continue →</button>
+</form>
+{% if error %}<p><b>Couldn't use that:</b> {{ error }}</p>{% endif %}
+<div class="scan-veil" id="startveil" hidden>
+<div class="scan-orb"></div>
+<p><b>Figuring out the target…</b></p>
+<p class="muted">parsing, then scope and modules</p>
+</div>
+</div>
+<div class="card">
+<h3>What happens next</h3>
+<p class="muted">1 · You pick <b>Full scan</b> (everything reachable) or <b>Custom scope</b> (you list exactly what is in scope).
+2 · If you entered a domain, you choose whether subdomains are included.
+3 · Pick the recon modules, start, and watch it live.</p>
+</div>
+{% endblock %}
