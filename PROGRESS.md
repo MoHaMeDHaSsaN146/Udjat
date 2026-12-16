@@ -10234,3 +10234,11 @@ Kali `192.168.211.128`، المشروع `truelayer-vdp-anubis`. مشروع من�
     (≈5 rps) وبدون `active_web`/`active_web_safe` في مرحلة الـrecon. لسه مفيش فحص شامل
     مكتمل؛ الـcontent_discovery على مضيفات SPA (bitoasis.net/www/maintenance) لسه محتاج
     wildcard-aware scan (البرنامج بيتخطاها بسبب baseline 200).
+- 2026-12-16 (بعد ما الأوبريتور أكد إن الموقع شغال في المتصفح): اتضح إن Cloudflare بتبلوك
+  curl/HeadlessChrome UA مش الـIP نفسه؛ Chromium عادي (UA متصفح) وPython urllib الاتنين
+  بيرجّعوا 200 على `/en/home` وswagger. الـbudget اتبقى لـ`rate 5.0, burst 2, inflight 2`
+  على المشروعين واتشغل:
+  - bitoasis-vdp scan 12 (PID 627035، `/tmp/fullscan_20261216b.log`): كل الـ49 collectors،
+    `--perf-profile low`، `UDJAT_CONTENT_CHUNKS_PER_HOST=10`.
+  - coindcx-vdp scan 8 (PID 627443، `/tmp/coindcx_full_20261216.log`): نفس الإعداد على
+    `coindcx.com` (140 host / 37 alive / 393 endpoint قبل التشغيل).
