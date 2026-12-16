@@ -10206,3 +10206,31 @@ Kali `192.168.211.128`، المشروع `truelayer-vdp-anubis`. مشروع من�
     إعادة الاستخدام محمية (مفيش replay bug).
   - اختبار ربط التوكن بالإيميل محتاج توكن جديد يتجرب الأول بإيميل مختلف قبل الإيميل الصح
     (بعد الاستهلاك مفيش فرق). منعًا لـ`Attempt limit` مفيش بروبات إضافية.
+- 2026-12-16 — محاولة "فحص شامل" (scan 11):
+  - اتشغل `python3 -m app.cli --target bitoasis.net --project bitoasis-vdp --collectors all
+    --perf-profile balanced` (49 collector في 5 tiers، كل الـcollectors اللي متشغلتش قبل كده)
+    بالـbudget الحالي 25/s (burst 6, inflight 20).
+  - بعد ~40 ثانية Cloudflare حظر الـIP `95.173.219.114`: `403 Attention Required! /
+    Sorry, you have been blocked` على `bitoasis.net/en/home` و`api.bitoasis.net/doc/swagger.json`
+    وكل bitoasis. الـscan 11 اتقتل (PID 624546) عشان ما يزودش الحظر.
+  - اللي خلص قبل القتل: `github_recon` 20 finding، `browser_discovery` 1 (opened=1)،
+    `osint_dorks` 10، `mail_hygiene` 1 (spf=weak dmarc=healthy dkim=google)، `subdomain_enum` 34،
+    `github_actions_audit` 0، `interactive_discovery` 0، `pathways` 0؛ و`active_web`،
+    `active_web_safe`، `osint_emails` كانوا `running`. الـtrigger المرجح: `active_web`/
+    `active_web_safe` (probes شبه حقن) على 25 rps — مش رابط واحد. الدرس: ممنوع `active_web`
+    في موجة الـrecon أو الـrate العالي ده.
+  - مراجعة كل الـfindings الفريدة (787): غير-INFO مفيش غير 9 `js_secret` "possible
+    aws_access_key" على Zendesk (support/knowledgecenter — بره النطاق، false positive غالبًا) +
+    1 `client_storage` (sessionId). الـ11 `pii_exposure` كلهم صفحات/CSS في Zendesk (masked
+    `**8383`) — ضوضاء. الـ16 `discovered_param` = بارام `id` وهمي على مسارات bitoasis +
+    `q` بتاع بحث Zendesk. الـ29 `js_sink` = lottie/tradingview vendor + jquery في Zendesk.
+    الـ522 endpoint فريد: 393 منهم على support.bitoasis.net (Zendesk بره النطاق)، والباقي
+    robots/sitemap/JS bundles/CF error CSS — مفيش مسار مخفي جديد غير المعروفين.
+  - ملاحظة لاحقة (08:54 UTC): الـIP العام بقى `149.34.249.87` — نفس /24 بتاع
+    `149.34.249.108` اللي اتحظر 24 ساعة من أمس 18:24 UTC (الحظر لسه ساري لحد ~18:24 UTC
+    النهاردة). فسبب الـ403 الحالي غير مؤكد: يحتمل يكون الحظر القديم على الـ/24 مش السكان
+    الجديد. للتأكد لازم IP مختلف (مش 149.34.249.x).
+  - مطلوب: IP جديد (أو انتظار رفع الحظر) ثم إعادة المحاولة بمراحل وبـrate منخفض
+    (≈5 rps) وبدون `active_web`/`active_web_safe` في مرحلة الـrecon. لسه مفيش فحص شامل
+    مكتمل؛ الـcontent_discovery على مضيفات SPA (bitoasis.net/www/maintenance) لسه محتاج
+    wildcard-aware scan (البرنامج بيتخطاها بسبب baseline 200).
