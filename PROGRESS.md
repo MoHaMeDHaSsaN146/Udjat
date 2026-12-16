@@ -10242,3 +10242,15 @@ Kali `192.168.211.128`، المشروع `truelayer-vdp-anubis`. مشروع من�
     `--perf-profile low`، `UDJAT_CONTENT_CHUNKS_PER_HOST=10`.
   - coindcx-vdp scan 8 (PID 627443، `/tmp/coindcx_full_20261216.log`): نفس الإعداد على
     `coindcx.com` (140 host / 37 alive / 393 endpoint قبل التشغيل).
+- 2026-12-16 — تنظيف GitHub (`MoHaMeDHaSsaN146/Udjat`): اتعمل commit جديد orphan (`21cc4b0`)
+  فيه 992 ملف = runtime code بس (`app`, `techniques`, `templates`, `playbooks`,
+  `playbooks_chains`, `wordlists`, `scripts`, `config`, `requirements*.txt`,
+  `program.yaml.example`, `README.md`, `.gitignore`, `.gitattributes`). اتشال من الريبو:
+  `PROGRESS.md`, `AGENTS.md`, `docs/`, `tests/`, `labs/`, `curriculum/`, `dossiers/`,
+  `playbooks_drafts/`, `agent work/`, `Logo/`، وكل تقارير/برومبتات/سجلات. اتعمل force-push
+  لـ`main` وحذف البرانشات القديمة (`clean-snapshot-2026-11-14`,
+  `precision-review-2026-11-15`)؛ `git ls-remote` بقى main=`21cc4b0` بس. فحص أسرار على
+  الشجرة النظيفة: مفيش مفاتيح/توكنات حقيقية (المطابقات الوحيدة: Medium handle في README
+  و2 AWS example keys في `app/capabilities/secret_pattern_probe.py`). تم اختبار الشجرة
+  النظيفة على كالي (`git archive clean-main` — `--list-collectors` و`load_playbooks` =
+  140 playbook). ملاحظة: الـlocal repo لسه فيه التاريخ القديم كنسخة احتياطية.
