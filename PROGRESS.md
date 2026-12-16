@@ -10272,3 +10272,25 @@ Kali `192.168.211.128`، المشروع `truelayer-vdp-anubis`. مشروع من�
   feroxbuster، فمش هتتسجل endpoints وهمية زي `/.git` و`/.env` على coindcx. اختبارات:
   `tests/test_content_nikto_collectors.py` و`tests/test_content_discovery_resume.py`.
 - **قرار**: لم نضف `!support.bitoasis.net` إلى `.scope` (بناءً على طلب الأوبريتور).
+
+**التحقق والتشغيل على Kali (2026-12-16):**
+- اختبارات focused للـ4 إصلاحات OK؛ ثم `update_docs.py` و`--check` = `Documentation is current.`؛
+  ثم full suite من المشاركة (`/tmp/fullsuite_20261216.log`): **5089 اختبار في 2684.457s — OK (skipped=2)**.
+- commit محلي على `precision-review-2026-11-15`: `abc5f4e` (13 ملف) — **لم يُدفع**.
+- العمليتان القديمتان اتقتلوا (PIDs 627035/627443) ثم resume بـ`--perf-profile low`:
+  `bitoasis-vdp` scan 12 (PID 644292) و`coindcx-vdp` scan 8 (PID 644293).
+- **bitoasis-vdp scan 12**: `partial` (09:00:09Z→15:24:49Z)، 640 finding (INFO 496، CONFIG 144)،
+  75 اقتراح playbook (كلها `suggested`)، 34 checkpoint `done` و15 `partial`.
+- **coindcx-vdp scan 8**: `partial` (09:00:58Z→16:14:24Z)، 1269 finding (INFO 1020، CONFIG 249)،
+  155 اقتراح playbook (كلها `suggested`)، 36 checkpoint `done` و13 `partial`.
+- أسباب الـ`partial` متسجلة في `scan_checkpoints.detail`: أدوات بترفض لعدم قدرتها على تحميل الهيدر
+  (`HEADER NOT APPLIED`: asnmap/nikto/gowitness/graphql-cop/hakoriginfinder/theharvester)،
+  وأدوات `BUDGET BLOCKED` (لا يوجد transport مشترك للـper-request budget)، وحدود browser/interactive
+  discovery، و`tech_fingerprint` timeout 124 (whatweb بطيء).
+- `dns_recon` خلص في الاتنين بسرعة (bitoasis 24 finding، coindcx 26)؛ `tech_fingerprint` تخطى
+  مضيفات third-party CNAME؛ `content_discovery` في bitoasis سجل **0** endpoint بـ403. لكن scan 8
+  (coindcx) لسه فيه **53 endpoint قديم بـ403** من أول تشغيل قبل الإصلاح (الـcheckpoint كان `done`
+  فمش اتشغّل تاني) — لم نعمل cleanup للـDB.
+- **مفيش أي تنفيذ/تعديل**: كل الاقتراحات `suggested`، `auto_try=false`، mutation policy `deny`.
+- **لسه خارج الريبو**: commit GitHub القديم `c6105f9` لسه متاح بالرابط المباشر؛ المسح الكامل
+  محتاج الأوبريتور يمسح ريبو `MoHaMeDHaSsaN146/Udjat` ويعيد إنشاءه فاضي، وبعدها نرفع `clean-main`.
