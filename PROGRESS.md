@@ -10197,3 +10197,12 @@ Kali `192.168.211.128`، المشروع `truelayer-vdp-anubis`. مشروع من�
   `learn`/`www.learn` → 503؛ مفيش CNAME على أي منهم. مفيش أي بروب إضافي على
   `confirmIpAddress` (حفاظًا على Attempt limit). الفتحة الحقيقية المتبقية الوحيدة = verify-ip
   replay/binding ومحتاجة لينك الإيميل (email+token) من غير فتحه.
+- 2026-12-16 — اختبار لينك verify-ip الحقيقي (token `te5n…5gm`، من غير فتح اللينك في متصفح):
+  - `confirmIpAddress(email, token)` مرة واحدة من كالي (IP `95.173.219.114`) → `200`
+    `{"key":"OK","message":"Login was successfully confirmed, please sign in again."}`
+    (الطلب المعلّق اتأكد).
+  - إعادة إرسال نفس الطلب بعد ~6 ثواني → `200` `{"key":"REQUEST_NEW_VALIDATION",
+    "message":"There is no login request to be confirmed."}` → التوكن **single-use**؛
+    إعادة الاستخدام محمية (مفيش replay bug).
+  - اختبار ربط التوكن بالإيميل محتاج توكن جديد يتجرب الأول بإيميل مختلف قبل الإيميل الصح
+    (بعد الاستهلاك مفيش فرق). منعًا لـ`Attempt limit` مفيش بروبات إضافية.
