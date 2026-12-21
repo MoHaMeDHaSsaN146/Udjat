@@ -516,7 +516,7 @@
 - `app/collectors/gateway.py` — Metered loopback gateway: the only transport an external crawler may use.
 - `app/collectors/github_actions_audit.py` — github_actions_audit: GitHub Actions attack-surface audit (gato-equivalent).
 - `app/collectors/github_recon.py` — github_recon: GitHub-surface recon for the target (API search + gitleaks).
-- `app/collectors/graphql_detect.py` — graphql_detect: probe common paths, confirm via introspection query.
+- `app/collectors/graphql_detect.py` — graphql_detect: probe common paths, confirm the path answers a `{__typename}` POST.
 - `app/collectors/graphql_scan.py` — graphql_scan: bounded graphql-cop audit of endpoints graphql_detect confirmed.
 - `app/collectors/interactive_discovery.py` — interactive_discovery: opt-in, one-shot form interaction.
 - `app/collectors/js_analysis.py` — js_analysis: fetch pages + same-domain JS, extract the attack-surface graph.

@@ -15,6 +15,7 @@ import urllib.parse
 from unittest.mock import patch
 
 from app import checks, db, playbook_engine
+from app.collectors import graphql_detect
 from test_regressions import ProjectCase
 
 
@@ -105,7 +106,7 @@ class GraphqlProbeTests(ProjectCase):
         return {"hostname": "example.test", "endpoint_path": "/graphql",
                 "category": "CONFIG", "kind": "graphql",
                 "value": "GraphQL endpoint http://example.test/graphql "
-                         "(introspection answered 200)",
+                         "(typename probe answered 200; introspection not tested)",
                 "raw_json": "{}", "scan_id": db.create_scan(self.project.db_path)}
 
     def _run(self, fake, inputs=None):
@@ -244,11 +245,39 @@ class IisProbeTests(ProjectCase):
         lib = _lib()
         finding = {"hostname": "example.test", "kind": "graphql",
                    "value": "GraphQL endpoint http://example.test/graphql "
-                            "(HTTP 200, introspection answered)",
+                            "(typename probe answered 200; introspection not tested)",
                    "category": "CONFIG", "endpoint_path": None,
                    "raw_json": "{}"}
         score, _ = playbook_engine.match_score(
             lib["graphql-introspection-exposure"], finding)
+        self.assertGreaterEqual(score, playbook_engine.SUGGEST_THRESHOLD)
+
+
+class GraphqlDetectLabelTests(ProjectCase):
+    """graphql_detect proves an endpoint with {__typename}, not introspection."""
+
+    def test_finding_label_does_not_claim_introspection(self):
+        body = '{"data":{"__typename":"Query"}}'
+        with patch.object(graphql_detect, "_alive_targets",
+                          return_value=["example.test"]), \
+             patch.object(graphql_detect, "_base_for",
+                          return_value="https://example.test"), \
+             patch.object(graphql_detect, "_post_json",
+                          return_value=(200, body)):
+            findings = graphql_detect.run(self.project, self.root)
+        self.assertEqual(len(findings), 1)
+        value = findings[0].value
+        self.assertEqual(
+            value,
+            "GraphQL endpoint https://example.test/graphql "
+            "(typename probe answered 200; introspection not tested)")
+        self.assertNotIn("introspection answered", value)
+        # The endpoint finding still feeds the approval-gated introspection card.
+        score, _ = playbook_engine.match_score(
+            _lib()["graphql-introspection-exposure"],
+            {"hostname": "example.test", "kind": "graphql", "value": value,
+             "category": "CONFIG", "endpoint_path": None,
+             "raw_json": findings[0].raw_json or "{}"})
         self.assertGreaterEqual(score, playbook_engine.SUGGEST_THRESHOLD)
 
 

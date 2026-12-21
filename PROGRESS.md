@@ -1,5 +1,80 @@
 # PROGRESS.md — Udjat build log
 
+## 2026-12-21 — محاولة dirs على المضيفات الجديدة (Buffy، بدون تعديل كود)
+
+**الطلب:** محاولة الوصول للمسارات/الـdirs على كل الصب-دومينز الجديدة اللي ظهرت في جولة سطح الهجوم.
+**التفاصيل في `agent work/Buffy/round-2026-12-21/REPORT.md` §6.**
+
+- **442 طلب GET** (437 مسار على 8 مضيفات + 2 retry لـ`favicon.ico` بعد timeout + 3 فحص CF)
+  بالهيدر `X-HackerOne-Research: anubis_x`، ~1.3 ث/مسار. اتنفذت من الويندوز بـcurl لأن
+  كالي كان مقطوع عن الشبكة (VMware NAT Service متوقف)؛ مفيش Python على ويندوز.
+- **stream / stream-spot / mercury-socket-publisher** (76/78/78 مسار): كلها 404 Express
+  `Cannot GET` ما عدا `/health` المعروف ⇒ مفيش مسارات مخفية.
+- **tokonomics-service / public** (72/77): كلها 404 JSON؛ `/.env` و`/.git/HEAD` = 403
+  Cloudflare WAF "Sorry, you have been blocked" على المضيفين (حجب edge، مش التطبيق) — مفيش bypass.
+- **chart / trade-chart** (21 لكل): كل المسارات SPA HTML 200 (soft-404) ما عدا
+  `/build/js/main.min.js` (JS حقيقي معروف) ⇒ مفيش config/env.
+- **trade** (14): كله 302 → `https://coindcx.com/futures/`.
+- **chart-preprod / trade-chart-preprod / mercury-cefi-bff-node:** CF 403 من أول طلب — متفحصوش.
+- **النتيجة:** مفيش dirs/endpoints مخفية جديدة، مفيش finding. الخام في `dirscan_*.tsv` و`dirscan_logs/`.
+
+## 2026-12-21 — جولة مسح سطح الهجوم على CoinDCX + BitOasis (Buffy، بدون تعديل كود)
+
+**الطلب:** مراجعة شاملة لكل اللي اتلقى في `coindcx-vdp` و`bitoasis-vdp` لأسطح هجوم أكتر،
+مع تجارب قراءة-فقط عند الشك. **التفاصيل في `agent work/Buffy/round-2026-12-21/REPORT.md`.**
+
+- **68 طلب** (63 GET + 5 GraphQL queries مجهولة) على أهداف داخل النطاق فقط، ~1.5 ث/طلب،
+  بالهيدر `X-HackerOne-Research: anubis_x`، مفيش redirects اتبعتت ولا WAF bypass ولا حسابات.
+- **مضيفات جديدة حية مش في قواعد المشروعين (CoinDCX):** `trade.coindcx.com` (302 لـ/futures)،
+  `chart.coindcx.com` (200 نفس تطبيق الشارت)، `chart-preprod.coindcx.com` و
+  `trade-chart-preprod.coindcx.com` و`mercury-cefi-bff-node.coindcx.com` (CF 403)،
+  `mercury-socket-publisher.coindcx.com` (Express/istio-envoy على AWS ELB؛ `/health` 200 و
+  Socket.IO شغال)، `stream-spot.coindcx.com` (نفس الـELB؛ docs بتذكره). كان في الـDB:
+  `stream.coindcx.com` بدون endpoints، والتحقق: `/health`=`{"isRedisHealthy":true}` + Socket.IO.
+- **Socket.IO Origin:** `Origin: https://evil.example` → 403 `origin not allowed`؛
+  `https://coindcx.com` → 200 ⇒ الـallowlist شغالة، مفيش مشكلة CORS/origin.
+- **نتائج تانية:** `public.coindcx.com/health` بيكشف 3 booleans بس؛
+  `tokonomics-service.coindcx.com` كل المسارات 404 JSON (`status:200` جوه الجسم — عدم اتساق بسيط)؛
+  `wss/wss2.bitoasis.net` بترجع 400 JSON بإرجاع نفس الهيدرات (مش ثغرة)؛
+  GraphQL المجهول: 4 queries بيانات عامة و`AppWidgets` = 400 INTERNAL_SERVER_ERROR
+  (رسالة JS خامة — Low/Informational)؛ Swagger بيتواسيس: 27 path بدون تغيير؛
+  `trade-chart main.min.js` مفيهوش أسرار و`.map` بيرجع SPA HTML (soft-404) ⇒ suggestion
+  `js-sourcemap-publicly-served` false positive.
+- **لا ثغرة جديدة مؤكدة.** المضيفات اللي CF 403 متخطّتش، والأطراف الثالثة متلمستش.
+  **التالي:** إضافة المضيفات الجديدة لنطاق السكان، ولو المشغّل يقدر يفتح
+  `mercury-cefi-bff-node.coindcx.com` من متصفحه يبعت الرد.
+
+## 2026-12-21 — جولة فحص لوجيك الفلو على TrueLayer/Zimpler (Buffy، مشروع `truelayer-vdp-buffy`)
+
+**الطلب:** جولة إضافية تدور على مشاكل في منطق الفلو (مين يقدر يعمل إيه) مع تجارب آمنة بدون
+حذف/تعطيل. **بدون تعديل كود.**
+
+- **58 طلب** (54 GET + 4 محاولات `POST /register`، واحدة نجحت): 1.1 ث/طلب، بالهيدر
+  `X-Intigriti-Username: anubis_x`. صفر طلب على `mcp-auth.truelayer.com`/`signin.truelayer.com`
+  (deny) أو `zimpler.okta.com`.
+- **Zimpler:** `POST identify.zimpler.com/api/identify` anonymous session + bearer `s` في
+  الرابط = session fixation محتمل (بعد BankID). محتاج BankID اختباري ⇒ **غير مثبت**.
+  postMessage substring + `return_url` لسه محجوب وراء جلسة `msg.bank.auth` بـredirect.
+- **MCP OAuth (T1 من الدوسيه): سليم.** DCR بيقبل loopback بس (وcallback معروف 403 "own
+  service")؛ `/authorize` بيفرض PKCE S256 وstate وscope وresource، ويرفض أي
+  redirect_uri غير مطابق؛ الأخطاء بترجع للـredirect_uri مع `state`/`iss`. سجّلنا عميل
+  اختبار واحد loopback (`intigriti-vdp-anubis-test`). `/login` → 302 لـ`mcp-auth` (مستثنى)
+  ⇒ وقفنا.
+- **TrueLayer login-api:** session/error endpoints بترفض المجهول (401/403/400) بدون تسريب.
+  **HPP:** bundle بياخد `return_uri` من الـURL ويبعته للـAPI؛ التحقق من السيرفر غير معروف؛
+  وفيه منطق بيئات preview/`t7r.dev` جوه bundle الإنتاج (ملاحظة).
+- **لا finding جديد.** التفاصيل: `TrueLayer-VDP-Buffy-2026-12-13.md` §10؛
+  الدوسيه محدّث بنتيجة T1.
+
+## 2026-12-21 — تصحيح تسمية `graphql_detect` (بدون ادعاء introspection)
+
+**الطلب:** إصلاح finding الـGraphQL اللي كان بيكتب `(introspection answered 200)` رغم إن البروب كان `{__typename}` بس.
+
+- **السبب:** `api.bitoasis.net/graphql` طلع Apollo Server بيرفض الـintrospection صراحةً (`__schema`/`__type` → `GRAPHQL_VALIDATION_FAILED`)، فالـfinding كانت false positive بسبب التسمية.
+- `app/collectors/graphql_detect.py`: القيمة بقت `GraphQL endpoint <url> (typename probe answered <code>; introspection not tested)` + تحديث الـdocstring. البروب نفسه ما اتغيرش.
+- `tests/test_a25_wiring.py`: تحديث الـfixtures + اختبار جديد `GraphqlDetectLabelTests` يتأكد إن الـlabel ما بيقولش "introspection answered" وإن الـplaybook المقترح لسه بيتطابق.
+- **Full suite (Kali، 2026-12-21):** `Ran 5090 tests in 3562.373s` — OK (skipped=3)، EXIT=0.
+
 ## 2026-12-15 — إصلاح عيوب الأداة اللي اتأكدت في مراجعة 13–14 ديسمبر
 
 **الطلب:** خلّص كل المشاكل المؤكدة من مراجعة الزمايل، وجربها. **التفاصيل في

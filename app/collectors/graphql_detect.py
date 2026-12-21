@@ -1,8 +1,10 @@
-"""graphql_detect: probe common paths, confirm via introspection query.
+"""graphql_detect: probe common paths, confirm the path answers a `{__typename}` POST.
 
-Detection ONLY: one tiny `{__typename}` POST per candidate path. No schema
-dump, no mutation testing — those become the graphql-introspection-exposure
-playbook suggestion. Pure HTTP recon (same discipline as the crawler).
+Detection ONLY: one tiny `{__typename}` POST per candidate path. That probe is
+NOT an introspection query: it only proves a GraphQL endpoint answered. Schema
+introspection is tested later by the approval-gated graphql-introspection-exposure
+check. No schema dump, no mutation testing. Pure HTTP recon (same discipline as
+the crawler).
 """
 
 from __future__ import annotations
@@ -105,7 +107,8 @@ def run(project: Project, workdir: Path) -> list[Finding]:
             if code == 200 and isinstance(payload, dict) and isinstance(payload.get("data"), dict) and isinstance(payload["data"].get("__typename"), str):
                 findings.append(Finding(
                     hostname=host, category="CONFIG", kind="graphql",
-                    value=f"GraphQL endpoint {url} (introspection answered {code})",
+                    value=(f"GraphQL endpoint {url} (typename probe answered "
+                           f"{code}; introspection not tested)"),
                     raw_json=json.dumps({"url": url, "status": code,
                                          "snippet": body[:300]})))
                 break  # one confirmed endpoint per host is enough

@@ -4417,10 +4417,10 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_post_json(url: str, payload: dict)` | 30 | راجع التنفيذ والـcallers في الملف. |
-| `_base_for(host: str)` | 50 | راجع التنفيذ والـcallers في الملف. |
-| `_alive_targets(project: Project)` | 62 | Probe alive hosts first; when liveness is still unknown (e.g. this |
-| `run(project: Project, workdir: Path)` | 76 | راجع التنفيذ والـcallers في الملف. |
+| `_post_json(url: str, payload: dict)` | 32 | راجع التنفيذ والـcallers في الملف. |
+| `_base_for(host: str)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `_alive_targets(project: Project)` | 64 | Probe alive hosts first; when liveness is still unknown (e.g. this |
+| `run(project: Project, workdir: Path)` | 78 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/collectors/graphql_scan.py
 
@@ -7610,30 +7610,31 @@
 
 | الدالة / method | السطر | الوصف |
 |---|---:|---|
-| `_lib()` | 21 | راجع التنفيذ والـcallers في الملف. |
-| `A25AppliesToTests.test_shipped_declarations(self)` | 28 | راجع التنفيذ والـcallers في الملف. |
-| `A25AppliesToTests.test_iis_fires_on_a_real_tech_finding(self)` | 40 | راجع التنفيذ والـcallers في الملف. |
-| `A25AppliesToTests.test_iis_without_tech_data_fails_closed(self)` | 51 | راجع التنفيذ والـcallers في الملف. |
-| `A25AppliesToTests.test_kind_gates_keep_seeds_green_and_block_others(self)` | 60 | راجع التنفيذ والـcallers في الملف. |
-| `_GraphqlHTTP.__init__(self, mode='vulnerable')` | 83 | راجع التنفيذ والـcallers في الملف. |
-| `_GraphqlHTTP.__call__(self, method, url, **kwargs)` | 87 | راجع التنفيذ والـcallers في الملف. |
-| `GraphqlProbeTests._finding(self)` | 104 | راجع التنفيذ والـcallers في الملف. |
-| `GraphqlProbeTests._run(self, fake, inputs=None)` | 111 | راجع التنفيذ والـcallers في الملف. |
-| `GraphqlProbeTests.test_confirmed_on_one_bounded_post(self)` | 117 | راجع التنفيذ والـcallers في الملف. |
-| `GraphqlProbeTests.test_200_without_schema_is_not_found_after_both_attempts(self)` | 127 | راجع التنفيذ والـcallers في الملف. |
-| `GraphqlProbeTests.test_both_transport_failures_are_inconclusive(self)` | 134 | راجع التنفيذ والـcallers في الملف. |
-| `GraphqlProbeTests.test_url_required_and_scope_enforced(self)` | 140 | راجع التنفيذ والـcallers في الملف. |
-| `GraphqlProbeTests.test_registry_whitelist_and_playbook(self)` | 150 | راجع التنفيذ والـcallers في الملف. |
-| `_IisHTTP.__init__(self, tilde_code=None)` | 165 | راجع التنفيذ والـcallers في الملف. |
-| `_IisHTTP.__call__(self, method, url, **kwargs)` | 169 | راجع التنفيذ والـcallers في الملف. |
-| `IisProbeTests._finding(self)` | 184 | راجع التنفيذ والـcallers في الملف. |
-| `IisProbeTests._run(self, fake, inputs=None)` | 190 | راجع التنفيذ والـcallers في الملف. |
-| `IisProbeTests.test_differential_is_inconclusive_and_bounded(self)` | 196 | راجع التنفيذ والـcallers في الملف. |
-| `IisProbeTests.test_identical_statuses_are_not_found(self)` | 208 | راجع التنفيذ والـcallers في الملف. |
-| `IisProbeTests.test_blank_url_falls_back_to_base_detection(self)` | 216 | راجع التنفيذ والـcallers في الملف. |
-| `IisProbeTests.test_unreachable_base_is_an_error(self)` | 225 | راجع التنفيذ والـcallers في الملف. |
-| `IisProbeTests.test_registry_whitelist_and_playbook(self)` | 235 | راجع التنفيذ والـcallers في الملف. |
-| `IisProbeTests.test_graphql_playbook_keeps_firing_for_lab_suggestion(self)` | 243 | راجع التنفيذ والـcallers في الملف. |
+| `_lib()` | 22 | راجع التنفيذ والـcallers في الملف. |
+| `A25AppliesToTests.test_shipped_declarations(self)` | 29 | راجع التنفيذ والـcallers في الملف. |
+| `A25AppliesToTests.test_iis_fires_on_a_real_tech_finding(self)` | 41 | راجع التنفيذ والـcallers في الملف. |
+| `A25AppliesToTests.test_iis_without_tech_data_fails_closed(self)` | 52 | راجع التنفيذ والـcallers في الملف. |
+| `A25AppliesToTests.test_kind_gates_keep_seeds_green_and_block_others(self)` | 61 | راجع التنفيذ والـcallers في الملف. |
+| `_GraphqlHTTP.__init__(self, mode='vulnerable')` | 84 | راجع التنفيذ والـcallers في الملف. |
+| `_GraphqlHTTP.__call__(self, method, url, **kwargs)` | 88 | راجع التنفيذ والـcallers في الملف. |
+| `GraphqlProbeTests._finding(self)` | 105 | راجع التنفيذ والـcallers في الملف. |
+| `GraphqlProbeTests._run(self, fake, inputs=None)` | 112 | راجع التنفيذ والـcallers في الملف. |
+| `GraphqlProbeTests.test_confirmed_on_one_bounded_post(self)` | 118 | راجع التنفيذ والـcallers في الملف. |
+| `GraphqlProbeTests.test_200_without_schema_is_not_found_after_both_attempts(self)` | 128 | راجع التنفيذ والـcallers في الملف. |
+| `GraphqlProbeTests.test_both_transport_failures_are_inconclusive(self)` | 135 | راجع التنفيذ والـcallers في الملف. |
+| `GraphqlProbeTests.test_url_required_and_scope_enforced(self)` | 141 | راجع التنفيذ والـcallers في الملف. |
+| `GraphqlProbeTests.test_registry_whitelist_and_playbook(self)` | 151 | راجع التنفيذ والـcallers في الملف. |
+| `_IisHTTP.__init__(self, tilde_code=None)` | 166 | راجع التنفيذ والـcallers في الملف. |
+| `_IisHTTP.__call__(self, method, url, **kwargs)` | 170 | راجع التنفيذ والـcallers في الملف. |
+| `IisProbeTests._finding(self)` | 185 | راجع التنفيذ والـcallers في الملف. |
+| `IisProbeTests._run(self, fake, inputs=None)` | 191 | راجع التنفيذ والـcallers في الملف. |
+| `IisProbeTests.test_differential_is_inconclusive_and_bounded(self)` | 197 | راجع التنفيذ والـcallers في الملف. |
+| `IisProbeTests.test_identical_statuses_are_not_found(self)` | 209 | راجع التنفيذ والـcallers في الملف. |
+| `IisProbeTests.test_blank_url_falls_back_to_base_detection(self)` | 217 | راجع التنفيذ والـcallers في الملف. |
+| `IisProbeTests.test_unreachable_base_is_an_error(self)` | 226 | راجع التنفيذ والـcallers في الملف. |
+| `IisProbeTests.test_registry_whitelist_and_playbook(self)` | 236 | راجع التنفيذ والـcallers في الملف. |
+| `IisProbeTests.test_graphql_playbook_keeps_firing_for_lab_suggestion(self)` | 244 | راجع التنفيذ والـcallers في الملف. |
+| `GraphqlDetectLabelTests.test_finding_label_does_not_claim_introspection(self)` | 259 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_a27_prefill.py
 
