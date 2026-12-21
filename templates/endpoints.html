@@ -1,53 +1,214 @@
 {% extends "base.html" %}
 {% block title %} — Endpoints{% endblock %}
 {% block body %}
-<h1>Endpoint inventory <span class="muted">{{ project_name }}{% if chosen %} · run {{ chosen }}{% endif %}</span></h1>
-<p>Every discovered path, including ones nothing matched. Forms and parameters come from the captured HTML (names and types only, never values) and from query strings on discovered URLs. Auth mode is the anon-vs-session observation, not a verdict.</p>
+<style>
+.ex-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 12px}
+.ex-toolbar input[type=search]{min-width:260px}
+.tree details{margin:2px 0}
+.tree details.host{margin:8px 0;border:1px solid var(--border);border-radius:8px;padding:4px 8px;background:var(--panel)}
+.tree details.host>summary{font-size:15px;font-weight:700}
+.tree details.dir{border-left:2px solid #21262d;margin-left:10px;padding-left:8px}
+.tree details.dir>summary{cursor:pointer;padding:2px 0}
+.tree details.ep{border-left:2px solid #1c2128;margin-left:10px;padding-left:8px}
+.tree details.ep>summary{cursor:pointer;padding:3px 0;display:list-item}
+.tree .src{color:var(--muted);font-size:11.5px;font-weight:400;margin-left:10px;white-space:normal}
+.tree .meta{color:var(--muted);font-size:12px}
+.tree .method{display:inline-block;min-width:42px;font-size:11px;font-weight:700;color:#79c0ff}
+.tree .ep-body{margin:4px 0 8px 18px;padding:8px 10px;background:#0d1117;border:1px solid #21262d;border-radius:6px;font-size:13px}
+.tree .ep-body .row{margin:3px 0}
+.tree .ep-body code{font-size:12px}
+.tree .kids{margin-left:6px}
+.tree .fold{margin-left:14px;color:var(--muted);font-size:12px}
+.tree .gobtn{font-size:11px;font-weight:600;margin-left:8px;padding:1px 8px;border-radius:10px;border:1px solid var(--border);color:var(--accent);text-decoration:none;white-space:nowrap}
+.tree .gobtn:hover{text-decoration:none;border-color:var(--accent)}
+.stat-card a{color:inherit}
+</style>
+<div class="page-head">
+  <h1>Endpoint explorer <span class="muted">{{ project_name }}{% if chosen %} · run {{ chosen }}{% endif %}</span></h1>
+</div>
+<p class="muted">Domain → subdomains → directories → endpoints. One row per endpoint (host + path): when several tools, ports or query variants found it, the row appears once and the tools that found it stay in small text on the right. Forms and parameters are name/type only, never values. Auth mode is the anon-vs-session observation, not a verdict.</p>
 <div class="stat-grid">
-<div class="stat-card"><b>{{ counts.total }}</b><span>endpoints</span></div>
-<div class="stat-card"><b>{{ counts.with_forms }}</b><span>with forms</span></div>
-<div class="stat-card"><b>{{ counts.with_params }}</b><span>with params</span></div>
-<div class="stat-card"><b>{{ counts.with_suggestions }}</b><span>with a suggestion</span></div>
-<div class="stat-card"><b>{{ counts.candidates }}</b><span>inputs, no suggestion yet</span></div>
+  <div class="stat-card"><b>{{ counts.total }}</b><span>endpoints (deduplicated)</span></div>
+  <div class="stat-card"><b>{{ counts.with_forms }}</b><span>with forms</span></div>
+  <div class="stat-card"><b>{{ counts.with_params }}</b><span>with params</span></div>
+  <div class="stat-card"><b><a href="/projects/{{ project_name }}/parameters">{{ counts.with_params }}</a></b><span>parameters page →</span></div>
+  <div class="stat-card"><b>{{ counts.with_suggestions }}</b><span>with a suggestion</span></div>
+  <div class="stat-card"><b>{{ counts.candidates }}</b><span>inputs, no suggestion yet</span></div>
 </div>
-<p><a href="/projects/{{ project_name }}/endpoints?view=all{% if chosen %}&scan_id={{ chosen }}{% endif %}">all</a> · <a href="/projects/{{ project_name }}/endpoints?view=candidates{% if chosen %}&scan_id={{ chosen }}{% endif %}">inputs, no suggestion ({{ counts.candidates }})</a>
-{% if scans and scans|length > 1 %} · run:
-{% for s in scans[:8] %}<a href="/projects/{{ project_name }}/endpoints?scan_id={{ s.id }}{% if view != 'all' %}&view={{ view }}{% endif %}">{{ s.id }}</a>{% if not loop.last %} · {% endif %}{% endfor %}
-{% endif %}</p>
-{% if not rows %}
-<p class="muted">No endpoints recorded for this {% if chosen %}run{% else %}project{% endif %} yet.</p>
-{% else %}
 <div class="card">
-<div class="table-wrap">
-<table>
-<tr><th>Endpoint</th><th>Method / source</th><th>Auth mode</th><th>Forms (action · method · fields)</th><th>Query parameters</th><th>Suggestions</th><th>Test</th></tr>
-{% for row in rows %}
-<tr>
-<td><code>{{ row.hostname }}</code><br><code>{{ row.full_path }}</code>{% if row.candidate %}<br><span class="badge suggested">inputs, no suggestion</span>{% endif %}</td>
-<td>{{ (row.method or "GET")|upper }}<br><span class="muted">{{ row.source or "—" }}</span></td>
-<td>{% if row.classification %}<span class="badge {{ 'suggested' if row.classification == 'auth-gated' else 'approved' if row.classification == 'auth-diff' else 'rejected' if row.classification == 'auth-blocked' else 'rejected' }}">{{ row.classification }}</span>{% else %}<span class="muted">not compared</span>{% endif %}</td>
-<td>{% if row.forms %}{% for form in row.forms %}<code>{{ form.action_path }}</code> · {{ form.method|upper }}<span class="muted"> ({{ form.source_mode }})</span><br>
-{% for field in form.fields %}<span class="muted">·</span> <code>{{ field.name }}</code> <span class="muted">{{ field.type }}</span>{% if not loop.last %}, {% endif %}{% endfor %}{% if not loop.last %}<br><br>{% endif %}{% endfor %}{% else %}<span class="muted">—</span>{% endif %}</td>
-<td>{% if row.query %}<code>{{ row.query }}</code>{% endif %}
-{% if row.params %}{% for p in row.params %}<br><code>{{ p.name }}</code> <span class="muted">({{ p.source_mode }})</span>{% endfor %}{% endif %}
-{% if not row.query and not row.params %}<span class="muted">—</span>{% endif %}</td>
-<td>{% if row.matches %}{% for m in row.matches %}{% if m.status in ('suggested', 'approved', 'executed', 'confirmed') %}<a href="/projects/{{ project_name }}/suggestions/{{ m.match_id }}/approve"><code>{{ m.playbook_id }}</code></a>{% else %}<code>{{ m.playbook_id }}</code>{% endif %} <span class="badge {{ m.status }}">{{ m.status }}</span>{% if m.approved_by %}<br><span class="muted">by {{ m.approved_by }} {{ m.approved_at or "" }}</span>{% endif %}{% if not loop.last %}<br>{% endif %}{% endfor %}{% else %}<span class="muted">none</span>{% endif %}</td>
-<td>{% if row.has_inputs %}
-<form method="post" action="/projects/{{ project_name }}/endpoints/{{ row.id }}/request-test">
-<select name="playbook_id">{% for pb in playbooks %}<option value="{{ pb.id }}">{{ pb.id }}{% if pb.severity %} ({{ pb.severity }}){% endif %}</option>{% endfor %}</select><br>
-<select name="param"><option value="">(whole endpoint)</option>
-{% for p in row.params %}<option value="{{ p.name }}">param {{ p.name }}</option>{% endfor %}
-{% for form in row.forms %}{% for field in form.fields %}<option value="{{ field.name }}">form {{ field.name }} [{{ field.type }}]</option>{% endfor %}{% endfor %}
-</select><br>
-<button type="submit">Request test</button>
-</form>
-<p class="muted">Queues one suggested match; running it still needs approval on the normal page (scope, second confirmation, rate limit, audit).</p>
-<a href="{{ row.fuzz }}">Prefill fuzzer</a>
-{% else %}<span class="muted">no inputs to test</span>{% endif %}</td>
-</tr>
-{% endfor %}
-</table>
+  <p style="margin-top:0">
+    <a href="/projects/{{ project_name }}/endpoints?view=all{% if chosen %}&scan_id={{ chosen }}{% endif %}">all</a> ·
+    <a href="/projects/{{ project_name }}/endpoints?view=candidates{% if chosen %}&scan_id={{ chosen }}{% endif %}">inputs, no suggestion ({{ counts.candidates }})</a>
+    {% if scans and scans|length > 1 %} · run:
+    {% for s in scans[:12] %}<a href="/projects/{{ project_name }}/endpoints?scan_id={{ s.id }}{% if view != 'all' %}&view={{ view }}{% endif %}">{{ s.id }}</a>{% if not loop.last %} · {% endif %}{% endfor %}
+    {% endif %}
+    · <a href="/projects/{{ project_name }}/map">Open graph page →</a>
+    · <a href="/projects/{{ project_name }}/parameters">All parameters →</a>
+  </p>
+  <div class="ex-toolbar">
+    <input type="search" id="ex-search" placeholder="filter host, path, method or tool">
+    <select id="ex-method"><option value="">all methods</option></select>
+    <button type="button" id="ex-open">Expand all</button>
+    <button type="button" id="ex-close">Collapse all</button>
+    <span id="ex-count" class="muted"></span>
+  </div>
 </div>
-</div>
+
+<datalist id="playbook-list">
+{% for pb in playbooks %}<option value="{{ pb.id }}">{{ pb.severity or "playbook" }}</option>{% endfor %}
+</datalist>
+
+{% macro render_endpoint(row) %}
+<details class="ep" id="ep-{{ row.id }}" data-search="{{ (row.hostname ~ ' ' ~ row.full_path ~ ' ' ~ (row.method or '') ~ ' ' ~ (row.sources|join(' ')))|lower }}" data-method="{{ (row.method or 'GET')|upper }}">
+  <summary>
+    <span class="method">{{ (row.method or "GET")|upper }}</span>
+    <code>{{ row.full_path }}</code>
+    {% if row.finding_count %}<span class="badge suggested">{{ row.finding_count }} findings</span>{% endif %}
+    {% if row.candidate %}<span class="badge suggested">inputs</span>{% endif %}
+    {% if row.sources %}<span class="src">found by: {{ row.sources|join(", ") }}</span>{% endif %}
+  </summary>
+  <div class="ep-body">
+    <div class="row"><span class="meta">URL:</span> <code>{{ row.origin }}{{ row.full_path }}</code>
+      {% if row.origins and row.origins|length > 1 %} <span class="meta">· also: {% for o in row.origins if o != row.origin %}<code>{{ o }}{{ row.full_path }}</code>{% if not loop.last %}, {% endif %}{% endfor %}</span>{% endif %}
+    </div>
+    <div class="row"><span class="meta">methods:</span> {{ (row.methods or [row.method or "GET"])|join(", ") }}
+      <span class="meta">· auth:</span> {% if row.classification %}<span class="badge {{ 'suggested' if row.classification == 'auth-gated' else 'approved' if row.classification == 'auth-diff' else 'rejected' }}">{{ row.classification }}</span>{% else %}<span class="meta">not compared</span>{% endif %}
+      {% if row.sources %}<span class="meta">· found by:</span> {{ row.sources|join(", ") }}{% endif %}
+    </div>
+    {% if row.forms %}
+    <div class="row"><span class="meta">forms:</span>
+      {% for form in row.forms %}
+      <div>· <code>{{ form.action_path or form.action }}</code> {{ (form.method or "get")|upper }}
+        <span class="meta">({{ form.source_mode or "—" }})</span>
+        {% for field in form.fields %}<code>{{ field.name }}</code> <span class="meta">{{ field.type }}</span>{% if not loop.last %}, {% endif %}{% endfor %}
+        {% if form.discovery_sources %}<span class="src">found by: {{ form.discovery_sources|join(", ") }}</span>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% if row.params %}
+    <div class="row"><span class="meta">parameters:</span>
+      {% for p in row.params %}<code>{{ p.name }}</code> <span class="meta">({{ p.source_mode or "unknown" }}{% if p.discovery_sources %} · {{ p.discovery_sources|join(", ") }}{% endif %})</span>{% if not loop.last %}, {% endif %}{% endfor %}
+    </div>
+    {% endif %}
+    {% if row.matches %}
+    <div class="row"><span class="meta">suggestions:</span>
+      {% for m in row.matches %}{% if m.status in ('suggested', 'approved', 'executed', 'confirmed') %}<a href="/projects/{{ project_name }}/suggestions/{{ m.match_id }}/approve"><code>{{ m.playbook_id }}</code></a>{% else %}<code>{{ m.playbook_id }}</code>{% endif %} <span class="badge {{ m.status }}">{{ m.status }}</span>{% if not loop.last %} · {% endif %}{% endfor %}
+    </div>
+    {% endif %}
+    {% if row.has_inputs %}
+    <div class="row">
+      <form method="post" action="/projects/{{ project_name }}/endpoints/{{ row.id }}/request-test" style="display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center">
+        <input name="playbook_id" list="playbook-list" placeholder="playbook id" required style="width:190px">
+        <select name="param"><option value="">(whole endpoint)</option>
+          {% for p in row.params %}<option value="{{ p.name }}">param {{ p.name }}</option>{% endfor %}
+          {% for form in row.forms %}{% for field in form.fields %}<option value="{{ field.name }}">form {{ field.name }} [{{ field.type }}]</option>{% endfor %}{% endfor %}
+        </select>
+        <button type="submit">Request test</button>
+      </form>
+      <a href="{{ row.fuzz }}">Prefill fuzzer</a>
+      <span class="meta">· queues one suggested match; running still needs approval (scope, confirmation, rate limit, audit).</span>
+    </div>
+    {% else %}
+    <div class="row"><span class="meta">no inputs to test</span> · <a href="{{ row.fuzz }}">Prefill fuzzer</a></div>
+    {% endif %}
+  </div>
+</details>
+{% endmacro %}
+
+{% macro render_dir(d) %}
+<details class="dir" data-search="{{ (d.path ~ ' ' ~ (d.sources|join(' ')))|lower }}">
+  <summary>📁 <code>{{ d.path }}</code>
+    <span class="meta">({{ d.counts.endpoints }} endpoint{{ "" if d.counts.endpoints == 1 else "s" }}{% if d.counts.dirs %} · {{ d.counts.dirs }} dir{{ "" if d.counts.dirs == 1 else "s" }}{% endif %}{% if d.counts.findings %} · {{ d.counts.findings }} findings{% endif %})</span>
+    {% if d.sources %}<span class="src">found by: {{ d.sources|join(", ") }}</span>{% endif %}
+  </summary>
+  <div class="kids">
+    {% for child in d.dirs %}{{ render_dir(child) }}{% endfor %}
+    {% for row in d.endpoints %}{{ render_endpoint(row) }}{% endfor %}
+  </div>
+</details>
+{% endmacro %}
+
+{% macro render_host(h, open_default=false) %}
+<details class="host"{% if open_default %} open{% endif %} data-search="{{ (h.hostname ~ ' ' ~ (h.sources|join(' ')))|lower }}">
+  <summary>
+    {% if h.is_root %}🌐{% else %}🔗{% endif %} <code>{{ h.hostname }}</code>
+    <span class="meta">({{ h.counts.endpoints }} endpoint{{ "" if h.counts.endpoints == 1 else "s" }}{% if h.counts.dirs %} · {{ h.counts.dirs }} dirs{% endif %}{% if h.counts.hosts %} · {{ h.counts.hosts }} subdomain{{ "" if h.counts.hosts == 1 else "s" }}{% endif %}{% if h.counts.findings %} · {{ h.counts.findings }} findings{% endif %})</span>
+    {% if h.sources %}<span class="src">found by: {{ h.sources|join(", ") }}</span>{% endif %}
+    <a class="gobtn" href="/projects/{{ project_name }}/map?host={{ h.hostname|urlencode }}">Graph →</a>
+  </summary>
+  <div class="kids">
+    {% for child in h.children %}{{ render_host(child) }}{% endfor %}
+    {% for d in h.dirs %}{{ render_dir(d) }}{% endfor %}
+    {% for row in h.endpoints %}{{ render_endpoint(row) }}{% endfor %}
+    {% if not h.children and not h.dirs and not h.endpoints %}<div class="fold">no dirs or endpoints recorded for this host</div>{% endif %}
+  </div>
+</details>
+{% endmacro %}
+
+<div class="tree" id="ex-tree">
+{% if rows %}
+  {% for h in tree.hosts %}{{ render_host(h, loop.first) }}{% endfor %}
+  {% if tree.external %}
+  <h3>External / unconfirmed hosts</h3>
+  {% for h in tree.external %}{{ render_host(h) }}{% endfor %}
+  {% endif %}
+{% else %}
+<div class="card"><p class="muted">No endpoints recorded for this {% if chosen %}run{% else %}project{% endif %} yet.</p></div>
 {% endif %}
+</div>
+<script>
+(function(){
+  var root = document.getElementById("ex-tree");
+  var search = document.getElementById("ex-search");
+  var methodSel = document.getElementById("ex-method");
+  var counter = document.getElementById("ex-count");
+  if (!root) return;
+  var allDetails = Array.prototype.slice.call(root.querySelectorAll("details"));
+  var eps = Array.prototype.slice.call(root.querySelectorAll("details.ep"));
+  var methods = {};
+  eps.forEach(function(el){ methods[el.getAttribute("data-method") || "GET"] = 1; });
+  Object.keys(methods).sort().forEach(function(m){
+    var opt = document.createElement("option"); opt.value = m; opt.textContent = m; methodSel.appendChild(opt);
+  });
+  function applyFilter(){
+    var q = (search.value || "").trim().toLowerCase();
+    var method = methodSel.value;
+    var visibleCount = 0;
+    function visit(el){
+      var isEp = el.classList.contains("ep");
+      var textOk = !isEp || (!q || (el.getAttribute("data-search") || "").indexOf(q) >= 0);
+      var methodOk = !isEp || !method || (el.getAttribute("data-method") || "") === method;
+      var self = textOk && methodOk;
+      var childVisible = false;
+      if (!isEp) {
+        var kids = el.querySelector(":scope > .kids");
+        if (kids) {
+          Array.prototype.forEach.call(kids.children, function(child){
+            if (child.tagName === "DETAILS" && visit(child)) childVisible = true;
+          });
+        }
+      }
+      var show = self || childVisible || (!isEp && !q && !method);
+      el.style.display = show ? "" : "none";
+      if (isEp && show) visibleCount++;
+      if (show && q && !isEp) el.open = true;
+      return show;
+    }
+    Array.prototype.forEach.call(root.children, function(child){
+      if (child.tagName === "DETAILS") visit(child);
+    });
+    counter.textContent = eps.length + " endpoints" + (q || method ? " · " + visibleCount + " match" : "");
+  }
+  search.addEventListener("input", applyFilter);
+  methodSel.addEventListener("change", applyFilter);
+  document.getElementById("ex-open").onclick = function(){
+    allDetails.forEach(function(el){ el.open = true; });
+  };
+  document.getElementById("ex-close").onclick = function(){
+    allDetails.forEach(function(el){ el.open = el.classList.contains("host") && el === root.querySelector("details.host"); });
+  };
+  applyFilter();
+})();
+</script>
 {% endblock %}

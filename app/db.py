@@ -2307,11 +2307,30 @@ def finding_for_endpoint(db_path: Path, endpoint_id: int,
         conn.close()
 
 
+def count_unique_endpoints(db_path: Path) -> int:
+    """Distinct (host, path) endpoints; the same number the explorer shows."""
+    conn = get_conn(db_path)
+    try:
+        row = conn.execute(
+            "SELECT COUNT(*) AS n FROM (SELECT 1 FROM endpoints "
+            "WHERE resolution NOT IN ('legacy-split','legacy-merged') "
+            "GROUP BY host_id, rtrim(path, '/'))").fetchone()
+        return int(row["n"]) if row else 0
+    finally:
+        conn.close()
+
+
 def list_endpoint_inventory(db_path: Path, scan_id: int | None = None) -> list[dict]:
     """EVERY discovered endpoint with modes, forms, params and matches.
 
     No LIMIT and no filtering by "interesting": the page exists to show the
     whole discovered surface, suggested or not.
+
+    Rows that describe the same endpoint (same host and path) are merged into
+    one entry: http/https services, query-string variants and repeated crawl
+    hits collapse together and keep every source tool, port, form, parameter,
+    match and finding count. The canonical row is the lowest id (empty query
+    sorts first), so `/path` wins over `/path?cachebuster=...`.
     """
     conn = get_conn(db_path)
     try:
@@ -2427,6 +2446,14 @@ def list_endpoint_inventory(db_path: Path, scan_id: int | None = None) -> list[d
                     "SELECT id, endpoint_id FROM findings WHERE scan_id=? "
                     "AND kind='endpoint' AND endpoint_id IS NOT NULL", (scan_id,)):
                 finding_ids.setdefault(int(row["endpoint_id"]), int(row["id"]))
+        finding_counts: dict[int, int] = {}
+        try:
+            for row in conn.execute(
+                    "SELECT endpoint_id, COUNT(*) AS n FROM findings "
+                    "WHERE endpoint_id IS NOT NULL GROUP BY endpoint_id"):
+                finding_counts[int(row["endpoint_id"])] = int(row["n"])
+        except sqlite3.OperationalError:
+            pass
     finally:
         conn.close()
 
@@ -2441,59 +2468,231 @@ def list_endpoint_inventory(db_path: Path, scan_id: int | None = None) -> list[d
     except (sqlite3.Error, ValueError):
         captures = {}
 
-    out = []
+    def merged_mode(first, second) -> str:
+        """Combine anon/auth (or url) observations of one input."""
+        a = str(first or "").strip().lower()
+        b = str(second or "").strip().lower()
+        if not a:
+            return b
+        if not b or a == b:
+            return a
+        return "both"
+
+    def merge_sources(*values_lists) -> list[str]:
+        merged: list[str] = []
+        for values in values_lists:
+            for value in values or []:
+                text = str(value or "").strip()
+                if text and text not in merged:
+                    merged.append(text)
+        return merged
+
+    def merged_forms(group_ids: list[int]) -> list[dict]:
+        by_key: dict[tuple[str, str], dict] = {}
+        for item_id in group_ids:
+            for form in forms.get(item_id, []):
+                action_path = str(form.get("action_path")
+                                   or form.get("action") or "/")
+                method = str(form.get("method") or "GET").lower()
+                key = (action_path, method)
+                current = by_key.get(key)
+                if current is None:
+                    current = {
+                        "action": form.get("action") or "",
+                        "action_path": action_path,
+                        "method": method,
+                        "fields": [],
+                        "buttons": [],
+                        "source_mode": form.get("source_mode") or "",
+                        "discovery_sources": [],
+                    }
+                    by_key[key] = current
+                elif not current.get("action") and form.get("action"):
+                    current["action"] = form["action"]
+                current["source_mode"] = merged_mode(
+                    current.get("source_mode"), form.get("source_mode"))
+                current["discovery_sources"] = merge_sources(
+                    current.get("discovery_sources"),
+                    form.get("discovery_sources") or [])
+                current["buttons"] = merge_sources(
+                    current.get("buttons"), form.get("buttons") or [])
+                fields_by_name = {str(field.get("name") or ""): field
+                                  for field in current["fields"]}
+                for field in form.get("fields") or []:
+                    name = str(field.get("name") or "")
+                    if not name:
+                        continue
+                    existing = fields_by_name.get(name)
+                    if existing is None:
+                        copy = dict(field)
+                        copy["discovery_sources"] = merge_sources(
+                            field.get("discovery_sources") or [])
+                        current["fields"].append(copy)
+                        fields_by_name[name] = copy
+                    else:
+                        if not existing.get("type") and field.get("type"):
+                            existing["type"] = field["type"]
+                        existing["discovery_sources"] = merge_sources(
+                            existing.get("discovery_sources"),
+                            field.get("discovery_sources") or [])
+        return [by_key[key] for key in sorted(by_key)]
+
+    def merged_params(group: list[dict]) -> list[dict]:
+        by_name: dict[str, dict] = {}
+        for endpoint in group:
+            item_id = int(endpoint["id"])
+            for param in params.get(item_id, []):
+                name = str(param.get("name") or "")
+                if not name:
+                    continue
+                existing = by_name.get(name)
+                if existing is None:
+                    by_name[name] = {
+                        "name": name,
+                        "source_mode": param.get("source_mode") or "",
+                        "discovery_sources": merge_sources(
+                            param.get("discovery_sources") or []),
+                    }
+                else:
+                    existing["source_mode"] = merged_mode(
+                        existing.get("source_mode"), param.get("source_mode"))
+                    existing["discovery_sources"] = merge_sources(
+                        existing.get("discovery_sources"),
+                        param.get("discovery_sources") or [])
+            # Query-string names are parameters the operator can test even
+            # when no capture stored them (discovery kept the URL, the fetch
+            # dropped the query). Marked as URL-sourced and merged by name.
+            for name, _value in urllib.parse.parse_qsl(
+                    str(endpoint.get("query") or ""), keep_blank_values=True):
+                if not name or name in by_name:
+                    continue
+                by_name[name] = {"name": name, "source_mode": "url",
+                                 "discovery_sources": ["url"]}
+        return [by_name[name] for name in sorted(by_name)]
+
+    groups: list[list[dict]] = []
+    grouped: dict[tuple[str, str], list[dict]] = {}
     for endpoint in endpoints:
-        eid = int(endpoint["id"])
-        host = str(endpoint.get("hostname") or "")
-        port = endpoint.get("port")
-        scheme = endpoint.get("scheme") or "http"
-        authority = f"[{host}]" if ":" in host else host
-        origin = f"{scheme}://{authority}:{port}" if port else f"{scheme}://{authority}"
-        path = endpoint.get("path") or "/"
-        query = endpoint.get("query") or ""
+        host_key = str(endpoint.get("hostname") or "").lower()
+        path_key = str(endpoint.get("path") or "/").rstrip("/") or "/"
+        key = (host_key, path_key)
+        group = grouped.get(key)
+        if group is None:
+            group = []
+            grouped[key] = group
+            groups.append(group)
+        group.append(endpoint)
+
+    out = []
+    for group in groups:
+        primary = group[0]
+        eid = int(primary["id"])
+        group_ids = [int(item["id"]) for item in group]
+        host = str(primary.get("hostname") or "")
+        port = primary.get("port")
+        scheme = primary.get("scheme") or "http"
+
+        def display_origin(item_scheme, item_host, item_port):
+            authority = f"[{item_host}]" if ":" in item_host else item_host
+            default = ((item_scheme == "http" and item_port == 80)
+                       or (item_scheme == "https" and item_port == 443))
+            if item_port and not default:
+                return f"{item_scheme}://{authority}:{item_port}"
+            return f"{item_scheme}://{authority}"
+
+        origin = display_origin(scheme, host, port)
+        path = primary.get("path") or "/"
+        query = primary.get("query") or ""
         full_path = path + (("?" + query) if query else "")
-        host_key = f"{host}:{port}" if port else host
-        stored = captures.get(eid) or {}
-        classification = (stored.get("classification")
-                          or modes.get((host_key.lower(), full_path))
-                          or modes.get((host_key.lower(), path))
-                          or modes.get((host.lower(), full_path))
-                          or modes.get((host.lower(), path)))
-        endpoint_forms = forms.get(eid, [])
-        endpoint_params = params.get(eid, [])
-        # Query-string names are parameters the operator can test even when
-        # no capture stored them (discovery kept the URL, the fetch dropped
-        # the query). Shown in the same list, marked as URL-sourced.
-        known = {p["name"] for p in endpoint_params}
-        for name, _value in urllib.parse.parse_qsl(query, keep_blank_values=True):
-            if name and name not in known:
-                endpoint_params.append({"name": name, "source_mode": "url",
-                                        "discovery_sources": ["url"]})
-                known.add(name)
-        endpoint_matches = matches.get(eid, [])
-        has_inputs = bool(endpoint_forms or endpoint_params or query)
-        has_suggestion = any(m.get("status") in
-                             ("suggested", "approved", "executed", "confirmed")
-                             for m in endpoint_matches)
+        classification = None
+        endpoints_seen: list[tuple[str, int | None, str]] = []
+        for item in group:
+            item_host = str(item.get("hostname") or "")
+            item_port = item.get("port")
+            item_scheme = item.get("scheme") or "http"
+            item_origin = display_origin(item_scheme, item_host, item_port)
+            endpoints_seen.append((item_scheme, item_port, item_origin))
+            item_path = item.get("path") or "/"
+            item_query = item.get("query") or ""
+            item_full = item_path + (("?" + item_query) if item_query else "")
+            host_keys = [item_host.lower()]
+            if item_port:
+                host_keys.insert(0, f"{item_host}:{item_port}".lower())
+            stored = captures.get(int(item["id"])) or {}
+            candidate = stored.get("classification")
+            if not candidate:
+                for key in host_keys:
+                    candidate = (modes.get((key, item_full))
+                                 or modes.get((key, item_path)))
+                    if candidate:
+                        break
+            if classification is None and candidate:
+                classification = candidate
+        group_forms = merged_forms(group_ids)
+        group_params = merged_params(group)
+        merged_matches: list[dict] = []
+        seen_matches: set = set()
+        for item_id in group_ids:
+            for match in matches.get(item_id, []):
+                match_key = match.get("match_id")
+                if match_key in seen_matches:
+                    continue
+                seen_matches.add(match_key)
+                merged_matches.append(match)
+        merged_matches.sort(key=lambda match: match.get("match_id") or 0)
+        source_tokens: list[str] = []
+        for item in group:
+            source_tokens = merge_sources(
+                source_tokens, (item.get("source") or "").split(","))
+        methods = sorted({str(item.get("method") or "").upper()
+                          for item in group if item.get("method")})
+        method = str(primary.get("method") or "").upper() or (
+            methods[0] if methods else None) or None
+        origins_seen: list[str] = []
+        services_seen: list[dict] = []
+        for item_scheme, item_port, item_origin in endpoints_seen:
+            if item_origin not in origins_seen:
+                origins_seen.append(item_origin)
+            service = {"scheme": item_scheme, "port": item_port,
+                       "origin": item_origin}
+            if service not in services_seen:
+                services_seen.append(service)
+        finding_count = sum(finding_counts.get(item_id, 0)
+                            for item_id in group_ids)
+        finding_id = next((finding_ids.get(item_id) for item_id in group_ids
+                           if finding_ids.get(item_id) is not None), None)
+        has_inputs = bool(group_forms or group_params)
+        has_suggestion = any(
+            match.get("status") in
+            ("suggested", "approved", "executed", "confirmed")
+            for match in merged_matches)
         out.append({
             "id": eid,
-            "host_id": endpoint.get("host_id"),
+            "ids": group_ids,
+            "host_id": primary.get("host_id"),
             "hostname": host,
-            "service_id": endpoint.get("service_id"),
+            "service_id": primary.get("service_id"),
+            "service_ids": sorted({item.get("service_id") for item in group
+                                   if item.get("service_id") is not None}),
             "scheme": scheme,
             "port": port,
             "origin": origin,
+            "origins": origins_seen,
+            "services": services_seen,
             "path": path,
             "query": query,
             "full_path": full_path,
-            "method": endpoint.get("method"),
-            "source": endpoint.get("source"),
-            "resolution": endpoint.get("resolution"),
+            "method": method,
+            "methods": methods,
+            "source": ",".join(source_tokens),
+            "sources": source_tokens,
+            "resolution": primary.get("resolution"),
             "classification": classification,
-            "finding_id": finding_ids.get(eid),
-            "forms": endpoint_forms,
-            "params": endpoint_params,
-            "matches": endpoint_matches,
+            "finding_id": finding_id,
+            "finding_count": finding_count,
+            "forms": group_forms,
+            "params": group_params,
+            "matches": merged_matches,
             "has_inputs": has_inputs,
             "has_suggestion": has_suggestion,
             "candidate": bool(has_inputs and not has_suggestion),

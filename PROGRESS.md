@@ -1,5 +1,46 @@
 # PROGRESS.md — Udjat build log
 
+## 2026-12-22 — جولة واجهة: مستكشف الإندبوينتس، الباراميترز، سجل الاسكانات، الجراف المضغوط، والـInterceptor
+
+**الطلب:** إصلاح الجراف (صفحة مستقلة مضغوطة/تفاعلية بأيقونات للصب-دومينز والدايريكتوريز، تفاصيل لكل عقدة، زرار عمليات + Show all operations + تكبير شاشة)،
+إظهار كل الاسكانات القديمة مع تحميلها، تخفيف البرنامج، إزالة التكرار، شجرة دومين→صب-دومين→دايركتوري→إندبوينت بأسماء الأدوات،
+صفحة للباراميترز، وسؤال عن Interceptor زي البرب.
+
+- **`app/db.py` — دمج التكرار:** `list_endpoint_inventory` بيجمع نفس (hostname, path) عبر الخدمات/البورتات/الـquery variants
+  في صف واحد (sources/forms/params/matches/findings/ids/origins/services/methods)، مع `count_unique_endpoints`.
+  على الداتا الحقيقية: bitoasis 616→538 (73 مدموج)، coindcx 562→387 (104 مدموج؛ `account.coindcx.com` 251→168).
+  الـorigins بتشيل البورت الافتراضي (`:80`/`:443`) من العرض.
+- **`app/explorer.py` (جديد):** `build_endpoint_tree` (الدومين → الصب-دومينز المتداخلة → الدايريكتوريز → الإندبوينتس،
+  كل صف مرة واحدة والأدوات اللي جابته في سطر خفيف على اليمين) و`parameter_inventory` (query + stored params + form fields
+  بالاسم/النوع فقط من غير قيم).
+- **`app/target_snapshot.py` / `app/target_graph.py`:** remap للـedge ids من الـraw للـcanonical بعد الدمج،
+  ودمج findings من كل `ids`، وإضافة `sources/origins/services/methods` لعقد الجراف.
+- **`templates/endpoints.html`:** شجرة `<details>` + فلتر JS + datalist واحد للـplaybooks (بدل `<select>` لكل صف) + روابط الجراف/الباراميترز.
+  **إصلاح مهم:** `_redact_render_value` في `app/web.py` كان بيحوّل `Markup` الراجع من ماكرو Jinja لـ`str` عادي
+  فيرجّع الـautoescape ويطلع الشجرة كلها HTML مهروب؛ بقى يسيب أي قيمة عندها `__html__` زي ما هي.
+- **`templates/parameters.html` + route `/projects/{name}/parameters`:** جدول وفلتر لكل الباراميترز (query string / form field / stored parameter) مع المصدر والأدوات.
+- **سجل الاسكانات:** `project_detail` بيعرض كل الاسكانات (`list_scans(..., 1000)`، عندنا 12) مع صفحة تفاصيل لكل سكان
+  (`/projects/{name}/scans/{id}`) وتحميل JSON (`export.json`) وCSV (`findings.csv`)؛ helper مشترك `_findings_csv_response`.
+- **`templates/target_graph.html` (إعادة كتابة):** نفس الصفحة لـ`/map` و`/graph` و`/target-map`؛ تبدأ بالدومين والصب-دومينز بس،
+  أيقونات صغيرة لكل عقدة (Subdomains / Directories / Contents)، كليك على العقدة بيفتح تفاصيلها في البانل الجانبي،
+  زرار **Operations** يعرض الفلو مخزّن بين العقد (سورس→تارجت)، **Show all operations** يفتح كل حاجة ويرسم كل العمليات مرة واحدة،
+  Expansion، Collapse، Re-layout، Fit، Fullscreen، Export PNG/JSON، وفلتر `?host=`.
+- **`templates/base.html` + GZipMiddleware:** شيلنا htmx غير المستخدم، السايدبار فيه Parameters وGraph واحد وInterceptor.
+  GZip للردود > 1KB. قياس على bitoasis-vdp: `/endpoints` 1.03MB خام → 57.7KB gzip (538 endpoint/27 host/650 details)،
+  `/parameters` 411KB → 35.4KB gzip، `/map` 93KB → 29.7KB gzip، `/projects/bitoasis-vdp` 71KB → 22.2KB gzip.
+- **`app/interceptor.py` (جديد) + `/projects/{name}/interceptor`:** Repeater/Interceptor داخل الداشبورد لأي URL **جوه `.scope` بس**،
+  اختيار session headers، هيدرز/body/Content-Type، يعدي على mutation gate لكل الميثودز غير GET/HEAD/OPTIONS،
+  وبعدين `probe_http.request_burst` (count=1) ضمن الـbudget العادي؛ history آخر 50 طلب في الذاكرة مع redaction.
+  **مش MITM proxy كامل** (مش بيعترض ترافيك المتصفح؛ ده محتاج CA/proxy منفصل).
+- **`tests/test_explorer_ui_2026_12_22.py` (جديد، 14 اختبار):** الدمج، tree/params، remap الـsnapshot،
+  routes الاسكانات/التحميل/الباراميترز/الإندبوينتس، الجراف، الـInterceptor (رفض خارج النطاق بدون إرسال، إرسال داخل النطاق + history،
+  mutation gate، حد الـhistory، رفض URLs غير HTTP/بكريدنشال)، وGZip.
+- **تحقق مستهدف (Kali، 2026-12-22):** الجديد + `test_web_exports` + `test_graph_external_2026_12_15` + `test_web_async_db` +
+  `test_target_snapshot` + `test_endpoint_inputs` + `test_probe_capabilities` = **139 اختبار OK**.
+- **Docs + Full suite (Kali، 2026-12-22):** `update_docs.py` ثم `--check` = `Documentation is current.`؛
+  الفول سويت: **`Ran 5105 tests in 2834.194s` — OK (skipped=2)، EXIT=0** (لوج `/tmp/fullsuite_20261222.log`).
+  فحص syntax لـ JS الموجود في `target_graph.html` و`endpoints.html` و`parameters.html` و`interceptor.html` بـ`node --check` = OK.
+
 ## 2026-12-21 — محاولة dirs على المضيفات الجديدة (Buffy، بدون تعديل كود)
 
 **الطلب:** محاولة الوصول للمسارات/الـdirs على كل الصب-دومينز الجديدة اللي ظهرت في جولة سطح الهجوم.

@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %} — Scan {{ scan.id }}{% endblock %}
+{% block body %}
+<style>
+.sd-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}
+.sd-meta div{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:8px 10px}
+.sd-meta b{display:block;font-size:15px}
+.sd-meta span{color:var(--muted);font-size:12px}
+.sd-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.sd-actions a{padding:6px 12px;border-radius:7px;border:1px solid var(--border);background:var(--panel2);font-size:13px;font-weight:600}
+.sd-actions a:hover{border-color:var(--accent);text-decoration:none}
+</style>
+<div class="page-head">
+  <h1>Scan {{ scan.id }} <span class="badge {{ scan.status }}">{{ scan.status }}</span></h1>
+  <span class="sub"><a href="/projects/{{ project_name }}">← {{ project_name }} overview</a></span>
+</div>
+<div class="sd-meta">
+  <div><b><code>{{ scan.target or project_name }}</code></b><span>target</span></div>
+  <div><b>{{ scan.started_at }}</b><span>started</span></div>
+  <div><b>{{ scan.finished_at or "—" }}</b><span>finished</span></div>
+  <div><b>{{ finding_total }}</b><span>findings (up to 5000 counted)</span></div>
+  <div><b>{{ endpoint_total }}</b><span>endpoints first seen</span></div>
+</div>
+<div class="sd-actions">
+  <a href="/projects/{{ project_name }}/scans/{{ scan.id }}/export.json">⇩ Download JSON export</a>
+  <a href="/projects/{{ project_name }}/scans/{{ scan.id }}/findings.csv">⇩ Download findings CSV</a>
+  <a href="/projects/{{ project_name }}/findings?scan_id={{ scan.id }}">Open findings filtered to this scan →</a>
+  {% if scan.status == "running" %}<a href="/projects/{{ project_name }}/scans/{{ scan.id }}/live">Watch live →</a>{% endif %}
+</div>
+<p class="muted">Download links stay valid for every historical scan. The JSON export uses the same Target Model schema as the project export, pinned to this scan id.</p>
+
+{% if by_kind %}
+<div class="card">
+  <h3>Findings by kind</h3>
+  <p>{% for kind, n in by_kind %}<span class="badge" style="background:rgba(88,166,255,.14);color:#79c0ff">{{ kind or "—" }} {{ n }}</span> {% endfor %}</p>
+  <h3>Findings by category</h3>
+  <p>{% for cat, n in by_category %}<span class="badge" style="background:rgba(188,140,255,.14);color:#d2a8ff">{{ cat or "—" }} {{ n }}</span> {% endfor %}</p>
+</div>
+{% endif %}
+
+<h3>Collector checkpoints <span class="muted">({{ coverage|length }})</span></h3>
+{% if coverage %}
+<div class="table-wrap">
+<table>
+<thead><tr><th>collector</th><th>status</th><th>detail</th><th>started</th><th>finished</th></tr></thead>
+<tbody>
+{% for c in coverage %}
+<tr><td><code>{{ c.collector_name }}</code></td><td><span class="badge {{ c.status }}">{{ c.status }}</span></td><td class="muted">{{ c.detail or "—" }}</td><td class="muted">{{ c.started_at or "—" }}</td><td class="muted">{{ c.finished_at or "—" }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% else %}
+<p class="muted">No collector checkpoints recorded for this scan (it may have started before coverage tracking or failed early).</p>
+{% endif %}
+
+<h3>Endpoints first seen <span class="muted">({{ endpoint_total }})</span></h3>
+{% if endpoints %}
+<div class="table-wrap">
+<table>
+<thead><tr><th>host</th><th>path</th><th>method</th><th>source</th></tr></thead>
+<tbody>
+{% for e in endpoints %}
+<tr><td><code>{{ e.hostname }}</code></td><td><code>{{ e.path }}{% if e.query %}?{{ e.query[:80] }}{% if e.query|length > 80 %}…{% endif %}{% endif %}</code></td><td>{{ (e.method or "—")|upper }}</td><td class="muted">{{ e.source or "—" }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% if endpoint_total > 200 %}<p class="muted">Showing the first 200 of {{ endpoint_total }}; use the endpoint explorer for the full tree.</p>{% endif %}
+{% else %}
+<p class="muted">No new endpoints recorded in this scan.</p>
+{% endif %}
+
+<h3>Findings sample <span class="muted">(first {{ findings|length }} of {{ finding_total }})</span></h3>
+{% if findings %}
+<div class="table-wrap">
+<table>
+<thead><tr><th>host</th><th>kind</th><th>category</th><th>value</th></tr></thead>
+<tbody>
+{% for f in findings %}
+<tr><td><code>{{ f.hostname }}</code></td><td>{{ f.kind }}</td><td>{{ f.category }}</td><td class="muted">{{ f.value[:180] }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% else %}
+<p class="muted">No findings recorded in this scan.</p>
+{% endif %}
+{% endblock %}

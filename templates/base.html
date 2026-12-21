@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Udjat{% block title %}{% endblock %}</title>
-<script src="https://unpkg.com/htmx.org@2.0.4"></script>
 <style>
 :root{
   --bg:#0d1117; --panel:#161b22; --panel2:#1c2128; --border:#30363d;
@@ -202,8 +201,8 @@ details summary{color:var(--muted)}
       <h4>Recon</h4>
       <a class="side-link" href="/projects/{{ project_name }}/findings"><span class="ico">⊙</span> Findings</a>
       <a class="side-link" href="/projects/{{ project_name }}/endpoints"><span class="ico">☷</span> Endpoints</a>
-      <a class="side-link" href="/projects/{{ project_name }}/map"><span class="ico">⑂</span> Target graph</a>
-      <a class="side-link" href="/projects/{{ project_name }}/target-map"><span class="ico">⿳</span> Target map</a>
+      <a class="side-link" href="/projects/{{ project_name }}/parameters"><span class="ico">⌨</span> Parameters</a>
+      <a class="side-link" href="/projects/{{ project_name }}/map"><span class="ico">⑂</span> Graph</a>
       <a class="side-link" href="/projects/{{ project_name }}/diff"><span class="ico">∆</span> Diff</a>
       <a class="side-link" href="/projects/{{ project_name }}/crawl-modes"><span class="ico">◐</span> Anon vs auth view</a>
     </div>
@@ -215,6 +214,7 @@ details summary{color:var(--muted)}
       <a class="side-link" href="/projects/{{ project_name }}/fuzzer"><span class="ico">↯</span> Fuzzer</a>
       <a class="side-link" href="/projects/{{ project_name }}/browser"><span class="ico">❖</span> Browser</a>
       <a class="side-link" href="/projects/{{ project_name }}/http-probe"><span class="ico">➤</span> HTTP probe</a>
+      <a class="side-link" href="/projects/{{ project_name }}/interceptor"><span class="ico">⇄</span> Interceptor</a>
       <a class="side-link" href="/projects/{{ project_name }}/advanced"><span class="ico">✦</span> Advanced</a>
     </div>
     <div class="side-sec proj">

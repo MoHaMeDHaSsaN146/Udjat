@@ -3,46 +3,78 @@
 {% block body %}
 <style>
 {% raw %}
-#tg-wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;align-items:start}
-#tg-net{height:720px;border:1px solid var(--border);border-radius:8px;background:#010409}
-#tg-detail{max-height:720px;overflow:auto}
+.content{max-width:none!important;padding:14px 20px 40px!important}
+.tg-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.tg-bar input[type=search]{min-width:210px}
+.tg-bar .sep{width:1px;height:22px;background:var(--border);margin:0 3px}
+.tg-bar button.active{border-color:#f0883e;color:#ffa657;background:rgba(240,136,62,.12)}
+#tg-wrap{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:12px;align-items:start}
+#tg-stage{position:relative;border:1px solid var(--border);border-radius:8px;background:#010409;overflow:hidden}
+#tg-net{height:calc(100vh - 290px);min-height:540px}
+#tg-detail{max-height:calc(100vh - 290px);min-height:540px;overflow:auto}
 #tg-detail h3{margin-top:0}
+#tg-detail h4{margin:14px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+#tg-detail dl{display:grid;grid-template-columns:86px 1fr;gap:4px 8px;margin:6px 0}
 #tg-detail dt{color:var(--muted)}
-#tg-detail dd{margin:0 0 5px;overflow-wrap:anywhere}
-.tg-filter{margin:0 0 8px}
-.tg-filter label{margin-right:12px;white-space:nowrap}
+#tg-detail dd{margin:0;overflow-wrap:anywhere}
+#tg-detail .line{margin:3px 0;font-size:13px}
+#tg-detail .line .src{color:var(--muted);font-size:11.5px}
+#tg-detail .ops-item{margin:6px 0;padding:6px 8px;border:1px solid #21262d;border-radius:6px;font-size:12.5px}
+#tg-detail .ops-item b{color:#ffa657}
+#tg-nodebar{position:absolute;display:none;gap:6px;z-index:6;transform:translate(-50%,0);white-space:nowrap}
+#tg-nodebar button,#tg-nodebar a{font-size:12px;font-weight:700;padding:5px 11px;border-radius:15px;background:#161b22;border:1px solid #58a6ff;color:#e6edf3;box-shadow:0 3px 12px rgba(0,0,0,.55);text-decoration:none;cursor:pointer}
+#tg-nodebar button:hover,#tg-nodebar a:hover{background:#1f6feb;color:#fff;text-decoration:none}
+#tg-wrap.tg-max{position:fixed;inset:0;z-index:90;background:var(--bg);padding:10px;margin:0;grid-template-columns:minmax(0,1fr) 370px;height:100vh}
+#tg-wrap.tg-max #tg-stage,#tg-wrap.tg-max #tg-detail{height:100%;max-height:none}
+#tg-wrap.tg-max #tg-net{height:100%}
 .tg-note{color:var(--muted);font-size:12px}
-@media(max-width:900px){#tg-wrap{grid-template-columns:1fr}#tg-net{height:560px}}
+.tg-filter label{margin-right:12px;white-space:nowrap}
+.tg-filter{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:4px 0}
+.tg-legend span{margin-right:12px;font-size:12px;color:var(--muted)}
+@media(max-width:1000px){#tg-wrap{grid-template-columns:1fr}#tg-net{height:560px}#tg-detail{max-height:none}}
 {% endraw %}
 </style>
-<h1>Target graph <span class="muted">{{ project_name }}</span></h1>
-<p class="muted">One domain-centred map from the Target Model: domain → subdomains → dirs → endpoints. WAF and tech stay on the host node; params, forms and findings are endpoint detail. Page arrows are stored links/calls/forms, not inferred edges.</p>
-<div class="card">
+<div class="page-head">
+  <h1>Target graph <span class="muted">{{ project_name }}</span></h1>
+  <span class="sub">compact map · icons open details</span>
+</div>
+<p class="muted">Start from the domain. Select any node and use the small icons beside it (or in the right panel): one opens its subdomains, one opens its directories, a directory opens its endpoints. Click the node itself to read its info (WAF, tech, sources, findings). <b>Operations</b> draws the stored page flows (a login/link/form on one host that calls a subdomain, etc.); <b>Show all operations</b> expands every node and draws every stored operation once on the same canvas. <b>Fullscreen</b> gives the graph the whole screen. Looking for the full list instead? Open the <a href="/projects/{{ project_name }}/endpoints">Endpoint explorer</a>.</p>
+<div class="card" style="padding:10px 14px;margin:8px 0">
   <details>
-  <summary style="cursor:pointer;color:var(--muted)">Filters <span class="muted">(node + edge kinds — search, fit and export stay visible)</span></summary>
-  <div class="tg-filter" style="margin-top:8px">
-    <label><input type="checkbox" class="tg-kind" value="api" checked> APIs</label>
-    <label><input type="checkbox" class="tg-kind" value="page" checked> pages</label>
-    <label><input type="checkbox" class="tg-kind" value="graphql" checked> GraphQL</label>
-    <label><input type="checkbox" class="tg-kind" value="websocket" checked> WebSocket</label>
-    <label><input type="checkbox" class="tg-kind" value="file"> files <span class="muted">(static js/css/img — off by default)</span></label>>
-    <label><input type="checkbox" class="tg-kind" value="dir" checked> dirs</label>
-    <label><input type="checkbox" class="tg-kind" value="host" checked> hosts</label>
-    <label><input type="checkbox" id="tg-show-external"> external hosts <span class="muted">(off by default)</span></label>
-    <label><input type="checkbox" id="tg-only-findings"> findings only</label>
-  </div>
-  <div class="tg-filter">
-    <label><input type="checkbox" class="tg-ekind" value="links_to" checked> links_to</label>
-    <label><input type="checkbox" class="tg-ekind" value="calls_api" checked> calls_api</label>
-    <label><input type="checkbox" class="tg-ekind" value="form_submit" checked> form_submit</label>
-    <label><input type="checkbox" class="tg-ekind" value="contains"> contains</label>
-    <label><input type="checkbox" class="tg-ekind" value="contains_host"> subdomain</label>
-  </div>
+    <summary style="cursor:pointer;color:var(--muted)">Filters <span class="muted">(node + edge kinds)</span></summary>
+    <div class="tg-filter" style="margin-top:8px">
+      <label><input type="checkbox" class="tg-kind" value="api" checked> APIs</label>
+      <label><input type="checkbox" class="tg-kind" value="page" checked> pages</label>
+      <label><input type="checkbox" class="tg-kind" value="graphql" checked> GraphQL</label>
+      <label><input type="checkbox" class="tg-kind" value="websocket" checked> WebSocket</label>
+      <label><input type="checkbox" class="tg-kind" value="file"> files <span class="muted">(static js/css/img — off by default)</span></label>
+      <label><input type="checkbox" class="tg-kind" value="dir" checked> dirs</label>
+      <label><input type="checkbox" class="tg-kind" value="host" checked> hosts</label>
+      <label><input type="checkbox" id="tg-show-external"> external hosts <span class="muted">(off by default)</span></label>
+      <label><input type="checkbox" id="tg-only-findings"> findings only</label>
+    </div>
+    <div class="tg-filter">
+      <label><input type="checkbox" class="tg-ekind" value="links_to" checked> links_to</label>
+      <label><input type="checkbox" class="tg-ekind" value="calls_api" checked> calls_api</label>
+      <label><input type="checkbox" class="tg-ekind" value="form_submit" checked> form_submit</label>
+      <label><input type="checkbox" class="tg-ekind" value="contains" checked> contains</label>
+      <label><input type="checkbox" class="tg-ekind" value="contains_host" checked> subdomain</label>
+    </div>
+    <div class="tg-legend" style="margin-top:6px">
+      <span>🌐 domain</span><span>🔗 subdomain</span><span>📁 directory</span><span>⚙ API</span><span>📄 page</span><span>◆ GraphQL</span><span>⇄ WebSocket</span><span>📎 file</span><span style="color:#f0883e">- - → operation flow</span><span style="color:#ff7b72">red border = finding</span>
+    </div>
   </details>
-  <div class="tg-filter">
-    <label>worst category: <select id="tg-worst"><option value="">all</option></select></label>
-    <input id="tg-search" placeholder="filter host, path or label" style="min-width:230px">
+  <div class="tg-bar" style="margin-top:8px">
+    <label class="muted" style="font-size:12.5px">worst category: <select id="tg-worst"><option value="">all</option></select></label>
+    <input id="tg-search" placeholder="search host, path or label">
+    <span class="sep"></span>
+    <button type="button" id="tg-ops-toggle" title="Show stored page flows between hosts">Operations</button>
+    <button type="button" id="tg-show-all" title="Expand every node and draw every operation at once">Show all operations</button>
+    <button type="button" id="tg-collapse" title="Back to the domain and its subdomains">Collapse</button>
+    <span class="sep"></span>
     <button type="button" id="tg-fit">Fit</button>
+    <button type="button" id="tg-relayout" title="Recompute node positions">Re-layout</button>
+    <button type="button" id="tg-fullscreen" title="Graph takes the whole screen">⛶ Fullscreen</button>
     <button type="button" id="tg-png">Export PNG</button>
     <a class="badge approved" href="/projects/{{ project_name }}/target-export.json">Export JSON</a>
     <span id="tg-counts" class="muted"></span>
@@ -50,214 +82,445 @@
   <div id="tg-warnings" class="tg-note"></div>
 </div>
 <div id="tg-wrap">
-  <div id="tg-net"></div>
-  <aside id="tg-detail" class="card"><p class="muted">Select a host, dir or endpoint. The detail lists WAF/tech, params with discovery sources, forms, findings and page edges.</p></aside>
+  <div id="tg-stage">
+    <div id="tg-net"></div>
+    <div id="tg-nodebar"></div>
+  </div>
+  <aside id="tg-detail" class="card">
+    <p class="muted">Select the domain, a subdomain, a directory or an endpoint. The small icons beside the selected node (or the buttons that appear here) open its subdomains, directories and endpoints; the panel lists WAF/tech, sources, params with discovery sources, forms and findings.</p>
+  </aside>
 </div>
-<div class="card">
-  <details open>
-  <summary style="cursor:pointer">Dir browser <span class="muted">— every domain, its dirs, and endpoints per dir (same data as the graph above)</span></summary>
-  <div id="tg-dirs" style="margin-top:8px"><p class="muted">loading…</p></div>
-  </details>
-</div>
-<p class="muted">Node shape: box = domain/host, dot = dir, diamond = WebSocket, triangle = file. WAF is a second line on the host label. Params/forms are attributes, so a large surface stays readable; dirs and endpoints are host-scoped and never merged across subdomains.</p>
 <script src="https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
 <script>
 (function(){
-  var COLORS = {domain:"#58a6ff",host:"#bc8cff",dir:"#6e7681",api:"#3fb950",
-                page:"#8b949e",graphql:"#d29922",websocket:"#f0883e",
-                file:"#f85149",endpoint:"#8b949e"};
-  var ECOLORS = {contains:"#30363d",contains_host:"#6e7681",form_submit:"#db6d28",
-                 calls_api:"#58a6ff",links_to:"#8b949e",websocket:"#f0883e"};
+  var COLORS = {
+    domain:{background:"#1f6feb", border:"#79c0ff"},
+    host:{background:"#241a38", border:"#bc8cff"},
+    external:{background:"#161b22", border:"#6e7681"},
+    dir:{background:"#161b22", border:"#3d444d"},
+    api:{background:"#0f2e1c", border:"#3fb950"},
+    page:{background:"#1c2128", border:"#8b949e"},
+    graphql:{background:"#2d2410", border:"#d29922"},
+    websocket:{background:"#2d1a0f", border:"#f0883e"},
+    file:{background:"#2d1416", border:"#f85149"}
+  };
+  var ECOLORS = {contains:"#30363d", contains_host:"#6e7681", references_external:"#6e7681",
+                 form_submit:"#db6d28", calls_api:"#58a6ff", links_to:"#8b949e",
+                 websocket:"#f0883e", redirect:"#d29922"};
+  var OP_KINDS = {links_to:1, calls_api:1, form_submit:1, redirect:1, websocket:1};
+  var LEAF_TYPES = {api:1, page:1, graphql:1, websocket:1, file:1};
   var netEl = document.getElementById("tg-net");
+  var stage = document.getElementById("tg-stage");
+  var bar = document.getElementById("tg-nodebar");
   var detail = document.getElementById("tg-detail");
   var counts = document.getElementById("tg-counts");
   var nodesDS, edgesDS, network, allNodes = [], allEdges = [], byId = {};
+  var childrenOf = {}, parentOf = {};
+  var opIndex = {}, opList = [], opEdges = {};
+  var posCache = {};
+  var openSubs = {}, openDirs = {};
+  var selectedId = "", selectedEdgeOp = "";
+  var showOps = false;
+  var rootId = "";
 
   function esc(value){
     var d = document.createElement("div");
     d.textContent = String(value == null ? "" : value);
     return d.innerHTML;
   }
-  function nodeColor(node){
-    var color = COLORS[node.type] || COLORS.endpoint;
-    if ((node.finding_count || 0) > 0) {
-      return {background:"#3d1f24", border:"#f85149",
-              highlight:{background:"#5a2630", border:"#ff7b72"}};
-    }
-    return {background:color, border:color};
-  }
-  function shape(node){
-    if (node.type === "domain" || node.type === "host") return "box";
-    if (node.type === "websocket") return "diamond";
-    if (node.type === "file") return "triangle";
-    if (node.type === "dir") return "dot";
-    return "dot";
-  }
   function shortLabel(text, max){
     text = String(text == null ? "" : text);
     return text.length > max ? text.slice(0, max - 1) + "…" : text;
   }
-  function hostLabel(node){
-    if (node.type === "domain" || node.type === "host") return shortLabel(node.label, 30);
-    if (node.type === "dir") return shortLabel(node.label, 28);
-    return shortLabel(node.label, 32);
+  function isHostLike(node){
+    return node && (node.type === "domain" || node.type === "host");
   }
-  var LEAF = {endpoint:1, file:1, page:1, api:1, graphql:1, websocket:1, path:1};
-  function tidyLayout(nodes, edges){
-    var byId = {};
-    nodes.forEach(function(n){ byId[n.id] = n; });
-    var parentOf = {};
-    edges.forEach(function(e){
-      if ((e.kind === "contains" || e.kind === "contains_host") && byId[e.from] && byId[e.to]) parentOf[e.to] = e.from;
-    });
-    function hostOf(n){
-      if (n.hostname) return n.hostname;
-      var m = /^dir:([^|]+)/.exec(n.id || "");
-      return m ? m[1] : "";
-    }
-    nodes.forEach(function(n){
-      if (!parentOf[n.id] && (n.type === "dir" || LEAF[n.type])) {
-        var h = hostOf(n), k;
-        for (k in byId) {
-          var c = byId[k];
-          if ((c.type === "host" || c.type === "domain") && (c.hostname === h || c.label === h)) { parentOf[n.id] = c.id; break; }
-        }
-      }
-    });
-    function rootOf(id){ var seen = {}, cur = id; while (parentOf[cur] && !seen[cur]) { seen[cur] = 1; cur = parentOf[cur]; } return cur; }
-    function sortKey(n){
-      var r = byId[rootOf(n.id)] || {}, p = byId[parentOf[n.id]] || {};
-      return (r.label || "") + " " + (p.label || "") + " " + (n.label || n.id);
-    }
-    var groups = {};
-    nodes.forEach(function(n){ var t = LEAF[n.type] ? "leaf" : n.type; (groups[t] = groups[t] || []).push(n); });
-    var GAPS = {domain:170, subdomain:150, host:170, dir:140, leaf:110};
-    Object.keys(groups).forEach(function(t){
-      var arr = groups[t];
-      arr.sort(function(a, b){ var ka = sortKey(a), kb = sortKey(b); return ka < kb ? -1 : ka > kb ? 1 : 0; });
-      var gap = GAPS[t] || 120, mid = (arr.length - 1) / 2;
-      arr.forEach(function(n, idx){ n.y = Math.round((idx - mid) * gap); if (typeof n.x !== "number") n.x = 0; });
-    });
+  function iconFor(node){
+    if (node.type === "domain") return "🌐";
+    if (node.type === "host") return node.external ? "🌐" : "🔗";
+    if (node.type === "dir") return "📁";
+    if (node.type === "api") return "⚙";
+    if (node.type === "graphql") return "◆";
+    if (node.type === "websocket") return "⇄";
+    if (node.type === "file") return "📎";
+    return "📄";
   }
-  function visible(node){
-    if (node.external && !document.getElementById("tg-show-external").checked) return false;
-    var only = document.getElementById("tg-only-findings").checked;
-    if (only && !(node.finding_count || 0)) return false;
+  function nodeLabel(node){
+    if (node.type === "domain" || node.type === "host") {
+      var subs = (childrenOf[node.id] || []).filter(function(link){
+        var c = byId[link.child];
+        return c && (link.kind === "contains_host" || link.kind === "references_external");
+      });
+      var dirs = (childrenOf[node.id] || []).filter(function(link){
+        var c = byId[link.child];
+        return c && link.kind === "contains";
+      });
+      var subCount = subs.filter(function(link){ return !byId[link.child].external; }).length;
+      var lines = [iconFor(node) + " " + shortLabel(node.hostname || node.label, 34)];
+      var meta = [];
+      if (subCount) meta.push(subCount + " subdomain" + (subCount === 1 ? "" : "s"));
+      if (dirs.length) meta.push(dirs.length + " item" + (dirs.length === 1 ? "" : "s"));
+      if (node.finding_count) meta.push(node.finding_count + " findings");
+      if (node.external) meta.push("external");
+      if (meta.length) lines.push(meta.join(" · "));
+      if (node.waf && node.waf.length) lines.push("WAF: " + node.waf.join(", "));
+      return lines.join("\n");
+    }
+    if (node.type === "dir") return "📁 " + shortLabel(node.label || node.path, 26);
+    var method = (node.method && node.method !== "—") ? node.method + " " : "";
+    return iconFor(node) + " " + method + shortLabel(node.label || node.path, 28);
+  }
+  function visNode(node){
+    var finding = (node.finding_count || 0) > 0;
+    var palette = node.external ? COLORS.external : (COLORS[node.type] || COLORS.page);
+    var color = {background:palette.background, border:palette.border};
+    if (finding) color = {background:"#3d1f24", border:"#f85149"};
+    var size = node.type === "domain" ? 19 : (node.type === "host" ? 16 : (node.type === "dir" ? 14 : 12.5));
+    var out = {
+      id: node.id,
+      label: nodeLabel(node),
+      shape: "box",
+      shapeProperties: {borderRadius: node.type === "dir" ? 4 : 7},
+      color: color,
+      font: {color: "#e6edf3", size: size, face: "Inter, Segoe UI, Arial"},
+      borderWidth: finding ? 3 : (node.type === "domain" ? 3 : 1.5),
+      margin: node.type === "domain" ? 14 : (node.type === "host" ? 10 : 7),
+      widthConstraint: {maximum: node.type === "dir" ? 190 : 260},
+      title: esc((node.hostname || node.path || node.label || "") +
+        (node.url ? "\n" + node.url : "") +
+        ((node.finding_count || 0) ? " · " + node.finding_count + " findings" : "") +
+        ((node.sources || []).length ? " · found by: " + node.sources.join(", ") : ""))
+    };
+    if (node.external) out.shapeProperties = {borderRadius: 7, borderDashes: [5, 4]};
+    var p = posCache[node.id] || {x: 0, y: 0};
+    out.x = p.x; out.y = p.y;
+    return out;
+  }
+  function visEdge(edge){
+    var kind = edge._kind || edge.kind;
+    var color = ECOLORS[kind] || "#6e7681";
+    return {
+      id: edge.id, from: edge.from, to: edge.to,
+      color: {color: color, opacity: 0.85},
+      arrows: {to: {enabled: true, scaleFactor: kind === "contains" ? 0.45 : 0.75}},
+      width: kind === "form_submit" ? 2 : 1.2,
+      dashes: kind === "form_submit" ? [5, 3] : false,
+      smooth: {type: "cubicBezier", roundness: 0.25},
+      title: esc((kind || "") + (edge.evidence ? " — " + edge.evidence : "") +
+        (edge.method ? " [" + edge.method + "]" : ""))
+    };
+  }
+  function opEdgeVis(op){
+    return {
+      id: "op:" + op.from + "|" + op.to,
+      from: op.from, to: op.to,
+      color: {color: "#f0883e", opacity: 0.8},
+      dashes: [7, 5],
+      width: 2.2,
+      arrows: {to: {enabled: true, scaleFactor: 0.8}},
+      smooth: {type: "cubicBezier", roundness: 0.35},
+      label: op.count > 1 ? String(op.count) : "",
+      font: {color: "#ffa657", size: 11, strokeWidth: 0, align: "middle"},
+      title: esc(op.count + " operation" + (op.count === 1 ? "" : "s") + ": " +
+        (byId[op.from] ? byId[op.from].hostname : op.from) + " → " +
+        (byId[op.to] ? byId[op.to].hostname : op.to))
+    };
+  }
+
+  function filtersState(){
     var kinds = {};
     document.querySelectorAll(".tg-kind").forEach(function(cb){ kinds[cb.value] = cb.checked; });
-    if (node.type === "domain" || node.type === "host") return true;
-    if (node.type === "dir") return kinds.dir;
-    return kinds[node.type] === true;
+    var ekinds = {};
+    document.querySelectorAll(".tg-ekind").forEach(function(cb){ ekinds[cb.value] = cb.checked; });
+    return {
+      kinds: kinds,
+      ekinds: ekinds,
+      external: document.getElementById("tg-show-external").checked,
+      onlyFindings: document.getElementById("tg-only-findings").checked,
+      worst: document.getElementById("tg-worst").value,
+      query: (document.getElementById("tg-search").value || "").trim().toLowerCase()
+    };
   }
-  function applyFilters(){
-    var query = document.getElementById("tg-search").value.trim().toLowerCase();
-    var worst = document.getElementById("tg-worst").value;
-    var edgeKinds = {};
-    document.querySelectorAll(".tg-ekind").forEach(function(cb){ edgeKinds[cb.value] = cb.checked; });
-    var shown = {};
-    allNodes.forEach(function(node){
-      var hay = [node.label, node.path, node.hostname, node.method, node.type].join(" ").toLowerCase();
-      var ok = visible(node) && (!worst || node.worst === worst)
-        && (!query || hay.indexOf(query) >= 0);
-      shown[node.id] = ok;
-      nodesDS.update({id:node.id, hidden:!ok});
-    });
-    var showExternal = document.getElementById("tg-show-external").checked;
-    edgesDS.update(allEdges.map(function(edge){
-      var kindOk = edge._kind === "references_external" ? showExternal : edgeKinds[edge._kind];
-      return {id:edge.id, hidden:!(shown[edge.from] && shown[edge.to] && kindOk)};
-    }));
-    var n = Object.keys(shown).filter(function(id){ return shown[id]; }).length;
-    counts.textContent = n + " / " + allNodes.length + " nodes · " + allEdges.length + " edges";
+  function nodeAllowed(node, f){
+    if (!node) return false;
+    if (node.external && !f.external) return false;
+    if (f.onlyFindings && !(node.finding_count || 0) && !isHostLike(node) && node.type !== "dir") return false;
+    if (f.worst && LEAF_TYPES[node.type] && node.worst !== f.worst) return false;
+    if (isHostLike(node)) return node.type === "host" ? f.kinds.host !== false : true;
+    if (node.type === "dir") return f.kinds.dir !== false;
+    return f.kinds[node.type] !== false;
   }
-  function renderDirBrowser(graph){
-    var box = document.getElementById("tg-dirs");
-    if (!box) return;
-    box.innerHTML = "";
-    var nodes = graph.nodes || [];
-    var hosts = nodes.filter(function(n){ return (n.type === "domain" || n.type === "host") && !n.external; });
-    hosts.sort(function(a, b){
-      if (a.type !== b.type) return a.type === "domain" ? -1 : 1;
-      return String(a.label).localeCompare(String(b.label));
-    });
-    var dirsByHost = {}, epsByHost = {};
-    nodes.forEach(function(n){
-      if (n.type === "dir") (dirsByHost[n.hostname] = dirsByHost[n.hostname] || []).push(n);
-      else if (n.type === "api" || n.type === "page" || n.type === "graphql" ||
-               n.type === "websocket" || n.type === "file")
-        (epsByHost[n.hostname] = epsByHost[n.hostname] || []).push(n);
-    });
-    Object.keys(dirsByHost).forEach(function(h){
-      dirsByHost[h].sort(function(a, b){ return String(a.path).localeCompare(String(b.path)); });
-    });
-    if (!hosts.length) { box.innerHTML = '<p class="muted">no hosts in this graph</p>'; return; }
-    hosts.forEach(function(h){
-      var dirs = dirsByHost[h.hostname] || [];
-      var eps = epsByHost[h.hostname] || [];
-      var det = document.createElement("details");
-      det.style.margin = "4px 0";
-      var sum = document.createElement("summary");
-      sum.style.cursor = "pointer";
-      sum.innerHTML = "<code>" + esc(h.hostname || h.label) + "</code> " +
-        '<span class="muted">' + dirs.length + " dirs · " + eps.length + " endpoints" +
-        ((h.waf && h.waf.length) ? " · waf: " + esc(h.waf.join(", ")) : "") + "</span>";
-      det.appendChild(sum);
-      var assigned = {};
-      dirs.forEach(function(d){
-        var under = eps.filter(function(e){
-          var p = String(e.path || "/");
-          return p === d.path || p.indexOf(d.path + "/") === 0;
-        });
-        under.forEach(function(e){ assigned[e.id] = d.path; });
-        var line = document.createElement("div");
-        line.style.margin = "3px 0 3px 14px";
-        var html = "<code>" + esc(d.path) + "</code> " +
-          '<span class="muted">(' + under.length + ")</span>";
-        var show = under.slice(0, 30);
-        if (show.length) {
-          html += "<br>" + show.map(function(e){
-            return '<span style="margin-left:14px" class="muted">' +
-              esc((e.method || "—") + " " + (e.path || "/")) +
-              ((e.finding_count || 0) ? " · " + e.finding_count + " findings" : "") + "</span>";
-          }).join("<br>");
-          if (under.length > show.length)
-            html += '<br><span style="margin-left:14px" class="muted">…and ' +
-              (under.length - show.length) + " more</span>";
+  function nodeMatchesQuery(node, q){
+    if (!q) return true;
+    var hay = [node.label, node.path, node.hostname, node.method, node.type, node.url]
+      .join(" ").toLowerCase();
+    return hay.indexOf(q) >= 0;
+  }
+  function computeVisible(f){
+    var visible = {};
+    var matches = {}, subtreeMatch = {};
+    function pathVisible(id){
+      var cur = id, guard = 0;
+      while (parentOf[cur] && guard++ < 200) {
+        var link = parentOf[cur];
+        var parent = byId[link.parent];
+        if (!parent || !nodeAllowed(parent, f)) return false;
+        if (link.kind === "contains_host" || link.kind === "references_external") {
+          if (!openSubs[link.parent]) return false;
+          if (link.kind === "references_external" && !f.external) return false;
+        } else if (link.kind === "contains") {
+          if (!openDirs[link.parent]) return false;
         }
-        line.innerHTML = html;
-        det.appendChild(line);
+        cur = link.parent;
+      }
+      return true;
+    }
+    function computeMatch(id){
+      if (id in subtreeMatch) return subtreeMatch[id];
+      var node = byId[id];
+      if (!node) { subtreeMatch[id] = false; return false; }
+      var own = nodeMatchesQuery(node, f.query);
+      matches[id] = own;
+      var any = own;
+      (childrenOf[id] || []).forEach(function(link){
+        if (computeMatch(link.child)) any = true;
       });
-      var root = eps.filter(function(e){ return !assigned[e.id]; });
-      if (root.length) {
-        var rline = document.createElement("div");
-        rline.style.margin = "3px 0 3px 14px";
-        var showR = root.slice(0, 30);
-        rline.innerHTML = "<code>/</code> " + '<span class="muted">(' + root.length +
-          " at root)</span><br>" + showR.map(function(e){
-            return '<span style="margin-left:14px" class="muted">' +
-              esc((e.method || "—") + " " + (e.path || "/")) +
-              ((e.finding_count || 0) ? " · " + e.finding_count + " findings" : "") + "</span>";
-          }).join("<br>") +
-          (root.length > showR.length ? '<br><span style="margin-left:14px" class="muted">…and ' +
-            (root.length - showR.length) + " more</span>" : "");
-        det.appendChild(rline);
+      subtreeMatch[id] = any;
+      return any;
+    }
+    if (rootId) computeMatch(rootId);
+    allNodes.forEach(function(node){ if (!(node.id in subtreeMatch)) computeMatch(node.id); });
+    allNodes.forEach(function(node){
+      var textOk = !f.query || matches[node.id] || subtreeMatch[node.id];
+      if (LEAF_TYPES[node.type] && f.query) textOk = matches[node.id];
+      visible[node.id] = nodeAllowed(node, f) && textOk && pathVisible(node.id);
+    });
+    return visible;
+  }
+  function expandForQuery(q){
+    if (!q) return;
+    allNodes.forEach(function(node){
+      if (!nodeMatchesQuery(node, q)) return;
+      var cur = node.id, guard = 0;
+      while (parentOf[cur] && guard++ < 200) {
+        var link = parentOf[cur];
+        if (link.kind === "contains_host" || link.kind === "references_external") openSubs[link.parent] = true;
+        else if (link.kind === "contains") openDirs[link.parent] = true;
+        cur = link.parent;
       }
-      if (!dirs.length && !eps.length) {
-        var none = document.createElement("div");
-        none.className = "muted";
-        none.style.marginLeft = "14px";
-        none.textContent = "no dirs or endpoints recorded for this host";
-        det.appendChild(none);
-      }
-      box.appendChild(det);
     });
   }
+  function edgeVisible(edge, visible, f){
+    if (!visible[edge.from] || !visible[edge.to]) return false;
+    var kind = edge._kind || edge.kind;
+    if (kind === "references_external") return f.external;
+    if (kind === "contains" || kind === "contains_host") return f.ekinds[kind] !== false;
+    if (OP_KINDS[kind]) return f.ekinds[kind] !== false;
+    return true;
+  }
+
+  function syncPositionsFromNetwork(){
+    if (!network || !nodesDS) return;
+    var ids = Object.keys(posCache).filter(function(id){ return !!nodesDS.get(id); });
+    if (!ids.length) return;
+    try {
+      var current = network.getPositions(ids);
+      ids.forEach(function(id){
+        if (current[id]) posCache[id] = {x: current[id].x, y: current[id].y};
+      });
+    } catch (err) {}
+  }
+  function placeGroup(ids, center, baseRadius, angleOffset){
+    var fresh = ids.filter(function(id){ return !posCache[id]; });
+    if (!fresh.length) return;
+    var count = ids.length;
+    var radius = Math.max(baseRadius, Math.min(1800, baseRadius * 0.65 + count * 24));
+    ids.forEach(function(id, idx){
+      if (posCache[id]) return;
+      var angle = angleOffset + (2 * Math.PI * idx / Math.max(1, count));
+      posCache[id] = {
+        x: center.x + Math.cos(angle) * radius,
+        y: center.y + Math.sin(angle) * radius
+      };
+    });
+  }
+  function computePositions(visible){
+    if (!rootId || !byId[rootId]) return;
+    if (!posCache[rootId]) posCache[rootId] = {x: 0, y: 0};
+    var visited = {};
+    var queue = [rootId];
+    visited[rootId] = true;
+    while (queue.length) {
+      var pid = queue.shift();
+      var center = posCache[pid] || {x: 0, y: 0};
+      posCache[pid] = center;
+      var subs = [], contents = [];
+      (childrenOf[pid] || []).forEach(function(link){
+        if (!visible[link.child]) return;
+        var child = byId[link.child];
+        if (!child) return;
+        if (link.kind === "contains_host" || link.kind === "references_external") subs.push(child.id);
+        else if (link.kind === "contains") contents.push(child.id);
+      });
+      placeGroup(subs, center, pid === rootId ? 520 : 190, 0);
+      placeGroup(contents, center, pid === rootId ? 420 : 220, pid === rootId ? Math.PI / 8 : 0.35);
+      subs.concat(contents).forEach(function(cid){
+        if (!visited[cid]) { visited[cid] = true; queue.push(cid); }
+      });
+    }
+    // Visible nodes that are not attached to the root tree (defensive).
+    var loose = [];
+    allNodes.forEach(function(node){
+      if (visible[node.id] && !visited[node.id]) loose.push(node.id);
+    });
+    loose.forEach(function(id, idx){
+      if (!posCache[id]) posCache[id] = {x: 320 + (idx % 6) * 220, y: -260 + Math.floor(idx / 6) * 140};
+    });
+  }
+
+  function buildOperationIndex(){
+    opIndex = {}; opList = []; opEdges = {};
+    allEdges.forEach(function(edge){
+      var kind = edge._kind || edge.kind;
+      if (!OP_KINDS[kind]) return;
+      var source = byId[edge.from], target = byId[edge.to];
+      if (!source || !target || !source.hostname || !target.hostname) return;
+      var fromHost = "host:" + source.hostname, toHost = "host:" + target.hostname;
+      if (!byId[fromHost] || !byId[toHost]) return;
+      var key = fromHost + "|" + toHost;
+      var op = opIndex[key];
+      if (!op) {
+        op = {key: key, from: fromHost, to: toHost, count: 0, kinds: {}, examples: [], sameHost: fromHost === toHost};
+        opIndex[key] = op;
+        opList.push(op);
+      }
+      op.count += 1;
+      op.kinds[kind] = (op.kinds[kind] || 0) + 1;
+      if (op.examples.length < 12) {
+        op.examples.push({
+          from: source.url || source.path || source.label,
+          to: target.url || target.path || target.label,
+          kind: kind, method: edge.method || "",
+          evidence: edge.evidence || "", source_mode: edge.source_mode || ""
+        });
+      }
+    });
+    opList.sort(function(a, b){ return b.count - a.count || a.key.localeCompare(b.key); });
+    opList.forEach(function(op){
+      if (!op.sameHost) opEdges[op.key] = op;
+    });
+    // Same-host flows can still be drawn between visible endpoints when the
+    // user shows them; the panel lists them with their host pair.
+  }
+
+  function rebuild(fit){
+    if (!network) return;
+    var f = filtersState();
+    if (f.query.length >= 2) expandForQuery(f.query);
+    var visible = computeVisible(f);
+    syncPositionsFromNetwork();
+    computePositions(visible);
+    var vnodes = [];
+    allNodes.forEach(function(node){
+      if (!visible[node.id]) return;
+      vnodes.push(visNode(node));
+    });
+    var vedges = [];
+    allEdges.forEach(function(edge){
+      if (!edgeVisible(edge, visible, f)) return;
+      vedges.push(visEdge(edge));
+    });
+    if (showOps) {
+      opList.forEach(function(op){
+        if (op.sameHost) return;
+        if (!visible[op.from] || !visible[op.to]) return;
+        var kindsOk = Object.keys(op.kinds).some(function(kind){ return f.ekinds[kind] !== false; });
+        if (!kindsOk) return;
+        vedges.push(opEdgeVis(op));
+      });
+    }
+    nodesDS.clear(); nodesDS.add(vnodes);
+    edgesDS.clear(); edgesDS.add(vedges);
+    var opCount = showOps ? opList.filter(function(op){ return !op.sameHost && visible[op.from] && visible[op.to]; }).length : 0;
+    counts.textContent = Object.keys(visible).filter(function(id){ return visible[id]; }).length +
+      " / " + allNodes.length + " nodes · " + vedges.length + " edges" +
+      (opList.length ? " · " + opList.length + " operations" + (showOps ? " (" + opCount + " drawn)" : "") : " · no stored operations");
+    if (fit) setTimeout(function(){ try { network.fit({animation: false}); } catch (err) {} }, 40);
+    repositionBar();
+  }
+
+  function hostActions(node){
+    var actions = [];
+    if (!node) return actions;
+    if (isHostLike(node)) {
+      var subs = (childrenOf[node.id] || []).filter(function(link){
+        var c = byId[link.child];
+        return c && (link.kind === "contains_host" || link.kind === "references_external") && (!c.external || document.getElementById("tg-show-external").checked);
+      });
+      if (subs.length) {
+        actions.push({label: "🔗 Subdomains (" + subs.length + ")", run: function(){ openSubs[node.id] = !openSubs[node.id]; rebuild(true); }});
+      }
+      var items = (childrenOf[node.id] || []).filter(function(link){
+        var c = byId[link.child];
+        return c && link.kind === "contains";
+      });
+      if (items.length) {
+        var dirs = items.filter(function(link){ return byId[link.child].type === "dir"; }).length;
+        actions.push({label: (dirs ? "📁 Directories (" + dirs + ")" : "📄 Contents (" + items.length + ")"), run: function(){ openDirs[node.id] = !openDirs[node.id]; rebuild(true); }});
+      }
+    } else if (node.type === "dir") {
+      var kids = (childrenOf[node.id] || []).filter(function(link){ return byId[link.child] && link.kind === "contains"; });
+      if (kids.length) {
+        var epCount = kids.filter(function(link){ return LEAF_TYPES[byId[link.child].type]; }).length;
+        actions.push({label: "📄 Contents (" + epCount + " endpoints" + (kids.length - epCount ? ", " + (kids.length - epCount) + " dirs" : "") + ")", run: function(){ openDirs[node.id] = !openDirs[node.id]; rebuild(true); }});
+      }
+    } else if (LEAF_TYPES[node.type] && node.endpoint_id) {
+      actions.push({label: "↗ Explorer", href: "/projects/{{ project_name }}/endpoints#ep-" + node.endpoint_id});
+    }
+    return actions;
+  }
+
+  function repositionBar(){
+    if (!network || !selectedId || !nodesDS || !nodesDS.get(selectedId)) { bar.style.display = "none"; return; }
+    try {
+      var positions = network.getPositions([selectedId]);
+      var pos = positions[selectedId];
+      if (!pos) { bar.style.display = "none"; return; }
+      var dom = network.canvasToDOM({x: pos.x, y: pos.y});
+      var left = Math.max(70, Math.min(stage.clientWidth - 70, dom.x));
+      var top = Math.max(6, Math.min(stage.clientHeight - 34, dom.y + 30));
+      bar.style.left = Math.round(left) + "px";
+      bar.style.top = Math.round(top) + "px";
+      bar.style.display = "flex";
+    } catch (err) { bar.style.display = "none"; }
+  }
+  function renderNodeBar(node){
+    bar.innerHTML = "";
+    if (!node) { bar.style.display = "none"; return; }
+    var actions = hostActions(node);
+    if (!actions.length) { bar.style.display = "none"; return; }
+    actions.forEach(function(action){
+      if (action.href) {
+        var link = document.createElement("a");
+        link.href = action.href; link.textContent = action.label;
+        link.target = "_blank"; link.rel = "noopener";
+        bar.appendChild(link);
+      } else {
+        var button = document.createElement("button");
+        button.type = "button"; button.textContent = action.label;
+        button.onclick = function(ev){ ev.stopPropagation(); action.run(); };
+        bar.appendChild(button);
+      }
+    });
+    repositionBar();
+  }
+
   function section(title, rows, render){
     if (!rows || !rows.length) return;
-    var h = document.createElement("h3"); h.textContent = title; detail.appendChild(h);
-    var box = document.createElement("div"); box.className = "muted";
+    var head = document.createElement("h4"); head.textContent = title; detail.appendChild(head);
+    var box = document.createElement("div");
     rows.forEach(function(row){
-      var line = document.createElement("div");
+      var line = document.createElement("div"); line.className = "line";
       line.innerHTML = render(row);
       box.appendChild(line);
     });
@@ -265,25 +528,57 @@
   }
   function renderDetail(node){
     detail.innerHTML = "";
+    selectedEdgeOp = "";
     var title = document.createElement("h3");
-    title.textContent = node.hostname || node.path || node.id;
+    title.textContent = iconFor(node) + " " + (node.hostname || node.path || node.label || node.id);
     detail.appendChild(title);
+    var actions = hostActions(node);
+    if (actions.length) {
+      var barBox = document.createElement("div");
+      barBox.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px";
+      actions.forEach(function(action){
+        if (action.href) {
+          var a = document.createElement("a");
+          a.className = "badge approved"; a.href = action.href; a.target = "_blank";
+          a.rel = "noopener"; a.textContent = action.label; barBox.appendChild(a);
+        } else {
+          var b = document.createElement("button");
+          b.type = "button"; b.textContent = action.label; b.style.fontSize = "12px";
+          b.onclick = action.run; barBox.appendChild(b);
+        }
+      });
+      detail.appendChild(barBox);
+    }
     var facts = document.createElement("dl");
     function fact(name, value){
+      if (value === undefined || value === null || value === "") return;
       var dt = document.createElement("dt"); dt.textContent = name;
-      var dd = document.createElement("dd"); dd.textContent = value == null || value === "" ? "—" : value;
+      var dd = document.createElement("dd"); dd.textContent = String(value);
       facts.appendChild(dt); facts.appendChild(dd);
     }
     fact("type", node.type);
     if (node.external) fact("external", "yes — outside the target domain (external_ref)");
-    fact("method", node.method);
-    fact("path", node.path);
     fact("status", node.status);
     fact("WAF", (node.waf || []).join(", "));
     fact("tech", (node.tech || []).join(", "));
+    fact("method", node.method !== "—" ? ((node.methods || []).length > 1 ? (node.methods || []).join(", ") : node.method) : "");
+    fact("path", node.path);
+    fact("url", node.url);
+    fact("sources", (node.sources || []).join(", "));
     fact("classification", node.classification);
-    fact("findings", node.finding_count);
-    detail.appendChild(facts);
+    fact("findings", node.finding_count ? node.finding_count : "");
+    if (facts.children.length) detail.appendChild(facts);
+    if (isHostLike(node)) {
+      var subs = (childrenOf[node.id] || []).filter(function(link){
+        var c = byId[link.child];
+        return c && (link.kind === "contains_host" || link.kind === "references_external");
+      }).map(function(link){ return byId[link.child].hostname; }).sort();
+      var dirs = (childrenOf[node.id] || []).filter(function(link){
+        return link.kind === "contains" && byId[link.child] && byId[link.child].type === "dir";
+      }).map(function(link){ return byId[link.child].path; }).sort();
+      if (subs.length) section("Subdomains", subs, function(item){ return esc(item); });
+      if (dirs.length) section("Directories", dirs.slice(0, 60).concat(dirs.length > 60 ? ["…and " + (dirs.length - 60) + " more"] : []), function(item){ return esc(item); });
+    }
     section("Parameters", node.params || [], function(param){
       var sources = (param.discovery_sources || []).join(", ");
       return "<code>" + esc(param.name || param) + "</code> <span class=\"muted\">(" +
@@ -291,18 +586,65 @@
     });
     section("Forms", node.forms || [], function(form){
       var sources = (form.discovery_sources || []).join(", ");
-      var fields = (form.fields || []).map(function(field){ return field.name; }).join(", ");
+      var fields = (form.fields || []).map(function(field){ return field.name + " [" + (field.type || "text") + "]"; }).join(", ");
       return "<code>" + esc((form.method || "GET").toUpperCase() + " " +
         (form.action_path || form.action || "/")) + "</code>" +
         (fields ? "<br><span class=\"muted\">fields: " + esc(fields) + "</span>" : "") +
-        (sources ? "<br><span class=\"muted\">source: " + esc(sources) + "</span>" : "");
+        (sources ? "<br><span class=\"muted\">found by: " + esc(sources) + "</span>" : "");
     });
     section("Findings", node.findings || [], function(finding){
       return "<span class=\"badge " + esc(finding.category || "INFO") + "\">" +
         esc(finding.category || "INFO") + "</span> " + esc(finding.kind || "") +
-        "<br>" + esc(String(finding.value || "").slice(0, 240));
+        "<br>" + esc(String(finding.value || "").slice(0, 260));
     });
+    selectedId = node.id;
+    renderNodeBar(node);
   }
+  function opExamplesHtml(op){
+    return op.examples.map(function(example){
+      return "<div>· <b>" + esc(example.kind) + "</b>" +
+        (example.method ? " " + esc(example.method.toUpperCase()) : "") +
+        " <code>" + esc(shortLabel(example.from, 70)) + "</code> → <code>" +
+        esc(shortLabel(example.to, 70)) + "</code>" +
+        (example.source_mode ? " <span class=\"muted\">(" + esc(example.source_mode) + ")</span>" : "") +
+        "</div>";
+    }).join("");
+  }
+  function renderOperations(op){
+    detail.innerHTML = "";
+    selectedEdgeOp = op ? op.key : "";
+    var title = document.createElement("h3");
+    title.textContent = op ? "Operation flow" : "All operations (" + opList.length + ")";
+    detail.appendChild(title);
+    var intro = document.createElement("p");
+    intro.className = "muted";
+    intro.textContent = "Stored page arrows only (links, calls, submitted forms, redirects) — nothing is inferred. Source → target host, with the endpoint pair that carries the flow.";
+    detail.appendChild(intro);
+    var list = op ? [op] : opList;
+    if (!list.length) {
+      intro.textContent = "No stored page operations found in this snapshot yet.";
+      return;
+    }
+    list.slice(0, 120).forEach(function(item){
+      var box = document.createElement("div");
+      box.className = "ops-item";
+      var fromHost = byId[item.from] ? byId[item.from].hostname : item.from;
+      var toHost = byId[item.to] ? byId[item.to].hostname : item.to;
+      box.innerHTML = "<b>" + esc(fromHost) + " → " + esc(toHost) + "</b> <span class=\"muted\">· " +
+        item.count + " op" + (item.count === 1 ? "" : "s") + " (" +
+        esc(Object.keys(item.kinds).map(function(k){ return k + " " + item.kinds[k]; }).join(", ")) + ")</span>" +
+        opExamplesHtml(item);
+      detail.appendChild(box);
+    });
+    if (!op) {
+      var more = document.createElement("p");
+      more.className = "muted";
+      more.textContent = "Click a dashed orange arrow in the graph to filter this list to one host pair.";
+      detail.appendChild(more);
+    }
+  }
+
+  var graphEl = netEl;
   fetch("{{ api_url }}")
     .then(function(response){ if (!response.ok) throw new Error("HTTP " + response.status); return response.json(); })
     .then(function(graph){
@@ -310,57 +652,134 @@
         document.getElementById("tg-warnings").textContent = "Warnings: " + graph.warnings.join(" · ");
       }
       allNodes = (graph.nodes || []).map(function(node){
-        var n = Object.assign({}, node, {
-          id:node.id, label:hostLabel(node), shape:shape(node), color:nodeColor(node),
-          x:node.x, y:node.y, size:(node.finding_count || 0) > 0 ? 20 : 13,
-          font:{color:"#e6edf3", size:node.type === "host" || node.type === "domain" ? 12 : 10},
-          borderWidth:(node.finding_count || 0) > 0 ? 2 : 1,
-          title:esc((node.hostname || node.path || node.label || "") +
-            ((node.finding_count || 0) ? " · " + node.finding_count + " findings" : ""))
-        });
-        byId[n.id] = n;
-        return n;
+        return Object.assign({}, node, {_raw: node});
       });
+      byId = {};
+      allNodes.forEach(function(node){ byId[node.id] = node; });
+      rootId = (allNodes.filter(function(n){ return n.type === "domain"; })[0] || allNodes[0] || {}).id || "";
+      childrenOf = {}; parentOf = {};
+      allEdges = (graph.edges || []).map(function(edge, index){
+        var item = {
+          id: "e" + index, from: edge.from, to: edge.to,
+          kind: edge.kind || "links_to", evidence: edge.evidence || "",
+          method: edge.method || "", source_mode: edge.source_mode || ""
+        };
+        item._kind = item.kind;
+        if (item.kind === "contains" || item.kind === "contains_host" || item.kind === "references_external") {
+          if (byId[item.from] && byId[item.to] && !parentOf[item.to]) {
+            parentOf[item.to] = {parent: item.from, kind: item.kind};
+            (childrenOf[item.from] = childrenOf[item.from] || []).push({child: item.to, kind: item.kind});
+          }
+        }
+        return item;
+      });
+      buildOperationIndex();
+
       var worst = document.getElementById("tg-worst");
       Array.from(new Set(allNodes.map(function(n){ return n.worst; }).filter(Boolean))).sort()
         .forEach(function(value){
           var option = document.createElement("option"); option.value = value;
           option.textContent = value; worst.appendChild(option);
         });
-      allEdges = (graph.edges || []).map(function(edge, index){
-        return {id:"e" + index, from:edge.from, to:edge.to, _kind:edge.kind,
-                color:ECOLORS[edge.kind] || "#6e7681", arrows:"to",
-                width:edge.kind === "form_submit" ? 2 : 1,
-                title:esc(edge.kind + (edge.evidence ? " — " + edge.evidence : ""))};
-      });
+
       if (typeof vis === "undefined") {
-        netEl.innerHTML = '<p style="padding:16px" class="muted">vis-network did not load (offline or blocked CDN). The export JSON still contains every node and edge.</p>';
+        netEl.innerHTML = '<p style="padding:16px" class="muted">vis-network did not load (offline or blocked CDN). Open the <a href="/projects/{{ project_name }}/endpoints">Endpoint explorer</a>; the export JSON still contains every node and edge.</p>';
         document.getElementById("tg-fit").disabled = true;
         document.getElementById("tg-png").disabled = true;
         return;
       }
-      tidyLayout(allNodes, allEdges);
-    nodesDS = new vis.DataSet(allNodes);
-      edgesDS = new vis.DataSet(allEdges);
-      network = new vis.Network(netEl, {nodes:nodesDS, edges:edgesDS}, {
-        physics:false,
-        layout:{improvedLayout:false},
-        interaction:{hover:true, tooltipDelay:200, navigationButtons:true},
-        nodes:{borderWidth:1, shape:"dot", scaling:{min:10, max:28}},
-        edges:{smooth:{type:"cubicBezier", roundness:0.35}}
+
+      // Start compact: domain + its direct subdomains. Directories and deeper
+      // subdomains open from the icons beside the selected node.
+      if (rootId) openSubs[rootId] = true;
+
+      var wantedHost = new URLSearchParams(window.location.search).get("host");
+      if (wantedHost) {
+        var wantedId = "host:" + wantedHost.toLowerCase();
+        if (byId[wantedId]) {
+          openSubs[rootId] = true;
+          var cur = wantedId, guard = 0;
+          while (parentOf[cur] && guard++ < 100) {
+            var link = parentOf[cur];
+            if (link.kind === "contains_host" || link.kind === "references_external") openSubs[link.parent] = true;
+            cur = link.parent;
+          }
+        }
+      }
+
+      nodesDS = new vis.DataSet([]);
+      edgesDS = new vis.DataSet([]);
+      network = new vis.Network(netEl, {nodes: nodesDS, edges: edgesDS}, {
+        physics: false,
+        layout: {improvedLayout: false, hierarchical: false},
+        interaction: {hover: true, tooltipDelay: 180, dragNodes: true, dragView: true,
+                      zoomView: true, navigationButtons: true, keyboard: {enabled: false}},
+        nodes: {shape: "box", borderWidth: 1.5, font: {color: "#e6edf3", size: 13}},
+        edges: {smooth: {type: "cubicBezier", roundness: 0.25}, selectionWidth: 2.5}
       });
       network.on("click", function(params){
         if (params.nodes && params.nodes.length) {
           var found = byId[params.nodes[0]];
           if (found) renderDetail(found);
+        } else if (params.edges && params.edges.length && showOps) {
+          var edgeId = params.edges[0];
+          if (typeof edgeId === "string" && edgeId.indexOf("op:") === 0) {
+            var key = edgeId.slice(3);
+            if (opIndex[key]) renderOperations(opIndex[key]);
+          }
         }
       });
+      network.on("zoom", repositionBar);
+      network.on("dragEnd", function(){ syncPositionsFromNetwork(); repositionBar(); });
+      network.on("resize", repositionBar);
+
+      function applyFilters(){
+        rebuild(false);
+        if (selectedId && !nodesDS.get(selectedId)) { selectedId = ""; bar.style.display = "none"; }
+      }
       document.querySelectorAll(".tg-kind, .tg-ekind, #tg-only-findings, #tg-show-external").forEach(function(cb){
-        cb.onchange = applyFilters;
+        cb.onchange = function(){ rebuild(true); };
       });
       document.getElementById("tg-search").oninput = applyFilters;
       document.getElementById("tg-worst").onchange = applyFilters;
-      document.getElementById("tg-fit").onclick = function(){ network.fit({animation:true}); };
+      document.getElementById("tg-fit").onclick = function(){ network.fit({animation: true}); };
+      document.getElementById("tg-relayout").onclick = function(){
+        syncPositionsFromNetwork();
+        posCache = {};
+        if (rootId) posCache[rootId] = {x: 0, y: 0};
+        rebuild(true);
+      };
+      document.getElementById("tg-ops-toggle").onclick = function(){
+        showOps = !showOps;
+        this.classList.toggle("active", showOps);
+        rebuild(false);
+        if (showOps) renderOperations(null);
+      };
+      document.getElementById("tg-show-all").onclick = function(){
+        allNodes.forEach(function(node){
+          if (isHostLike(node)) openSubs[node.id] = true;
+          if (isHostLike(node) || node.type === "dir") openDirs[node.id] = true;
+        });
+        showOps = true;
+        document.getElementById("tg-ops-toggle").classList.add("active");
+        rebuild(true);
+        renderOperations(null);
+      };
+      document.getElementById("tg-collapse").onclick = function(){
+        openSubs = {}; openDirs = {}; showOps = false;
+        if (rootId) openSubs[rootId] = true;
+        selectedId = ""; selectedEdgeOp = "";
+        bar.style.display = "none";
+        document.getElementById("tg-ops-toggle").classList.remove("active");
+        detail.innerHTML = '<p class="muted">Select a node to see its details. The small icons beside a selected node open its subdomains and directories.</p>';
+        rebuild(true);
+      };
+      document.getElementById("tg-fullscreen").onclick = function(){
+        var wrap = document.getElementById("tg-wrap");
+        wrap.classList.toggle("tg-max");
+        this.textContent = wrap.classList.contains("tg-max") ? "✕ Exit fullscreen" : "⛶ Fullscreen";
+        setTimeout(function(){ try { network.fit({animation: false}); } catch (err) {} repositionBar(); }, 80);
+      };
       document.getElementById("tg-png").onclick = function(){
         network.redraw();
         var canvas = document.querySelector("#tg-net canvas");
@@ -370,18 +789,27 @@
         link.href = canvas.toDataURL("image/png");
         link.click();
       };
-      counts.textContent = graph.counts.nodes + " nodes · " + graph.counts.edges +
-        " edges · " + graph.counts.findings + " findings" +
-        (graph.counts.external ? " · " + graph.counts.external + " external hidden" : "") +
-        (graph.counts.truncated ? " (capped)" : "");
-      renderDirBrowser(graph);
-      applyFilters();
-      setTimeout(function(){ network.fit({animation:false}); }, 80);
+      window.addEventListener("resize", function(){ repositionBar(); });
+      document.addEventListener("keydown", function(ev){
+        if (ev.key === "Escape") {
+          var wrap = document.getElementById("tg-wrap");
+          if (wrap.classList.contains("tg-max")) document.getElementById("tg-fullscreen").click();
+        }
+      });
+
+      rebuild(true);
+      if (wantedHost && byId["host:" + wantedHost.toLowerCase()]) {
+        var target = byId["host:" + wantedHost.toLowerCase()];
+        renderDetail(target);
+        setTimeout(function(){
+          try { network.focus(target.id, {scale: 1.1, animation: false}); } catch (err) {}
+          repositionBar();
+        }, 120);
+      }
     }).catch(function(error){
       netEl.innerHTML = '<p style="padding:16px;color:#f85149">Target graph failed: ' +
         esc(error && error.message ? error.message : error) + "</p>";
-      var box = document.getElementById("tg-dirs");
-      if (box) box.innerHTML = '<p class="muted">dir browser unavailable — same fetch failed</p>';
+      detail.innerHTML = '<p class="muted">Graph unavailable (the same fetch failed). The endpoint explorer still lists every host, directory and endpoint.</p>';
     });
 })();
 </script>

@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %} — Interceptor{% endblock %}
+{% block body %}
+<style>
+.ic-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;align-items:start}
+.ic-form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.ic-form label.wide{grid-column:1/-1}
+.ic-form input,.ic-form select,.ic-form textarea{width:100%}
+.ic-row{display:grid;grid-template-columns:120px 1fr;gap:6px 10px;font-size:13px}
+.ic-row dt{color:var(--muted)}
+.ic-row dd{margin:0;overflow-wrap:anywhere}
+.ic-histor td{font-size:12.5px}
+.ic-histor .ok{color:#56d364}
+.ic-histor .bad{color:#ff7b72}
+</style>
+<div class="page-head">
+  <h1>Interceptor <span class="muted">{{ project_name }}</span></h1>
+</div>
+<p class="muted">A manual request interceptor / repeater for this project. Pick a discovered endpoint or type any URL inside the project scope, edit the method, headers and body, review it, then send it once. Every send goes through the same .scope check, session headers, mutation gate and budget as the HTTP probe; nothing is sent automatically and credentials never render or log. (A full Burp-style MITM proxy is intentionally not built in — it needs a CA certificate and captures every tool's traffic outside this slow, scope-gated model.)</p>
+
+{% if error %}<div class="card" style="border-color:var(--red);color:var(--red)">{{ error }}</div>{% endif %}
+
+<div class="card">
+<h3>Compose request</h3>
+<form method="post" action="/projects/{{ project_name }}/interceptor" id="ic-form">
+  <div class="ic-form">
+    <label class="wide">Load a discovered endpoint
+      <select name="endpoint_id" id="ic-endpoint">
+        <option value="">— pick an endpoint (optional) —</option>
+        {% for e in endpoints %}<option value="{{ e.id }}" data-url="{{ e.url }}" data-method="{{ e.method }}" {% if endpoint_id and endpoint_id|string == e.id|string %}selected{% endif %}>{{ e.method }} {{ e.label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Method
+      <select name="method" id="ic-method">
+        {% for m in ("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS") %}
+        <option value="{{ m }}" {% if m == method %}selected{% endif %}>{{ m }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="wide">URL (must be inside the project scope)
+      <input name="url" id="ic-url" value="{{ url }}" required placeholder="https://host/path?query">
+    </label>
+    <label>Session
+      <select name="session">
+        <option value="">— anonymous —</option>
+        {% for item in sessions %}
+        <option value="{{ item.name }}" {% if item.name == selected_session %}selected{% endif %}>{{ item.name }} ({{ item.role }} · {{ item.host }})</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Content-Type <input name="content_type" value="{{ content_type }}"></label>
+    <label>Timeout (s) <input name="timeout" type="number" min="1" max="60" value="{{ timeout or 15 }}"></label>
+    <label class="wide">Headers (JSON object)
+      <textarea name="headers" rows="3">{{ headers }}</textarea>
+    </label>
+    <label class="wide">Body
+      <textarea name="body" rows="7">{{ body }}</textarea>
+    </label>
+    <label>Reason (audit note) <input name="reason" value="{{ reason }}"></label>
+  </div>
+  <p class="muted">State-changing methods need a scoped allow policy (System → mutation gate). GET/HEAD/OPTIONS follow the normal budget.</p>
+  <button type="submit" class="primary">Send request</button>
+</form>
+</div>
+
+{% if result %}
+<div class="card">
+  <h3>Response</h3>
+  <p><b>{{ result.method }}</b> <code>{{ result.url }}</code> → <b>{{ result.status }}</b> · {{ result.body_len }} body byte(s) · {{ result.elapsed_ms }} ms</p>
+  <dl class="ic-row">
+    {% for k, v in result.headers.items() %}<dt>{{ k }}</dt><dd><code>{{ v }}</code></dd>{% endfor %}
+  </dl>
+  <pre class="evidence">{{ result.body }}</pre>
+</div>
+{% endif %}
+
+<div class="card">
+  <h3>History <span class="muted">(this server process · last {{ history|length }})</span></h3>
+  {% if history %}
+  <div class="table-wrap">
+  <table class="ic-histor">
+    <thead><tr><th>time (UTC)</th><th>method</th><th>URL</th><th>status</th><th>ms</th><th>bytes</th><th>details</th></tr></thead>
+    <tbody>
+    {% for h in history %}
+    <tr>
+      <td class="muted">{{ h.at }}</td>
+      <td>{{ h.method }}</td>
+      <td><code>{{ h.url }}</code>{% if h.session %} <span class="muted">· session {{ h.session }}</span>{% endif %}</td>
+      <td>{% if h.error %}<span class="bad">{{ h.error[:120] }}</span>{% else %}<span class="ok">{{ h.status }}</span>{% endif %}</td>
+      <td>{{ h.elapsed_ms }}</td>
+      <td>{{ h.body_len }}</td>
+      <td>
+        <details><summary class="muted">request / response</summary>
+          <div class="muted" style="font-size:12px">
+            {% for k, v in h.request_headers.items() %}<div><code>{{ k }}</code>: {{ v }}</div>{% endfor %}
+          </div>
+          {% if h.response_headers %}<div class="muted" style="font-size:12px;margin-top:4px">{% for k, v in h.response_headers.items() %}<div><code>{{ k }}</code>: {{ v }}</div>{% endfor %}</div>{% endif %}
+          {% if h.body %}<pre class="evidence">{{ h.body[:1500] }}</pre>{% endif %}
+        </details>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="muted">No requests sent from Interceptor yet.</p>
+  {% endif %}
+</div>
+<script>
+(function(){
+  var pick = document.getElementById("ic-endpoint");
+  var url = document.getElementById("ic-url");
+  var method = document.getElementById("ic-method");
+  if (!pick) return;
+  pick.addEventListener("change", function(){
+    var opt = pick.options[pick.selectedIndex];
+    if (!opt || !opt.getAttribute("data-url")) return;
+    url.value = opt.getAttribute("data-url");
+    method.value = opt.getAttribute("data-method") || "GET";
+  });
+})();
+</script>
+{% endblock %}

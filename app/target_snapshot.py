@@ -164,12 +164,14 @@ def _edge_rows(db_path: Path) -> list[dict]:
 
 
 def _page_edges(project, inventory: list[dict],
-                 endpoints_by_url: dict[str, int]) -> tuple[list[dict], int]:
+                 endpoints_by_url: dict[str, int],
+                 id_map: dict[int, int] | None = None) -> tuple[list[dict], int]:
     """Stored page edges + form-submit edges derived from captured forms."""
     edges: list[dict] = []
     seen: dict[tuple, dict] = {}
     unresolved_urls: set[str] = set()
     unresolved = 0
+    id_map = id_map or {}
 
     def add(source_id, target_id, source_url, target_url, kind, method="",
             evidence="", source_mode="unknown"):
@@ -178,6 +180,10 @@ def _page_edges(project, inventory: list[dict],
         target_url = _canonical_url(target_url)
         if not source_url or not target_url or source_url == target_url:
             return
+        if source_id is not None:
+            source_id = id_map.get(int(source_id), source_id)
+        if target_id is not None:
+            target_id = id_map.get(int(target_id), target_id)
         if source_id is None:
             source_id = _endpoint_id_for_url(source_url, endpoints_by_url)
         if target_id is None:
@@ -308,25 +314,50 @@ def build(project, scan_id: int | None = None) -> dict:
 
     endpoints: list[dict] = []
     endpoints_by_url: dict[str, int] = {}
+    id_map: dict[int, int] = {}
     for row in inventory:
         endpoint_id = int(row["id"])
+        merged_ids = [int(value) for value in (row.get("ids") or [endpoint_id])]
+        for merged_id in merged_ids:
+            id_map[merged_id] = endpoint_id
+        # Findings live on the original endpoint rows; after the inventory
+        # merges duplicate rows (host+path), every merged id contributes.
+        endpoint_findings: list[dict] = []
+        seen_findings: set = set()
+        for merged_id in merged_ids:
+            for finding in findings.get(merged_id, []):
+                key = (finding.get("id"), finding.get("kind"),
+                       finding.get("value"))
+                if key in seen_findings:
+                    continue
+                seen_findings.add(key)
+                endpoint_findings.append(finding)
+        sources = [str(item) for item in (row.get("sources") or []) if item]
+        if not sources and row.get("source"):
+            sources = [part.strip() for part in str(row["source"]).split(",")
+                       if part.strip()]
         endpoint = {
             "id": endpoint_id,
+            "ids": merged_ids,
             "host_id": row.get("host_id"),
             "host": str(row.get("hostname") or "").lower(),
             "origin": row.get("origin"),
+            "origins": list(row.get("origins") or []),
+            "services": list(row.get("services") or []),
             "path": row.get("path") or "/",
             "query": row.get("query") or "",
             "url": _endpoint_url(row),
             "method": str(row.get("method") or "").upper(),
+            "methods": list(row.get("methods") or []),
             "source": row.get("source"),
+            "sources": sources,
             "type": row.get("type") or None,
             "classification": row.get("classification"),
             "authenticated": bool(row.get("authenticated")),
             "params": list(row.get("params") or []),
             "forms": list(row.get("forms") or []),
-            "findings": findings.get(endpoint_id, []),
-            "finding_count": len(findings.get(endpoint_id, [])),
+            "findings": endpoint_findings,
+            "finding_count": len(endpoint_findings),
         }
         endpoints.append(endpoint)
         if endpoint["url"]:
@@ -344,7 +375,7 @@ def build(project, scan_id: int | None = None) -> dict:
                         endpoints_by_url[alias + " " + endpoint["method"]] = endpoint_id
 
     page_edges, unresolved_edges = _page_edges(
-        project, inventory, endpoints_by_url)
+        project, inventory, endpoints_by_url, id_map)
     edges_truncated = len(page_edges) > MAX_EDGES
     if edges_truncated:
         warnings.append(f"page edges capped at {MAX_EDGES}")

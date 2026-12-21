@@ -637,12 +637,56 @@ def _endpoint_fuzz_link(name: str, row: dict) -> str:
             f"&method={method}&data={urllib.parse.quote(data, safe='')}")
 
 
+def _findings_csv_response(project, rows, filename: str):
+    """Redacted, formula-safe findings CSV shared by every CSV download."""
+    import csv
+    import io
+
+    from fastapi.responses import PlainTextResponse
+
+    from app import evidence_class as _ec
+    from app import report as _report
+
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    try:
+        states = db.latest_lifecycle_states(project.db_path)
+    except (OSError, ValueError, sqlite3.Error):
+        states = {}
+    writer.writerow(["finding_id", "hostname", "category", "kind",
+                     "value", "endpoint", "scan_id", "created_at",
+                     "evidence_class"])
+    for row in rows:
+        values = [row.get("id"), row.get("hostname"), row.get("category"),
+                  row.get("kind"), row.get("value"),
+                  row.get("endpoint_path"), row.get("scan_id"),
+                  row.get("created_at"),
+                  _ec.classify(row, states.get(row.get("id"), "open"))]
+        safe = []
+        for value in values:
+            text = _report._redact_cell(value)
+            safe.append("'" + text if text[:1] in ("=", "+", "-", "@",
+                                                   "\t", "\r") else text)
+        writer.writerow(safe)
+    return PlainTextResponse(
+        buf.getvalue(), media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition":
+                 f'attachment; filename="{filename}"'})
+
+
 def _redact_render_value(value):
     """A-10: the ONE output boundary — raw URLs stay in the DB as the audit
     surface; every Jinja-rendered string is masked at render time. CSV/JSON
     exports call sessions.redact_text through report._redact_cell and the
-    live API helpers below."""
-    return sessions.redact_text(value) if isinstance(value, str) else value
+    live API helpers below.
+
+    Markup values (rendered macros / safe HTML) carry ``__html__``; turning
+    them into plain strings re-enabled autoescaping and escaped the whole
+    endpoint tree. They are already template output, so leave them intact.
+    """
+    if isinstance(value, str) and not hasattr(value, "__html__"):
+        return sessions.redact_text(value)
+    return value
 
 
 def _redacted_rows(rows, fields=("value", "raw_json", "url")):
@@ -911,7 +955,12 @@ def create_app() -> FastAPI:
         scheduler.ensure_started()
     app = FastAPI(title="Udjat")
     from app.security import AccessGuard
+    from fastapi.middleware.gzip import GZipMiddleware
+
     app.add_middleware(AccessGuard)
+    # The explorer/graph payloads are large JSON/HTML; gzip cuts their
+    # transfer size by ~90% for browsers that send Accept-Encoding: gzip.
+    app.add_middleware(GZipMiddleware, minimum_size=1024)
     templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
     templates.env.finalize = _redact_render_value
     logo_dir = ROOT / "Logo"
@@ -1011,7 +1060,9 @@ def create_app() -> FastAPI:
         from app.scan import project_targets
 
         project = get_project_or_404(name)
-        scans = db.list_scans(project.db_path, 10)
+        # Every scan stays reachable; the overview used to cap at 10, which
+        # made older runs look deleted.
+        scans = db.list_scans(project.db_path, 1000)
         latest_coverage = []
         if scans:
             try:
@@ -1022,6 +1073,7 @@ def create_app() -> FastAPI:
         recent = db.query_findings(project.db_path, limit=20)
         counts = {t: db.count_table(project.db_path, t)
                   for t in ("hosts", "endpoints", "tech_stack", "findings")}
+        counts["endpoints"] = db.count_unique_endpoints(project.db_path)
         suggested = len(db.list_matches(project.db_path, "suggested"))
         scope_lines = scope.load_scope_lines(project.project_dir)
         targets = project_targets(project)
@@ -1374,6 +1426,68 @@ def create_app() -> FastAPI:
         })
 
     # ---- Live scan view ----
+
+    # ---- Scan history: every run stays reachable and downloadable ----
+
+    def _scan_or_404(project, scan_id: int) -> dict:
+        scan = db.get_scan(project.db_path, int(scan_id))
+        if scan is None:
+            raise HTTPException(404, _unknown_scan_detail(project, int(scan_id)))
+        return scan
+
+    @app.get("/projects/{name}/scans/{scan_id}", response_class=HTMLResponse)
+    def scan_detail_page(request: Request, name: str, scan_id: int):
+        project = get_project_or_404(name)
+        scan = _scan_or_404(project, scan_id)
+        try:
+            coverage = db.scan_coverage(project.db_path, scan_id)
+        except (OSError, ValueError):
+            coverage = []
+        findings = db.query_findings(project.db_path, scan_id=scan_id,
+                                     limit=5000)
+        by_kind: dict[str, int] = {}
+        by_category: dict[str, int] = {}
+        for row in findings:
+            kind = str(row.get("kind") or "")
+            category = str(row.get("category") or "")
+            by_kind[kind] = by_kind.get(kind, 0) + 1
+            by_category[category] = by_category.get(category, 0) + 1
+        endpoints = db.list_endpoints_for_scan(project.db_path, scan_id)
+        return templates.TemplateResponse(request, "scan_detail.html", {
+            "request": request, "project_name": name, "scan": scan,
+            "coverage": coverage, "findings": findings[:150],
+            "finding_total": len(findings),
+            "by_kind": sorted(by_kind.items(),
+                              key=lambda item: (-item[1], item[0])),
+            "by_category": sorted(by_category.items(),
+                                  key=lambda item: (-item[1], item[0])),
+            "endpoints": endpoints[:200],
+            "endpoint_total": len(endpoints),
+        }, headers={"Cache-Control": "no-store"})
+
+    @app.get("/projects/{name}/scans/{scan_id}/export.json")
+    def scan_export_download(name: str, scan_id: int):
+        """The same Target Model JSON, pinned to one historical scan."""
+        from app import target_export
+
+        project = get_project_or_404(name)
+        _scan_or_404(project, scan_id)
+        payload = target_export.build(project, scan_id)
+        filename = target_export.filename(project)
+        stem = filename[:-5] if filename.endswith(".json") else filename
+        return JSONResponse(payload, headers={
+            "Cache-Control": "no-store",
+            "Content-Disposition":
+                f'attachment; filename="{stem}-scan-{int(scan_id)}.json"'})
+
+    @app.get("/projects/{name}/scans/{scan_id}/findings.csv")
+    def scan_findings_csv(name: str, scan_id: int):
+        project = get_project_or_404(name)
+        _scan_or_404(project, scan_id)
+        rows = db.query_findings(project.db_path, scan_id=scan_id,
+                                 limit=50000)
+        return _findings_csv_response(
+            project, rows, f"{name}-scan-{int(scan_id)}-findings.csv")
 
     @app.get("/projects/{name}/scans/{scan_id}/live", response_class=HTMLResponse)
     def live_view(request: Request, name: str, scan_id: int):
@@ -1858,45 +1972,12 @@ def create_app() -> FastAPI:
     def findings_csv(name: str, category: str = "", kind: str = "",
                      scan_id: str = "", q: str = ""):
         """The current filtered view as CSV (redacted, formula-safe)."""
-        import csv
-        import io
-
-        from fastapi.responses import PlainTextResponse
-
-        from app import report as _report
-
         project = get_project_or_404(name)
         sid = int(scan_id) if scan_id.strip().isdigit() else None
         rows = db.query_findings(project.db_path, category=category or None,
                                  kind=kind or None, scan_id=sid,
                                  q=q or None, limit=5000)
-        buf = io.StringIO()
-        writer = csv.writer(buf)
-        from app import evidence_class as _ec
-
-        try:
-            states = db.latest_lifecycle_states(project.db_path)
-        except (OSError, ValueError, sqlite3.Error):
-            states = {}
-        writer.writerow(["finding_id", "hostname", "category", "kind",
-                         "value", "endpoint", "scan_id", "created_at",
-                         "evidence_class"])
-        for row in rows:
-            values = [row.get("id"), row.get("hostname"), row.get("category"),
-                      row.get("kind"), row.get("value"),
-                      row.get("endpoint_path"), row.get("scan_id"),
-                      row.get("created_at"),
-                      _ec.classify(row, states.get(row.get("id"), "open"))]
-            safe = []
-            for value in values:
-                text = _report._redact_cell(value)
-                safe.append("'" + text if text[:1] in ("=", "+", "-", "@",
-                                                       "\t", "\r") else text)
-            writer.writerow(safe)
-        return PlainTextResponse(
-            buf.getvalue(), media_type="text/csv; charset=utf-8",
-            headers={"Content-Disposition":
-                     f'attachment; filename="{name}-findings.csv"'})
+        return _findings_csv_response(project, rows, f"{name}-findings.csv")
 
     # ---- Finding detail: retest lifecycle + report assessment (17.10) ----
 
@@ -2355,17 +2436,18 @@ def create_app() -> FastAPI:
     @app.get("/projects/{name}/endpoints", response_class=HTMLResponse)
     def endpoints_page(request: Request, name: str, scan_id: int | None = None,
                        view: str = "all"):
-        """EVERY discovered endpoint with modes, forms, params and matches."""
+        """Deduplicated endpoint tree: domain -> subdomain -> dir -> endpoint."""
         from app import checks as checks_module
+        from app import explorer
 
         project = get_project_or_404(name)
-        scans = db.list_scans(project.db_path, 20)
+        scans = db.list_scans(project.db_path, 100)
         chosen = scan_id or (scans[0]["id"] if scans else None)
         rows = db.list_endpoint_inventory(project.db_path, chosen)
         counts = {
             "total": len(rows),
             "with_forms": sum(1 for row in rows if row["forms"]),
-            "with_params": sum(1 for row in rows if row["params"] or row["query"]),
+            "with_params": sum(1 for row in rows if row["params"]),
             "with_suggestions": sum(1 for row in rows if row["has_suggestion"]),
             "candidates": sum(1 for row in rows if row["candidate"]),
         }
@@ -2373,13 +2455,30 @@ def create_app() -> FastAPI:
                  if view == "candidates" else rows)
         for row in shown:
             row["fuzz"] = _endpoint_fuzz_link(name, row)
+        tree = explorer.build_endpoint_tree(project.root_target, shown)
         lib = _playbook_map()
         playbooks = [{"id": pid, "severity": getattr(lib.get(pid), "severity", "")}
                      for pid in sorted(checks_module.CHECK_FUNCS) if pid in lib]
         return templates.TemplateResponse(request, "endpoints.html", {
             "request": request, "project_name": name, "scans": scans,
             "chosen": chosen, "rows": shown, "counts": counts, "view": view,
-            "playbooks": playbooks,
+            "playbooks": playbooks, "tree": tree,
+        }, headers={"Cache-Control": "no-store"})
+
+    @app.get("/projects/{name}/parameters", response_class=HTMLResponse)
+    def parameters_page(request: Request, name: str,
+                        scan_id: int | None = None):
+        """One searchable list of every query parameter and form field."""
+        from app import explorer
+
+        project = get_project_or_404(name)
+        scans = db.list_scans(project.db_path, 100)
+        chosen = scan_id or (scans[0]["id"] if scans else None)
+        rows = db.list_endpoint_inventory(project.db_path, chosen)
+        inventory = explorer.parameter_inventory(rows)
+        return templates.TemplateResponse(request, "parameters.html", {
+            "request": request, "project_name": name, "scans": scans,
+            "chosen": chosen, "inv": inventory,
         }, headers={"Cache-Control": "no-store"})
 
     @app.get("/projects/{name}/chains", response_class=HTMLResponse)
@@ -4174,6 +4273,139 @@ def create_app() -> FastAPI:
             "concurrency": concurrency, "timeout": timeout,
             "body_limit": probe_http.MAX_BODY,
             "result": result, "error": error,
+        })
+
+    # ---- Interceptor / repeater (manual request editor) ----
+
+    def _interceptor_endpoints(project) -> list[dict]:
+        rows = db.list_endpoint_inventory(project.db_path)
+        picks = []
+        for row in rows:
+            if not row.get("full_path"):
+                continue
+            picks.append({
+                "id": row["id"],
+                "url": str(row.get("origin") or "") + str(row["full_path"]),
+                "method": str(row.get("method") or "GET").upper(),
+                "label": f"{row['hostname']}{row['full_path']}",
+            })
+        picks.sort(key=lambda item: item["label"].lower())
+        return picks
+
+    @app.get("/projects/{name}/interceptor", response_class=HTMLResponse)
+    def interceptor_page(request: Request, name: str,
+                         endpoint_id: int | None = None, url: str = "",
+                         method: str = "GET"):
+        from app import interceptor
+
+        project = get_project_or_404(name)
+        picks = _interceptor_endpoints(project)
+        if endpoint_id is not None:
+            match = next((item for item in picks
+                          if item["id"] == endpoint_id), None)
+            if match:
+                url = match["url"]
+                method = match["method"]
+        return templates.TemplateResponse(request, "interceptor.html", {
+            "request": request, "project_name": project.name,
+            "sessions": sessions.list_sessions(project), "endpoints": picks,
+            "endpoint_id": endpoint_id or "", "method": method or "GET",
+            "url": url, "selected_session": "", "headers": "{}", "body": "",
+            "content_type": "application/json",
+            "reason": "manual interceptor", "timeout": 15,
+            "result": None, "error": "",
+            "history": interceptor.history(project.name),
+        })
+
+    @app.post("/projects/{name}/interceptor", response_class=HTMLResponse)
+    async def interceptor_run(request: Request, name: str):
+        import asyncio
+
+        from app import interceptor, mutation, probe_http
+        from app.browser.session import headers_for_url
+
+        project = get_project_or_404(name)
+        form = await request.form()
+        method = str(form.get("method", "GET") or "GET").upper()
+        url = str(form.get("url", "") or "").strip()
+        session_name = str(form.get("session", "") or "").strip()
+        body = str(form.get("body", "") or "")
+        content_type = str(form.get("content_type", "") or "").strip()
+        reason = str(form.get("reason", "") or "manual interceptor").strip()
+        headers_raw = str(form.get("headers", "") or "")
+        endpoint_id = str(form.get("endpoint_id", "") or "")
+        timeout = probe_http.normalise_timeout(form.get("timeout"))
+        error = ""
+        result = None
+        try:
+            if method not in probe_http.METHODS:
+                raise interceptor.InterceptorError(
+                    "Method must be one of " + ", ".join(probe_http.METHODS)
+                    + ".")
+            url = interceptor.validate_target(url, project)
+            if any(char in content_type for char in "\r\n"):
+                raise interceptor.InterceptorError(
+                    "Content-Type contains a newline.")
+            custom_headers = probe_http.parse_headers(headers_raw)
+            body_bytes = probe_http.decode_body(body)
+            headers = (headers_for_url(project, session_name, url)
+                       if session_name else {})
+            headers.update(custom_headers)
+            if content_type:
+                headers["Content-Type"] = content_type
+            allowed = await asyncio.to_thread(
+                mutation.permit, method, url, body_bytes, reason)
+            if not allowed:
+                raise PermissionError(
+                    "mutation gate refused this request; set a scoped allow "
+                    "policy first (System page)")
+            burst = await asyncio.to_thread(
+                probe_http.request_burst, url, method, body_bytes, headers,
+                timeout, 1)
+            item = burst["results"][0]
+            if item.get("error") and item.get("status") is None:
+                raise interceptor.InterceptorError(str(item.get("error")))
+            result = {
+                "method": item["method"], "url": item["url"],
+                "status": item["status"], "body_len": item["body_len"],
+                "elapsed_ms": item["elapsed_ms"],
+                "headers": {key: sessions.redact_text(str(value))
+                            for key, value in
+                            (item.get("headers") or {}).items()},
+                "body": sessions.redact_text(
+                    str(item.get("body") or "")[:120000]),
+            }
+            safe_request_headers = {
+                key: sessions.redact_text(str(value))
+                for key, value in headers.items()}
+            interceptor.record(project.name, interceptor.make_entry(
+                method=method, url=url, session=session_name, reason=reason,
+                status=result["status"], elapsed_ms=result["elapsed_ms"],
+                body_len=result["body_len"],
+                request_headers=safe_request_headers,
+                response_headers=result["headers"],
+                body=result["body"][:4000]))
+        except (PermissionError, ValueError, OSError) as exc:
+            error = str(exc)
+            interceptor.record(project.name, interceptor.make_entry(
+                method=method, url=url, session=session_name, reason=reason,
+                status=None, elapsed_ms=0, body_len=0, error=error[:300]))
+
+        def page_context() -> dict:
+            return {
+                "sessions": sessions.list_sessions(project),
+                "endpoints": _interceptor_endpoints(project),
+                "history": interceptor.history(project.name),
+            }
+
+        context = await asyncio.to_thread(page_context)
+        return templates.TemplateResponse(request, "interceptor.html", {
+            "request": request, "project_name": project.name,
+            "endpoint_id": endpoint_id, "method": method, "url": url,
+            "selected_session": session_name, "headers": headers_raw,
+            "body": body if len(body) < 120000 else "",
+            "content_type": content_type, "reason": reason, "timeout": timeout,
+            "result": result, "error": error, **context,
         })
 
     @app.post("/projects/{name}/ws-probe")

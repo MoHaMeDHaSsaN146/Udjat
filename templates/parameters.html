@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %} — Parameters{% endblock %}
+{% block body %}
+<style>
+.pm-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.pm-toolbar input[type=search]{min-width:260px}
+.pm-table td{font-size:13px}
+.pm-table .name{font-weight:700;color:#a5d6ff}
+.pm-table .src{color:var(--muted);font-size:11.5px}
+.pm-table code{font-size:12px}
+.pm-chip{display:inline-block;font-size:12px;padding:1px 9px;border-radius:12px;border:1px solid var(--border);background:var(--panel2);margin:2px 4px 2px 0}
+</style>
+<div class="page-head">
+  <h1>Parameters <span class="muted">{{ project_name }}{% if chosen %} · run {{ chosen }}{% endif %}</span></h1>
+</div>
+<p class="muted">Every query-string parameter, stored parameter and form field found by discovery. Names and types only — values are never shown. When several tools recorded the same input, the sources stay in small text next to it.</p>
+<div class="stat-grid">
+  <div class="stat-card"><b>{{ inv.total }}</b><span>parameter slots</span></div>
+  <div class="stat-card"><b>{{ inv.name_count }}</b><span>unique names</span></div>
+  <div class="stat-card"><b>{{ inv.query_count }}</b><span>query parameters</span></div>
+  <div class="stat-card"><b>{{ inv.form_count }}</b><span>form fields</span></div>
+  <div class="stat-card"><b>{{ inv.host_count }}</b><span>hosts</span></div>
+</div>
+<div class="card">
+  <p style="margin-top:0">
+    <a href="/projects/{{ project_name }}/endpoints{% if chosen %}?scan_id={{ chosen }}{% endif %}">Endpoint explorer →</a>
+    · <a href="/projects/{{ project_name }}/map">Graph →</a>
+    {% if scans and scans|length > 1 %} · run:
+    {% for s in scans[:12] %}<a href="/projects/{{ project_name }}/parameters?scan_id={{ s.id }}">{{ s.id }}</a>{% if not loop.last %} · {% endif %}{% endfor %}
+    {% endif %}
+  </p>
+  <div class="pm-toolbar">
+    <input type="search" id="pm-search" placeholder="filter parameter, host, path or tool">
+    <select id="pm-kind">
+      <option value="">all kinds</option>
+      <option value="query">query parameters</option>
+      <option value="form">form fields</option>
+    </select>
+    <span id="pm-count" class="muted"></span>
+  </div>
+  {% if inv.unique_names %}
+  <div style="max-height:92px;overflow:auto" class="muted">
+    {% for name in inv.unique_names %}<span class="pm-chip">{{ name }}</span>{% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% if inv.entries %}
+<div class="card">
+<div class="table-wrap">
+<table class="pm-table">
+<thead><tr><th>Host</th><th>Endpoint</th><th>Parameter</th><th>Where</th><th>Type</th><th>Method</th><th>Mode</th><th>Sources</th></tr></thead>
+<tbody>
+{% for e in inv.entries %}
+<tr class="pm-row" data-kind="{{ e.kind }}" data-search="{{ (e.host ~ ' ' ~ e.path ~ ' ' ~ e.name ~ ' ' ~ (e.sources|join(' ')) ~ ' ' ~ e.type)|lower }}">
+  <td><code>{{ e.host }}</code></td>
+  <td><a href="/projects/{{ project_name }}/endpoints#ep-{{ e.endpoint_id }}"><code>{{ e.path }}</code></a>{% if e.form_action and e.form_action != e.path %}<br><span class="muted">form action: <code>{{ e.form_action }}</code></span>{% endif %}</td>
+  <td><span class="name">{{ e.name }}</span></td>
+  <td>{{ e.where }}</td>
+  <td>{% if e.type %}<code>{{ e.type }}</code>{% else %}<span class="muted">—</span>{% endif %}</td>
+  <td>{{ e.method }}</td>
+  <td>{% if e.source_mode %}<span class="muted">{{ e.source_mode }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+  <td>{% if e.sources %}<span class="src">{{ e.sources|join(", ") }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+</div>
+{% else %}
+<div class="card"><p class="muted">No parameters or form fields recorded yet.</p></div>
+{% endif %}
+<script>
+(function(){
+  var search = document.getElementById("pm-search");
+  var kind = document.getElementById("pm-kind");
+  var rows = Array.prototype.slice.call(document.querySelectorAll(".pm-row"));
+  var counter = document.getElementById("pm-count");
+  function apply(){
+    var q = (search.value || "").trim().toLowerCase();
+    var k = kind.value;
+    var shown = 0;
+    rows.forEach(function(row){
+      var okKind = !k || row.getAttribute("data-kind") === k;
+      var okText = !q || (row.getAttribute("data-search") || "").indexOf(q) >= 0;
+      var show = okKind && okText;
+      row.style.display = show ? "" : "none";
+      if (show) shown++;
+    });
+    if (counter) counter.textContent = rows.length + " rows" + (q || k ? " · " + shown + " shown" : "");
+  }
+  if (search) search.addEventListener("input", apply);
+  if (kind) kind.addEventListener("change", apply);
+  apply();
+})();
+</script>
+{% endblock %}
