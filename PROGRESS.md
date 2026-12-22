@@ -1,5 +1,30 @@
 # PROGRESS.md — Udjat build log
 
+## 2026-12-22 — جولة التحقق البصري بـPlaywright: إصلاحات الجراف والـWAF والباراميترز + vis-network محلي
+
+**الطلب:** “تقدر تشوف بالبلو راي و خد اسكرينات عادي” + سؤال عن اعتراض الترافيك زي Burp والـIntruder والـRepeater.
+
+- **تحقق بصري فعلي:** اتعملت screenshots بـPlaywright/Chromium على Kali للصفحات الحقيقية من `127.0.0.1:8000`
+  (project overview، endpoints، parameters، scan detail، interceptor، graph initial/subdomains/operations/show-all).
+  الصور في `agent work/Buffy/screens-2026-12-22/` (غير مcomيتة). 0 console errors و0 failed requests.
+- **`app/static/vis-network.min.js` + mount `/vendor` في `app/web.py`:** مكتبة `vis-network@9.1.9` (688,911B، ترخيص Apache-2.0/MIT)
+  بقت محلية بدل CDN `unpkg.com`؛ `target_graph.html` بيحمّلها من `/vendor/vis-network.min.js` — الجراف يشتغل أوفلاين على Kali.
+- **`templates/target_graph.html`:**
+  - يبدأ بالدومين لوحده (اختيار تلقائي) وأزرار `Subdomains`/`Directories` ظاهرة تحته وفي البانل؛ الدومين ملوش ring ضخم حوله.
+  - الصب-دومينز تترتب في grid 5 أعمدة تحت الدومين والدايريكتوريز في صف فوقه (بدل ring قطر 2300 كان بيخلي الخط 4px)؛
+    لابل الصب-دومين سطر واحد (الـhostname) مع ellipsis عند 26 حرف والتفاصيل الكاملة في البانل/التولتيب.
+  - `Show all operations` بيفتح كل الـhosts فقط (مش الدايريكتوريز/الإندبوينتس): 34 nodes/47 edges بدل 544 nodes hairball؛
+    العدّاد بقى بيقول `(7 cross-host drawn)`؛ الـops panel بقى `overflow-wrap:anywhere` (مفيش قص أفقي).
+  - `stripAnsi` في `esc()`/`fact()` لإزالة أكواد ANSI من أي قيمة جاية من API.
+- **تنضيف WAF ANSI:** `wafw00f` كان بيرجع ألوان ANSI في الـverdict وبتتخزن في الـfinding؛ `app/collectors/waf_detect.py`
+  بقى يشيلها قبل الحفظ، و`app/techniques/context.py::_waf_value` بيشيلها من الصفوف القديمة عند القراءة.
+- **`templates/parameters.html`:** جدول `table-layout:fixed` بعرض كامل مع wrap و`overflow-wrap:anywhere` — كل الأعمدة ظاهرة بدون قص.
+- **`templates/endpoints.html` + route:** كارت الباراميترز بيعرض إجمالي parameter slots (601 في bitoasis) بدل تكرار عدد الـendpoints.
+- **التحقق:** 20 اختبار في `test_explorer_ui_2026_12_22` + `test_graph_external_2026_12_15` = OK؛ JS `node --check` = OK؛
+  Playwright أعاد الفحص بعد الإصلاحات بدون أخطاء.
+- **Docs + Full suite (Kali، 2026-12-22):** `update_docs.py` ثم `--check` = `Documentation is current.`؛
+  الفول سويت: **`Ran 5107 tests in 3153.112s` — OK (skipped=2)، EXIT=0** (لوج `/tmp/fullsuite_20261222b.log`).
+
 ## 2026-12-22 — جولة واجهة: مستكشف الإندبوينتس، الباراميترز، سجل الاسكانات، الجراف المضغوط، والـInterceptor
 
 **الطلب:** إصلاح الجراف (صفحة مستقلة مضغوطة/تفاعلية بأيقونات للصب-دومينز والدايريكتوريز، تفاصيل لكل عقدة، زرار عمليات + Show all operations + تكبير شاشة)،

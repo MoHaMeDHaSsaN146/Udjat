@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import urllib.request
 from app.scope import urlopen as target_urlopen
 from pathlib import Path
@@ -14,6 +15,9 @@ from app.collectors import _shell
 from app.models import Finding, Project
 
 log = logging.getLogger(__name__)
+
+#: wafw00f colourises its stdout; strip escape sequences before storing the verdict.
+_ANSI_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 
 WAF_HEADERS = {
     "cf-ray": "Cloudflare",
@@ -40,7 +44,7 @@ def _via_wafw00f(host: str) -> str | None:
     res = _shell.run(["wafw00f", host], timeout=120)
     if res.missing_binary:
         return None
-    out = (res.stdout + res.stderr).lower()
+    out = _ANSI_RE.sub("", res.stdout + res.stderr).lower()
     if "is behind" in out:
         for line in out.splitlines():
             if "is behind" in line:

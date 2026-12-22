@@ -966,6 +966,9 @@ def create_app() -> FastAPI:
     logo_dir = ROOT / "Logo"
     if logo_dir.is_dir():
         app.mount("/static", StaticFiles(directory=str(logo_dir)), name="static")
+    vendor_dir = ROOT / "app" / "static"
+    if vendor_dir.is_dir():
+        app.mount("/vendor", StaticFiles(directory=str(vendor_dir)), name="vendor")
 
     @app.get("/", include_in_schema=False)
     def index():
@@ -2456,6 +2459,7 @@ def create_app() -> FastAPI:
         for row in shown:
             row["fuzz"] = _endpoint_fuzz_link(name, row)
         tree = explorer.build_endpoint_tree(project.root_target, shown)
+        parameter_total = explorer.parameter_inventory(rows)["total"]
         lib = _playbook_map()
         playbooks = [{"id": pid, "severity": getattr(lib.get(pid), "severity", "")}
                      for pid in sorted(checks_module.CHECK_FUNCS) if pid in lib]
@@ -2463,6 +2467,7 @@ def create_app() -> FastAPI:
             "request": request, "project_name": name, "scans": scans,
             "chosen": chosen, "rows": shown, "counts": counts, "view": view,
             "playbooks": playbooks, "tree": tree,
+            "parameter_total": parameter_total,
         }, headers={"Cache-Control": "no-store"})
 
     @app.get("/projects/{name}/parameters", response_class=HTMLResponse)

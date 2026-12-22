@@ -11,7 +11,7 @@
 #tg-wrap{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:12px;align-items:start}
 #tg-stage{position:relative;border:1px solid var(--border);border-radius:8px;background:#010409;overflow:hidden}
 #tg-net{height:calc(100vh - 290px);min-height:540px}
-#tg-detail{max-height:calc(100vh - 290px);min-height:540px;overflow:auto}
+#tg-detail{max-height:calc(100vh - 290px);min-height:540px;overflow-y:auto;overflow-x:hidden}
 #tg-detail h3{margin-top:0}
 #tg-detail h4{margin:14px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 #tg-detail dl{display:grid;grid-template-columns:86px 1fr;gap:4px 8px;margin:6px 0}
@@ -19,7 +19,8 @@
 #tg-detail dd{margin:0;overflow-wrap:anywhere}
 #tg-detail .line{margin:3px 0;font-size:13px}
 #tg-detail .line .src{color:var(--muted);font-size:11.5px}
-#tg-detail .ops-item{margin:6px 0;padding:6px 8px;border:1px solid #21262d;border-radius:6px;font-size:12.5px}
+#tg-detail .ops-item{margin:6px 0;padding:6px 8px;border:1px solid #21262d;border-radius:6px;font-size:12.5px;overflow-wrap:anywhere;word-break:break-word}
+#tg-detail .ops-item code,#tg-detail .line code{white-space:normal;overflow-wrap:anywhere}
 #tg-detail .ops-item b{color:#ffa657}
 #tg-nodebar{position:absolute;display:none;gap:6px;z-index:6;transform:translate(-50%,0);white-space:nowrap}
 #tg-nodebar button,#tg-nodebar a{font-size:12px;font-weight:700;padding:5px 11px;border-radius:15px;background:#161b22;border:1px solid #58a6ff;color:#e6edf3;box-shadow:0 3px 12px rgba(0,0,0,.55);text-decoration:none;cursor:pointer}
@@ -38,7 +39,7 @@
   <h1>Target graph <span class="muted">{{ project_name }}</span></h1>
   <span class="sub">compact map · icons open details</span>
 </div>
-<p class="muted">Start from the domain. Select any node and use the small icons beside it (or in the right panel): one opens its subdomains, one opens its directories, a directory opens its endpoints. Click the node itself to read its info (WAF, tech, sources, findings). <b>Operations</b> draws the stored page flows (a login/link/form on one host that calls a subdomain, etc.); <b>Show all operations</b> expands every node and draws every stored operation once on the same canvas. <b>Fullscreen</b> gives the graph the whole screen. Looking for the full list instead? Open the <a href="/projects/{{ project_name }}/endpoints">Endpoint explorer</a>.</p>
+<p class="muted">Start from the domain. Select any node and use the small icons beside it (or in the right panel): one opens its subdomains, one opens its directories, a directory opens its endpoints. Click the node itself to read its info (WAF, tech, sources, findings). <b>Operations</b> draws the stored page flows between hosts (a login/link/form on one host that calls a subdomain, etc.); <b>Show all operations</b> opens all hosts and draws every stored cross-host operation on the same canvas. <b>Fullscreen</b> gives the graph the whole screen. Looking for the full list instead? Open the <a href="/projects/{{ project_name }}/endpoints">Endpoint explorer</a>.</p>
 <div class="card" style="padding:10px 14px;margin:8px 0">
   <details>
     <summary style="cursor:pointer;color:var(--muted)">Filters <span class="muted">(node + edge kinds)</span></summary>
@@ -69,7 +70,7 @@
     <input id="tg-search" placeholder="search host, path or label">
     <span class="sep"></span>
     <button type="button" id="tg-ops-toggle" title="Show stored page flows between hosts">Operations</button>
-    <button type="button" id="tg-show-all" title="Expand every node and draw every operation at once">Show all operations</button>
+    <button type="button" id="tg-show-all" title="Open all hosts and draw every stored operation at once">Show all operations</button>
     <button type="button" id="tg-collapse" title="Back to the domain and its subdomains">Collapse</button>
     <span class="sep"></span>
     <button type="button" id="tg-fit">Fit</button>
@@ -90,7 +91,7 @@
     <p class="muted">Select the domain, a subdomain, a directory or an endpoint. The small icons beside the selected node (or the buttons that appear here) open its subdomains, directories and endpoints; the panel lists WAF/tech, sources, params with discovery sources, forms and findings.</p>
   </aside>
 </div>
-<script src="https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+<script src="/vendor/vis-network.min.js"></script>
 <script>
 (function(){
   var COLORS = {
@@ -123,9 +124,12 @@
   var showOps = false;
   var rootId = "";
 
+  function stripAnsi(value){
+    return String(value == null ? "" : value).replace(/\u001b\[[0-9;]*[A-Za-z]/g, "");
+  }
   function esc(value){
     var d = document.createElement("div");
-    d.textContent = String(value == null ? "" : value);
+    d.textContent = stripAnsi(value);
     return d.innerHTML;
   }
   function shortLabel(text, max){
@@ -156,14 +160,19 @@
         return c && link.kind === "contains";
       });
       var subCount = subs.filter(function(link){ return !byId[link.child].external; }).length;
-      var lines = [iconFor(node) + " " + shortLabel(node.hostname || node.label, 34)];
-      var meta = [];
-      if (subCount) meta.push(subCount + " subdomain" + (subCount === 1 ? "" : "s"));
-      if (dirs.length) meta.push(dirs.length + " item" + (dirs.length === 1 ? "" : "s"));
-      if (node.finding_count) meta.push(node.finding_count + " findings");
-      if (node.external) meta.push("external");
-      if (meta.length) lines.push(meta.join(" · "));
-      if (node.waf && node.waf.length) lines.push("WAF: " + node.waf.join(", "));
+      var lines = [iconFor(node) + " " + shortLabel(node.hostname || node.label, 26)];
+      // Only the domain carries a summary line; subdomain boxes stay one line
+      // so labels remain readable when all subdomains are open at once.
+      if (node.type === "domain") {
+        var meta = [];
+        if (subCount) meta.push(subCount + " subs");
+        if (dirs.length) meta.push(dirs.length + " items");
+        if (node.finding_count) meta.push(node.finding_count + " findings");
+        if (node.external) meta.push("external");
+        if (meta.length) lines.push(meta.join(" · "));
+      } else if (node.external) {
+        lines.push("external");
+      }
       return lines.join("\n");
     }
     if (node.type === "dir") return "📁 " + shortLabel(node.label || node.path, 26);
@@ -175,7 +184,7 @@
     var palette = node.external ? COLORS.external : (COLORS[node.type] || COLORS.page);
     var color = {background:palette.background, border:palette.border};
     if (finding) color = {background:"#3d1f24", border:"#f85149"};
-    var size = node.type === "domain" ? 19 : (node.type === "host" ? 16 : (node.type === "dir" ? 14 : 12.5));
+    var size = node.type === "domain" ? 21 : (node.type === "host" ? 17 : (node.type === "dir" ? 14 : 12.5));
     var out = {
       id: node.id,
       label: nodeLabel(node),
@@ -184,11 +193,12 @@
       color: color,
       font: {color: "#e6edf3", size: size, face: "Inter, Segoe UI, Arial"},
       borderWidth: finding ? 3 : (node.type === "domain" ? 3 : 1.5),
-      margin: node.type === "domain" ? 14 : (node.type === "host" ? 10 : 7),
-      widthConstraint: {maximum: node.type === "dir" ? 190 : 260},
+      margin: node.type === "domain" ? 16 : (node.type === "host" ? 12 : 7),
+      widthConstraint: {maximum: (node.type === "dir" || isHostLike(node)) ? 220 : 260},
       title: esc((node.hostname || node.path || node.label || "") +
         (node.url ? "\n" + node.url : "") +
         ((node.finding_count || 0) ? " · " + node.finding_count + " findings" : "") +
+        ((node.waf || []).length ? " · WAF: " + node.waf.join(", ") : "") +
         ((node.sources || []).length ? " · found by: " + node.sources.join(", ") : ""))
     };
     if (node.external) out.shapeProperties = {borderRadius: 7, borderDashes: [5, 4]};
@@ -344,6 +354,35 @@
       };
     });
   }
+  function placeGrid(ids, center, cols, stepX, stepY, offsetY){
+    var fresh = ids.filter(function(id){ return !posCache[id]; });
+    if (!fresh.length) return;
+    var count = ids.length;
+    cols = Math.max(1, Math.min(cols, count));
+    var startY = center.y + (offsetY || 0);
+    ids.forEach(function(id, idx){
+      if (posCache[id]) return;
+      var row = Math.floor(idx / cols);
+      var col = idx % cols;
+      var inRow = Math.min(cols, count - row * cols);
+      posCache[id] = {
+        x: center.x + (col - (inRow - 1) / 2) * stepX,
+        y: startY + row * stepY
+      };
+    });
+  }
+  function placeRow(ids, center, stepX, offsetY){
+    var fresh = ids.filter(function(id){ return !posCache[id]; });
+    if (!fresh.length) return;
+    var count = ids.length;
+    ids.forEach(function(id, idx){
+      if (posCache[id]) return;
+      posCache[id] = {
+        x: center.x + (idx - (count - 1) / 2) * stepX,
+        y: center.y + offsetY
+      };
+    });
+  }
   function computePositions(visible){
     if (!rootId || !byId[rootId]) return;
     if (!posCache[rootId]) posCache[rootId] = {x: 0, y: 0};
@@ -362,8 +401,16 @@
         if (link.kind === "contains_host" || link.kind === "references_external") subs.push(child.id);
         else if (link.kind === "contains") contents.push(child.id);
       });
-      placeGroup(subs, center, pid === rootId ? 520 : 190, 0);
-      placeGroup(contents, center, pid === rootId ? 420 : 220, pid === rootId ? Math.PI / 8 : 0.35);
+      if (pid === rootId) {
+        // Root view: its directories/endpoints sit in one row above the domain
+        // and subdomains fill a readable grid below it (no 1000-unit ring).
+        placeRow(contents, center, 175, -125);
+        if (subs.length > 8) placeGrid(subs, center, 5, 225, 90, 130);
+        else placeGroup(subs, center, 260, 0);
+      } else {
+        placeGroup(subs, center, 190, 0);
+        placeGroup(contents, center, 220, 0.35);
+      }
       subs.concat(contents).forEach(function(cid){
         if (!visited[cid]) { visited[cid] = true; queue.push(cid); }
       });
@@ -444,7 +491,7 @@
     var opCount = showOps ? opList.filter(function(op){ return !op.sameHost && visible[op.from] && visible[op.to]; }).length : 0;
     counts.textContent = Object.keys(visible).filter(function(id){ return visible[id]; }).length +
       " / " + allNodes.length + " nodes · " + vedges.length + " edges" +
-      (opList.length ? " · " + opList.length + " operations" + (showOps ? " (" + opCount + " drawn)" : "") : " · no stored operations");
+      (opList.length ? " · " + opList.length + " operations" + (showOps ? " (" + opCount + " cross-host drawn)" : "") : " · no stored operations");
     if (fit) setTimeout(function(){ try { network.fit({animation: false}); } catch (err) {} }, 40);
     repositionBar();
   }
@@ -553,7 +600,7 @@
     function fact(name, value){
       if (value === undefined || value === null || value === "") return;
       var dt = document.createElement("dt"); dt.textContent = name;
-      var dd = document.createElement("dd"); dd.textContent = String(value);
+      var dd = document.createElement("dd"); dd.textContent = stripAnsi(value);
       facts.appendChild(dt); facts.appendChild(dd);
     }
     fact("type", node.type);
@@ -689,9 +736,8 @@
         return;
       }
 
-      // Start compact: domain + its direct subdomains. Directories and deeper
-      // subdomains open from the icons beside the selected node.
-      if (rootId) openSubs[rootId] = true;
+      // Start compact: just the domain. Its Subdomains / Directories icons
+      // (beside the selected domain or in the right panel) open the rest.
 
       var wantedHost = new URLSearchParams(window.location.search).get("host");
       if (wantedHost) {
@@ -756,9 +802,10 @@
         if (showOps) renderOperations(null);
       };
       document.getElementById("tg-show-all").onclick = function(){
+        // Operations are aggregated at host level: opening every host is
+        // enough to draw all of them, and avoids the 500+ endpoint hairball.
         allNodes.forEach(function(node){
           if (isHostLike(node)) openSubs[node.id] = true;
-          if (isHostLike(node) || node.type === "dir") openDirs[node.id] = true;
         });
         showOps = true;
         document.getElementById("tg-ops-toggle").classList.add("active");
@@ -767,12 +814,15 @@
       };
       document.getElementById("tg-collapse").onclick = function(){
         openSubs = {}; openDirs = {}; showOps = false;
-        if (rootId) openSubs[rootId] = true;
         selectedId = ""; selectedEdgeOp = "";
         bar.style.display = "none";
         document.getElementById("tg-ops-toggle").classList.remove("active");
-        detail.innerHTML = '<p class="muted">Select a node to see its details. The small icons beside a selected node open its subdomains and directories.</p>';
         rebuild(true);
+        if (rootId && byId[rootId]) {
+          renderDetail(byId[rootId]);
+          try { network.selectNodes([rootId]); } catch (err) {}
+          setTimeout(repositionBar, 100);
+        }
       };
       document.getElementById("tg-fullscreen").onclick = function(){
         var wrap = document.getElementById("tg-wrap");
@@ -805,6 +855,10 @@
           try { network.focus(target.id, {scale: 1.1, animation: false}); } catch (err) {}
           repositionBar();
         }, 120);
+      } else if (rootId && byId[rootId]) {
+        renderDetail(byId[rootId]);
+        try { network.selectNodes([rootId]); } catch (err) {}
+        setTimeout(function(){ try { network.fit({animation: false}); } catch (err) {} repositionBar(); }, 100);
       }
     }).catch(function(error){
       netEl.innerHTML = '<p style="padding:16px;color:#f85149">Target graph failed: ' +

@@ -273,6 +273,7 @@ class WebUiTests(ProjectCase):
         self.assertIn("python-crawler", text)
         self.assertIn("http://example.test/login", text)
         self.assertIn("https://example.test/login", text)
+        self.assertIn("parameter slots →", text)
         self.assertIn("<datalist id=\"playbook-list\">", text)
         self.assertNotIn("<select name=\"playbook_id\">", text)
         self.assertEqual(response.headers.get("content-encoding"), "gzip")
@@ -344,9 +345,17 @@ class WebUiTests(ProjectCase):
         text = response.text
         for needle in ("Target graph", "Export PNG", "worst category",
                        "Show all operations", "Subdomains", "Directories",
-                       "Operations", "tg-show-external", "node.external"):
+                       "Operations", "tg-show-external", "node.external",
+                       'src="/vendor/vis-network.min.js"'):
             self.assertIn(needle, text)
         self.assertNotIn('id="tg-show-external" checked', text)
+
+    def test_vendored_graph_library_is_served_locally(self):
+        response = self.client.get("/vendor/vis-network.min.js")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("vis-network", response.text[:400])
+        self.assertIn("g.Network=", response.text)
+        self.assertGreater(len(response.content), 500_000)
 
     def test_interceptor_page_and_history(self):
         with patch.object(web, "get_project_or_404",
@@ -414,6 +423,26 @@ class WebUiTests(ProjectCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("mutation gate refused", response.text)
         burst.assert_not_called()
+
+
+class GraphDataCleanupTests(unittest.TestCase):
+    def test_waf_verdicts_drop_terminal_colour_escapes(self):
+        from types import SimpleNamespace
+
+        from app.collectors import waf_detect
+        from app.techniques import context
+
+        raw = ("\x1b[1;94mhttps://example.test\x1b[0m is behind "
+               "\x1b[1;96mCloudflare (Cloudflare Inc.)\x1b[0m WAF.")
+        self.assertEqual(context._waf_value(raw),
+                         "https://example.test is behind Cloudflare (Cloudflare Inc.) WAF.")
+        fake = SimpleNamespace(missing_binary=False, stdout=raw + "\n",
+                               stderr="", returncode=0)
+        with patch.object(waf_detect._shell, "run", return_value=fake):
+            verdict = waf_detect._via_wafw00f("example.test")
+        self.assertNotIn("\x1b", verdict)
+        self.assertIn("is behind", verdict)
+        self.assertIn("cloudflare", verdict.lower())
 
 
 class InterceptorUnitTests(unittest.TestCase):

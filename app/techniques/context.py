@@ -27,6 +27,9 @@ from typing import Any, Mapping
 
 from app import db
 
+#: Older waf_detect rows kept wafw00f's ANSI colours; strip them on read.
+_ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+
 #: Provider/engine spellings the collectors produce, mapped to one canonical
 #: name.  A card declares the canonical lower-case name.
 DBMS_ALIASES: dict[str, str] = {
@@ -122,7 +125,7 @@ def engines_in(*values: str) -> tuple[str, ...]:
 
 
 def _waf_value(value: str) -> str:
-    text = " ".join(str(value or "").split())
+    text = " ".join(_ANSI_ESCAPE_RE.sub("", str(value or "")).split())
     low = text.lower()
     if not text or low.startswith(_WAF_ABSENT_PREFIXES):
         return ""
