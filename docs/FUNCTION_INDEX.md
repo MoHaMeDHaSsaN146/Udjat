@@ -6229,6 +6229,85 @@
 | `set(project, key: str, value)` | 41 | راجع التنفيذ والـcallers في الملف. |
 | `allow_list(project, key: str='post_allow')` | 47 | راجع التنفيذ والـcallers في الملف. |
 
+## app/proxy.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_utc_now()` | 100 | راجع التنفيذ والـcallers في الملف. |
+| `_default_config()` | 104 | راجع التنفيذ والـcallers في الملف. |
+| `_new_session(project)` | 114 | راجع التنفيذ والـcallers في الملف. |
+| `_peek(project)` | 131 | راجع التنفيذ والـcallers في الملف. |
+| `_session(project)` | 142 | راجع التنفيذ والـcallers في الملف. |
+| `_is_running(sess: dict | None)` | 150 | راجع التنفيذ والـcallers في الملف. |
+| `_refresh(sess: dict)` | 157 | راجع التنفيذ والـcallers في الملف. |
+| `_terminate_process(proc)` | 172 | راجع التنفيذ والـcallers في الملف. |
+| `_pid_alive(pid: int)` | 190 | راجع التنفيذ والـcallers في الملف. |
+| `_looks_like_mitmdump(pid: int)` | 202 | راجع التنفيذ والـcallers في الملف. |
+| `_kill_stale(project)` | 210 | Terminate a mitmdump left behind by a hard server exit, if any. |
+| `_wait_ready(proc, port: int, log_path: Path, timeout: float=6.0)` | 238 | راجع التنفيذ والـcallers في الملف. |
+| `engine_available()` | 263 | راجع التنفيذ والـcallers في الملف. |
+| `ca_dir_for(project)` | 267 | راجع التنفيذ والـcallers في الملف. |
+| `ca_ready(project)` | 271 | راجع التنفيذ والـcallers في الملف. |
+| `ca_file(project, filename: str)` | 275 | Return (path, media_type) for a safe, whitelisted public CA cert file. |
+| `ca_urls(project)` | 290 | راجع التنفيذ والـcallers في الملف. |
+| `_log_tail(project, max_bytes: int=4000)` | 298 | راجع التنفيذ والـcallers في الملف. |
+| `configure(project, *, intercept_requests=None, intercept_responses=None, skip_static=None, timeout=None)` | 313 | Update intercept rules for the next request (no restart needed). |
+| `start(project, port=None, callback: str | None=None)` | 340 | Spawn mitmdump on 127.0.0.1 with the addon and wait until it listens. |
+| `stop(project)` | 431 | Stop the proxy process and drop still-paused transactions. |
+| `stop_all()` | 454 | Stop every proxy process in this server process (used on restart). |
+| `validate_url(url: str)` | 469 | راجع التنفيذ والـcallers في الملف. |
+| `_header_pair(name, value)` | 489 | راجع التنفيذ والـcallers في الملف. |
+| `normalize_headers(raw)` | 501 | Validate a JSON header-pair list coming from the addon. |
+| `parse_headers_text(text)` | 522 | Parse editable raw headers (one ``Name: value`` per line). |
+| `headers_to_text(headers)` | 550 | راجع التنفيذ والـcallers في الملف. |
+| `header_value(headers, name: str)` | 554 | راجع التنفيذ والـcallers في الملف. |
+| `_decode_b64(raw)` | 562 | راجع التنفيذ والـcallers في الملف. |
+| `_resolve_body(edits: dict, original: bytes)` | 576 | راجع التنفيذ والـcallers في الملف. |
+| `_body_text(data: bytes)` | 590 | Return UTF-8 text when the body can be edited safely, else None. |
+| `_parse_status(raw)` | 602 | راجع التنفيذ والـcallers في الملف. |
+| `_scope_block(project, url: str)` | 614 | راجع التنفيذ والـcallers في الملف. |
+| `_gate_block(project, method: str, url: str, body: bytes)` | 624 | راجع التنفيذ والـcallers في الملف. |
+| `is_static_url(url: str)` | 642 | راجع التنفيذ والـcallers في الملف. |
+| `is_static_response(url: str, status: int, headers)` | 651 | راجع التنفيذ والـcallers في الملف. |
+| `_should_intercept_request(cfg: dict, url: str, method: str)` | 662 | راجع التنفيذ والـcallers في الملف. |
+| `_should_intercept_response(cfg: dict, url: str, status: int, headers)` | 670 | راجع التنفيذ والـcallers في الملف. |
+| `_record_history(sess: dict, *, kind: str, method: str, url: str, status, action: str, tx_id: str='', edited: bool=False, note: str='')` | 682 | راجع التنفيذ والـcallers في الملف. |
+| `_add_history(project, **fields)` | 698 | راجع التنفيذ والـcallers في الملف. |
+| `_new_tx(tx_id: str, kind: str, project, *, method: str, url: str, request_headers, request_body: bytes, cfg: dict, status=None, response_headers=None, response_body: bytes=b'')` | 705 | راجع التنفيذ والـcallers في الملف. |
+| `_enqueue(sess: dict, tx: dict)` | 737 | راجع التنفيذ والـcallers في الملف. |
+| `_trim_decisions(sess: dict)` | 744 | راجع التنفيذ والـcallers في الملف. |
+| `_finish_tx(sess: dict, tx: dict, state: str, action: str, *, edits: dict | None=None, note: str='', status=None, method: str | None=None, url: str | None=None, edited: bool=False)` | 754 | راجع التنفيذ والـcallers في الملف. |
+| `_decision_payload(tx: dict)` | 777 | راجع التنفيذ والـcallers في الملف. |
+| `_blocked(project, status: int, message: str, *, kind: str, method: str, url: str)` | 786 | راجع التنفيذ والـcallers في الملف. |
+| `_require_token(sess: dict | None, token: str)` | 795 | راجع التنفيذ والـcallers في الملف. |
+| `handle_incoming(project, token: str, payload)` | 804 | Policy decision for one addon-reported request or response. |
+| `get_decision(project, token: str, tx_id: str)` | 912 | Addon poll: pending, or the operator's forward/drop/timeout decision. |
+| `timeout_transaction(project, token: str, tx_id: str)` | 933 | Addon reports that it gave up waiting; never overrides a decision. |
+| `decide(project, tx_id: str, action: str, edits=None)` | 953 | Operator action on a pending transaction: forward (with edits) or drop. |
+| `get_capture(project_name: str, tx_id: str)` | 1046 | Return one capture's effective request (for the Repeater hand-off). |
+| `repeater_prefill(capture: dict)` | 1083 | Build safe Repeater form values from a capture. |
+| `_ui_item(project, tx: dict, now: float)` | 1117 | راجع التنفيذ والـcallers في الملف. |
+| `_ui_history(row: dict)` | 1139 | راجع التنفيذ والـcallers في الملف. |
+| `ui_state(project)` | 1153 | State for the proxy page and its polling API (never includes token). |
+
+## app/proxy_addon.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `_project()` | 44 | راجع التنفيذ والـcallers في الملف. |
+| `_callback_base()` | 48 | راجع التنفيذ والـcallers في الملف. |
+| `_callback_headers()` | 53 | راجع التنفيذ والـcallers في الملف. |
+| `_call(path: str, payload=None, method: str | None=None, timeout: float=15.0)` | 68 | راجع التنفيذ والـcallers في الملف. |
+| `_pairs(headers)` | 96 | راجع التنفيذ والـcallers في الملف. |
+| `_b64(data: bytes | None)` | 103 | راجع التنفيذ والـcallers في الملف. |
+| `_block_response(flow, status: int, message: str)` | 107 | راجع التنفيذ والـcallers في الملف. |
+| `_apply_request_edits(flow, edits: dict)` | 117 | راجع التنفيذ والـcallers في الملف. |
+| `_apply_response_edits(flow, edits: dict)` | 152 | راجع التنفيذ والـcallers في الملف. |
+| `_response_block(flow, status: int, message: str)` | 168 | راجع التنفيذ والـcallers في الملف. |
+| `UdjatProxyAddon._wait(self, tx_id: str, wait_seconds: float)` | 178 | راجع التنفيذ والـcallers في الملف. |
+| `UdjatProxyAddon.request(self, flow)` | 200 | راجع التنفيذ والـcallers في الملف. |
+| `UdjatProxyAddon.response(self, flow)` | 254 | راجع التنفيذ والـcallers في الملف. |
+
 ## app/prune.py
 
 | الدالة / method | السطر | الوصف |
@@ -6534,7 +6613,7 @@
 | `AccessGuard._record_failure(self, peer, now)` | 61 | راجع التنفيذ والـcallers في الملف. |
 | `AccessGuard.__call__(self, scope, receive, send)` | 68 | راجع التنفيذ والـcallers في الملف. |
 | `AccessGuard.__call__.local(value)` | 107 | راجع التنفيذ والـcallers في الملف. |
-| `AccessGuard.__call__.guarded_send(message)` | 146 | راجع التنفيذ والـcallers في الملف. |
+| `AccessGuard.__call__.guarded_send(message)` | 155 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/services.py
 
@@ -7293,16 +7372,29 @@
 | `create_app.http_probe_run(request: Request, name: str)` | 4198 | راجع التنفيذ والـcallers في الملف. |
 | `create_app.http_probe_run.permit()` | 4242 | راجع التنفيذ والـcallers في الملف. |
 | `create_app._interceptor_endpoints(project)` | 4285 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.interceptor_page(request: Request, name: str, endpoint_id: int | None=None, url: str='', method: str='GET')` | 4301 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.interceptor_run(request: Request, name: str)` | 4326 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.interceptor_run.page_context()` | 4399 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.ws_probe_run(request: Request, name: str)` | 4417 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.ws_probe_run.fail(message: str, status: int=400)` | 4427 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.technique_metrics_page(request: Request)` | 4474 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.system_page(request: Request)` | 4482 | راجع التنفيذ والـcallers في الملف. |
-| `create_app.system_logs(request: Request, level: str='', q: str='', limit: int=200, source: str='app')` | 4495 | Read-only view of the captured app log or the raw terminal tail. |
-| `create_app.system_logs_api(level: str='', q: str='', limit: int=200, source: str='app')` | 4511 | Authenticated JSON feed for the captured app log or raw terminal tail. |
-| `create_app.system_restart(request: Request)` | 4518 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.interceptor_page(request: Request, name: str, endpoint_id: int | None=None, url: str='', method: str='GET', from_proxy: str='')` | 4301 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.interceptor_run(request: Request, name: str)` | 4347 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.interceptor_run.page_context()` | 4420 | راجع التنفيذ والـcallers في الملف. |
+| `create_app._proxy_json_error(message: str, status: int=400)` | 4439 | راجع التنفيذ والـcallers في الملف. |
+| `create_app._proxy_redirect(name: str, **params)` | 4444 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.proxy_page(request: Request, name: str, error: str='')` | 4453 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.proxy_start(request: Request, name: str)` | 4462 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.proxy_stop(request: Request, name: str)` | 4474 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.proxy_config(request: Request, name: str)` | 4484 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.proxy_ca(name: str, filename: str)` | 4503 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.proxy_state(name: str)` | 4516 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.proxy_tx_forward(request: Request, name: str, tx_id: str)` | 4523 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.proxy_tx_drop(request: Request, name: str, tx_id: str)` | 4541 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.proxy_incoming(request: Request, name: str)` | 4556 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.proxy_tx_poll(request: Request, name: str, tx_id: str)` | 4574 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.proxy_tx_timeout(request: Request, name: str, tx_id: str)` | 4588 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.ws_probe_run(request: Request, name: str)` | 4602 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.ws_probe_run.fail(message: str, status: int=400)` | 4612 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.technique_metrics_page(request: Request)` | 4659 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.system_page(request: Request)` | 4667 | راجع التنفيذ والـcallers في الملف. |
+| `create_app.system_logs(request: Request, level: str='', q: str='', limit: int=200, source: str='app')` | 4680 | Read-only view of the captured app log or the raw terminal tail. |
+| `create_app.system_logs_api(level: str='', q: str='', limit: int=200, source: str='app')` | 4696 | Authenticated JSON feed for the captured app log or raw terminal tail. |
+| `create_app.system_restart(request: Request)` | 4703 | راجع التنفيذ والـcallers في الملف. |
 
 ## app/ws_probe.py
 
@@ -12212,6 +12304,95 @@
 | `MiddlewareBypassTests.test_hardened_level_stays_negative(self)` | 94 | راجع التنفيذ والـcallers في الملف. |
 | `MiddlewareBypassTests.test_public_route_is_not_a_bypass(self)` | 97 | راجع التنفيذ والـcallers في الملف. |
 | `MiddlewareBypassTests.test_any_header_route_is_only_a_candidate(self)` | 100 | راجع التنفيذ والـcallers في الملف. |
+
+## tests/test_mitm_proxy_2026_12_22.py
+
+| الدالة / method | السطر | الوصف |
+|---|---:|---|
+| `FakeProc.__init__(self, pid: int=4242)` | 29 | راجع التنفيذ والـcallers في الملف. |
+| `FakeProc.poll(self)` | 35 | راجع التنفيذ والـcallers في الملف. |
+| `FakeProc.terminate(self)` | 38 | راجع التنفيذ والـcallers في الملف. |
+| `FakeProc.kill(self)` | 42 | راجع التنفيذ والـcallers في الملف. |
+| `FakeProc.wait(self, timeout=None)` | 46 | راجع التنفيذ والـcallers في الملف. |
+| `_fake_start(project, port=None, callback=None)` | 50 | راجع التنفيذ والـcallers في الملف. |
+| `ProxySessionTests.setUp(self)` | 61 | راجع التنفيذ والـcallers في الملف. |
+| `ProxySessionTests.tearDown(self)` | 65 | راجع التنفيذ والـcallers في الملف. |
+| `ProxySessionTests.test_defaults_without_a_session(self)` | 71 | راجع التنفيذ والـcallers في الملف. |
+| `ProxySessionTests.test_start_builds_local_command_and_stop_terminates(self)` | 82 | راجع التنفيذ والـcallers في الملف. |
+| `ProxySessionTests.test_start_uses_optional_upstream_ca_bundle(self)` | 112 | راجع التنفيذ والـcallers في الملف. |
+| `ProxySessionTests.test_start_refuses_second_instance_bad_port_and_missing_engine(self)` | 123 | راجع التنفيذ والـcallers في الملف. |
+| `ProxySessionTests.test_start_failure_terminates_child_and_keeps_token_unset(self)` | 137 | راجع التنفيذ والـcallers في الملف. |
+| `ProxySessionTests.test_start_failure_terminates_child_and_keeps_token_unset.boom(proc, port, log_path, timeout=6.0)` | 140 | راجع التنفيذ والـcallers في الملف. |
+| `ProxySessionTests.test_configure_updates_rules_and_validates_timeout(self)` | 152 | راجع التنفيذ والـcallers في الملف. |
+| `ProxySessionTests.test_stale_pid_file_is_removed_without_killing_unrelated_process(self)` | 166 | راجع التنفيذ والـcallers في الملف. |
+| `ProxySessionTests.test_ca_files_only_certificate_is_whitelisted(self)` | 176 | راجع التنفيذ والـcallers في الملف. |
+| `ProxyFlowTests.setUp(self)` | 199 | راجع التنفيذ والـcallers في الملف. |
+| `ProxyFlowTests.tearDown(self)` | 205 | راجع التنفيذ والـcallers في الملف. |
+| `ProxyFlowTests._payload(self, method='GET', url=None, headers=None, body=b'', **extra)` | 211 | راجع التنفيذ والـcallers في الملف. |
+| `ProxyFlowTests._response_payload(self, *, url=None, status=200, headers=None, body=b'{"ok":1}', request_headers=None, request_body=b'', **extra)` | 223 | راجع التنفيذ والـcallers في الملف. |
+| `ProxyFlowTests._incoming(self, payload, token=None)` | 241 | راجع التنفيذ والـcallers في الملف. |
+| `ProxyFlowTests.test_out_of_scope_is_blocked_before_queue_and_gate(self)` | 245 | راجع التنفيذ والـcallers في الملف. |
+| `ProxyFlowTests.test_mutation_gate_refuses_state_change_even_when_intercept_off(self)` | 258 | راجع التنفيذ والـcallers في الملف. |
+| `ProxyFlowTests.test_safe_method_skips_gate_and_requests_are_intercepted(self)` | 276 | راجع التنفيذ والـcallers في الملف. |
+| `ProxyFlowTests.test_forward_edit_updates_request_checks_gate_and_capture(self)` | 308 | راجع التنفيذ والـcallers في الملف. |
+| `ProxyFlowTests.test_forward_refuses_out_of_scope_bad_headers_and_gate_keeps_pending(self)` | 356 | راجع التنفيذ والـcallers في الملف. |
+| `ProxyFlowTests.test_binary_body_is_preserved_when_forwarded_without_edit(self)` | 376 | راجع التنفيذ والـcallers في الملف. |
+| `ProxyFlowTests.test_drop_timeout_expiry_and_race_do_not_override_decisions(self)` | 394 | راجع التنفيذ والـcallers في الملف. |
+| `ProxyFlowTests.test_queue_limit_blocks_new_requests(self)` | 435 | راجع التنفيذ والـcallers في الملف. |
+| `ProxyFlowTests.test_static_rules_and_request_intercept_toggle(self)` | 446 | راجع التنفيذ والـcallers في الملف. |
+| `ProxyFlowTests.test_response_interception_edit_drop_and_static_rules(self)` | 466 | راجع التنفيذ والـcallers في الملف. |
+| `ProxyFlowTests.test_response_omitted_body_passes_through_and_toggle_off(self)` | 526 | راجع التنفيذ والـcallers في الملف. |
+| `ProxyFlowTests.test_bad_token_and_malformed_payloads(self)` | 535 | راجع التنفيذ والـcallers في الملف. |
+| `ProxyFlowTests.test_body_size_limits(self)` | 557 | راجع التنفيذ والـcallers في الملف. |
+| `ProxyWebTests.setUp(self)` | 573 | راجع التنفيذ والـcallers في الملف. |
+| `ProxyWebTests.tearDown(self)` | 579 | راجع التنفيذ والـcallers في الملف. |
+| `ProxyWebTests.test_proxy_page_renders_controls_rules_queue_and_nav(self)` | 585 | راجع التنفيذ والـcallers في الملف. |
+| `ProxyWebTests.test_config_start_stop_and_error_redirects(self)` | 600 | راجع التنفيذ والـcallers في الملف. |
+| `ProxyWebTests.test_same_origin_form_with_null_origin_is_accepted(self)` | 656 | راجع التنفيذ والـcallers في الملف. |
+| `ProxyWebTests.test_start_missing_engine_reports_error_on_page(self)` | 678 | راجع التنفيذ والـcallers في الملف. |
+| `ProxyWebTests.test_ca_download_route_serves_only_certificate_files(self)` | 694 | راجع التنفيذ والـcallers في الملف. |
+| `ProxyWebTests.test_callback_and_operator_json_flow(self)` | 719 | راجع التنفيذ والـcallers في الملف. |
+| `ProxyWebTests.test_web_callback_and_forward_enforce_mutation_gate(self)` | 796 | راجع التنفيذ والـcallers في الملف. |
+| `ProxyWebTests.test_interceptor_from_proxy_prefills_without_credentials(self)` | 831 | راجع التنفيذ والـcallers في الملف. |
+| `FakeHeaders.__init__(self, pairs=None)` | 866 | راجع التنفيذ والـcallers في الملف. |
+| `FakeHeaders.items(self, multi=False)` | 869 | راجع التنفيذ والـcallers في الملف. |
+| `FakeHeaders.get(self, name, default=None)` | 872 | راجع التنفيذ والـcallers في الملف. |
+| `FakeHeaders.clear(self)` | 878 | راجع التنفيذ والـcallers في الملف. |
+| `FakeHeaders.add(self, name, value)` | 881 | راجع التنفيذ والـcallers في الملف. |
+| `FakeHeaders.__setitem__(self, name, value)` | 884 | راجع التنفيذ والـcallers في الملف. |
+| `FakeHeaders.__getitem__(self, name)` | 889 | راجع التنفيذ والـcallers في الملف. |
+| `FakeRequest.__init__(self, method='GET', url='http://example.test/a', headers=None, body=b'')` | 897 | راجع التنفيذ والـcallers في الملف. |
+| `FakeRequest.url(self)` | 905 | راجع التنفيذ والـcallers في الملف. |
+| `FakeRequest.url(self, value)` | 909 | راجع التنفيذ والـcallers في الملف. |
+| `FakeRequest.pretty_url(self)` | 913 | راجع التنفيذ والـcallers في الملف. |
+| `FakeRequest.content(self)` | 917 | راجع التنفيذ والـcallers في الملف. |
+| `FakeRequest.content(self, value)` | 921 | راجع التنفيذ والـcallers في الملف. |
+| `FakeRequest.raw_content(self)` | 926 | راجع التنفيذ والـcallers في الملف. |
+| `FakeRequest.raw_content(self, value)` | 930 | راجع التنفيذ والـcallers في الملف. |
+| `FakeResponse.__init__(self, status=200, headers=None, body=b'')` | 935 | راجع التنفيذ والـcallers في الملف. |
+| `FakeResponse.get_content(self, strict=True)` | 940 | راجع التنفيذ والـcallers في الملف. |
+| `FakeResponse.raw_content(self)` | 944 | راجع التنفيذ والـcallers في الملف. |
+| `FakeResponse.content(self)` | 948 | راجع التنفيذ والـcallers في الملف. |
+| `FakeResponse.content(self, value)` | 952 | راجع التنفيذ والـcallers في الملف. |
+| `FakeFlow.__init__(self, request=None, response=None)` | 958 | راجع التنفيذ والـcallers في الملف. |
+| `AddonHelperTests.setUp(self)` | 965 | راجع التنفيذ والـcallers في الملف. |
+| `AddonHelperTests.tearDown(self)` | 976 | راجع التنفيذ والـcallers في الملف. |
+| `AddonHelperTests.test_callback_headers_include_token_origin_and_basic_auth(self)` | 983 | راجع التنفيذ والـcallers في الملف. |
+| `AddonHelperTests.test_call_posts_json_and_raises_callback_error_on_http_error(self)` | 991 | راجع التنفيذ والـcallers في الملف. |
+| `AddonHelperTests.test_call_posts_json_and_raises_callback_error_on_http_error._Resp.__enter__(self)` | 995 | راجع التنفيذ والـcallers في الملف. |
+| `AddonHelperTests.test_call_posts_json_and_raises_callback_error_on_http_error._Resp.__exit__(self, *exc)` | 998 | راجع التنفيذ والـcallers في الملف. |
+| `AddonHelperTests.test_call_posts_json_and_raises_callback_error_on_http_error._Resp.read(self)` | 1001 | راجع التنفيذ والـcallers في الملف. |
+| `AddonHelperTests.test_call_posts_json_and_raises_callback_error_on_http_error.fake_urlopen(request, timeout=0)` | 1004 | راجع التنفيذ والـcallers في الملف. |
+| `AddonHelperTests.test_pairs_keeps_duplicate_headers(self)` | 1031 | راجع التنفيذ والـcallers في الملف. |
+| `AddonHelperTests.test_apply_request_edits_updates_host_strips_transport_and_sets_body(self)` | 1038 | راجع التنفيذ والـcallers في الملف. |
+| `AddonHelperTests.test_apply_request_edits_keeps_custom_host_and_empty_get_body(self)` | 1064 | راجع التنفيذ والـcallers في الملف. |
+| `AddonHelperTests.test_apply_response_edits_sets_status_headers_and_body(self)` | 1076 | راجع التنفيذ والـcallers في الملف. |
+| `AddonHelperTests.test_request_hook_continue_and_intercept_forward(self)` | 1096 | راجع التنفيذ والـcallers في الملف. |
+| `AddonHelperTests.test_request_hook_continue_and_intercept_forward.fake_call(path, payload=None, method=None, timeout=15)` | 1101 | راجع التنفيذ والـcallers في الملف. |
+| `AddonHelperTests.test_request_hook_continue_and_intercept_forward.fake_call2(path, payload=None, method=None, timeout=15)` | 1117 | راجع التنفيذ والـcallers في الملف. |
+| `AddonHelperTests.test_response_hook_intercept_forward_edits_response(self)` | 1136 | راجع التنفيذ والـcallers في الملف. |
+| `AddonHelperTests.test_response_hook_intercept_forward_edits_response.fake_call(path, payload=None, method=None, timeout=15)` | 1143 | راجع التنفيذ والـcallers في الملف. |
+| `AddonHelperTests.test_response_hook_continue_and_skips_blocked_flows(self)` | 1167 | راجع التنفيذ والـcallers في الملف. |
 
 ## tests/test_mixed_content_probe.py
 

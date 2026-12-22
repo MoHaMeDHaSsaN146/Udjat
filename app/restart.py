@@ -136,6 +136,13 @@ def _perform_restart(grace: float, delay: float, marker: str,
             _pending["on"] = False
         log.error("restart: could not stage the worker (%s) — staying up", exc)
         return False
+    # Stop any local MITM proxy children before the hard exit, otherwise the
+    # mitmdump process is reparented and keeps the proxy port and CA store open.
+    try:
+        from app import proxy
+        proxy.stop_all()
+    except Exception as exc:
+        log.warning("restart: MITM proxy cleanup failed (%s)", exc)
     try:
         subprocess.Popen(cmd, cwd=os.getcwd(), close_fds=True)
     except OSError as exc:

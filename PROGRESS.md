@@ -1,5 +1,25 @@
 # PROGRESS.md — Udjat build log
 
+## 2026-12-22 — MITM proxy محلي مع CA وشاشة اعتراض (Intercept) وRepeater hand-off
+
+**الطلب:** “ابني الـMITM proxy مع شهادة CA وشاشة اعتراض توقف الريكوست والرد وتسمح بتعديلهم وتبعت للـRepeater، مع الالتزام بالنطاق والـmutation gate.”
+
+- **`app/proxy.py` (جديد):** مدير الجلسة التشغيلية — spawn لـ`mitmdump` محلي على `127.0.0.1` فقط (`--set connection_strategy=lazy` + `--set confdir=<project>/proxy-ca` + addon `-s app/proxy_addon.py`)، مفتاح جلسة عشوائي للـaddon callback، stop/stop_all مع pidfile لتنضيف أي mitmdump قديم، وإيقاف تلقائي قبل `/system/restart` (`app/restart.py`).
+  - **النطاق:** `scope.check_or_raise` على كل request قبل الطلب/الـqueue؛ out-of-scope → 403 اصطناعي والهدف لا يتصل بهmitmdump (`lazy`).
+  - **Mutation gate:** `mutation.permit` للميثودز غير GET/HEAD/OPTIONS في `handle_incoming` (حتى لو الـintercept مقفول) وفي `decide` وقت الـforward بعد أي تعديل؛ التحقق من الـscope يعاد وقت الـforward كمان. فشل الـgate/الـscope يسيب العنصر pending والـUI يعرض الخطأ.
+  - **Queue:** حد 100 عنصر، timeout قابل للضبط (5–3600ث، افتراضي 300)، حالات pending/forward/drop/timeout، polling للـaddon، وعدم overwrite للقرار عند وصول timeout متأخر. حدود: headers 64KB/100 رأس، body 2MiB (أكبر: رفض request بـ413 وpass-through للـresponse).
+  - **شاشة الاعتراض:** تعديل method/URL/headers/body للطلبات، وstatus/headers/body للردود؛ Forward/Drop؛ body الثنائي يفضل كما هو من غير تعديل؛ body النصي UTF-8 قابل للتحرير.
+  - **Send to Repeater:** `get_capture`+`repeater_prefill` → `/projects/<name>/interceptor?from_proxy=<tx>` يعبي URL/method/body/headers غير الحساسة؛ Cookie/Authorization/Proxy-Authorization/Set-Cookie/hop-by-hop لا تُنسخ للفورم.
+  - **CA:** شهادة mitmproxy لكل مشروع في `<project>/proxy-ca`؛ تحميل `/projects/<name>/proxy/ca/mitmproxy-ca-cert.cer` و`.pem` فقط — `mitmproxy-ca.pem` (المفتاح الخاص) وp12 مرفوضين 404. `UDJAT_PROXY_UPSTREAM_CA` اختياري لـCA داخلية للـupstream من غير تعطيل التحقق.
+- **`app/proxy_addon.py` (جديد):** addon مستقل (stdlib+mitmproxy) — يرسل الطلبات/الردود للداشبورد ويستقبل القرار؛ Fail-closed 503 لو الداشبورد مش متاح للـrequest، pass-through للـresponse بعد ما الطلب اتسمح له؛ يطبق تعديلات الـheaders/URL/Host/body مع الحفاظ على duplicate headers، ويشيل Content-Length/Transfer-Encoding المحسوبة تلقائيًا.
+- **`app/web.py` + `templates/proxy.html` (جديد):** `/projects/<name>/proxy` (status/Start/Stop/CA/قواعد/Queue حية بـpolling/History)، `/api/projects/<name>/proxy/state`، `.../tx/<id>/forward|drop`، CA download، وcallback endpoints للـaddon (`/api/proxy/<name>/incoming`, `/api/proxy/<name>/tx/<id>`, `/timeout`). روابط في الـsidebar وصفحة المشروع، وتحديث نص صفحة Interceptor.
+- **`app/restart.py`:** `proxy.stop_all()` قبل respawn عشان مفيش mitmdump يتيم يفضل ماسك البورت.
+- **إصلاح `app/security.py` (AccessGuard):** Chromium بيبعت `Origin: null` على فورم POST same-origin بسبب `Referrer-Policy: no-referrer`، وكان الـguard بيرفضها `Cross-origin request refused` (ده كان هيمنع Start/Stop/Save rules من المتصفح). بقى يقبل `Origin: null` فقط لطلبات HTTP اللي معاها `Sec-Fetch-Site: same-origin` (هيدر متحكم فيه من المتصفح ومش قابل للتزوير من صفحة cross-site)؛ `Origin: null` بدونها أو Origin مختلف يفضل 403.
+- **التحقق:** اختبارات `tests/test_mitm_proxy_2026_12_22.py` (session/start/stop/CA/scope/gate/queue/forward/drop/timeout/response/static/Repeater/Web/Addon helpers/Origin-null) = OK، مع `test_explorer_ui_2026_12_22` و`test_graph_external_2026_12_15` = OK؛ JS `node --check` لـ`proxy.html` و`interceptor.html` = OK.
+- **Playwright UI على داشبورد مؤقت (Kali، Chromium):** شاشة `/projects/proxy-ui/proxy`: Start من الفورم، ظهور CA، اعتراض request وتعديل URL/header ثم Forward، اعتراض response وتعديل status/headers/body ثم Forward، History، Stop — كله OK بـ0 console/page errors. الصور: `28_proxy_stopped.png` … `33_proxy_stopped_final.png` في `agent work/Buffy/screens-2026-12-22/`.
+- **Live end-to-end على Kali (mitmdump حقيقي + داشبورد مؤقت على بورت ephemeral + temp projects/DB/mutation):** scope block بدون وصول للهدف، HTTP intercept+edit، HTTPS intercept مع الثقة في CA المحمّل من الداشبورد، response intercept+edit على HTTPS، Drop، Repeater prefill بيخفي الكوكيز، mutation gate block ثم allow بعد scoped policy — كلها OK.
+- **Docs + Full suite (Kali، 2026-12-22):** `update_docs.py` ثم `--check` = `Documentation is current.`؛ الفول سويت: **`Ran 5145 tests in 3170.694s` — OK (skipped=2)، EXIT=0** (لوج `/tmp/fullsuite_20261222d.log`).
+
 ## 2026-12-22 — جولة التحقق البصري بـPlaywright: إصلاحات الجراف والـWAF والباراميترز + vis-network محلي
 
 **الطلب:** “تقدر تشوف بالبلو راي و خد اسكرينات عادي” + سؤال عن اعتراض الترافيك زي Burp والـIntruder والـRepeater.

@@ -16,9 +16,12 @@
 <div class="page-head">
   <h1>Interceptor <span class="muted">{{ project_name }}</span></h1>
 </div>
-<p class="muted">A manual request interceptor / repeater for this project. Pick a discovered endpoint or type any URL inside the project scope, edit the method, headers and body, review it, then send it once. Every send goes through the same .scope check, session headers, mutation gate and budget as the HTTP probe; nothing is sent automatically and credentials never render or log. (A full Burp-style MITM proxy is intentionally not built in — it needs a CA certificate and captures every tool's traffic outside this slow, scope-gated model.)</p>
+<p class="muted">A manual request interceptor / repeater for this project. Pick a discovered endpoint or type any URL inside the project scope, edit the method, headers and body, review it, then send it once. Every send goes through the same .scope check, session headers, mutation gate and budget as the HTTP probe; nothing is sent automatically and credentials never render or log. To pause live browser traffic and edit it, use the <a href="/projects/{{ project_name }}/proxy">MITM proxy</a> page and press “Send to Repeater” on a paused request.</p>
 
 {% if error %}<div class="card" style="border-color:var(--red);color:var(--red)">{{ error }}</div>{% endif %}
+{% if from_proxy and not error %}
+<div class="card">Loaded from MITM proxy capture <code>{{ from_proxy }}</code>. The URL, body and non-sensitive headers were copied; Cookie, Authorization and hop-by-hop headers stay server-side and are not copied — choose a project Session to attach credentials.{% if from_proxy_note %} <span class="muted">{{ from_proxy_note }}</span>{% endif %}</div>
+{% endif %}
 
 <div class="card">
 <h3>Compose request</h3>

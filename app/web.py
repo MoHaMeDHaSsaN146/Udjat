@@ -29,7 +29,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import FastAPI, Form, HTTPException, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
@@ -4300,12 +4300,32 @@ def create_app() -> FastAPI:
     @app.get("/projects/{name}/interceptor", response_class=HTMLResponse)
     def interceptor_page(request: Request, name: str,
                          endpoint_id: int | None = None, url: str = "",
-                         method: str = "GET"):
-        from app import interceptor
+                         method: str = "GET", from_proxy: str = ""):
+        from app import interceptor, proxy
 
         project = get_project_or_404(name)
         picks = _interceptor_endpoints(project)
-        if endpoint_id is not None:
+        headers_text = "{}"
+        body = ""
+        content_type = "application/json"
+        reason = "manual interceptor"
+        error = ""
+        from_proxy_note = ""
+        if from_proxy:
+            try:
+                capture = proxy.get_capture(project.name, from_proxy)
+                prefill = proxy.repeater_prefill(capture)
+            except proxy.ProxyError as exc:
+                error = str(exc)
+            else:
+                url = prefill["url"]
+                method = prefill["method"]
+                headers_text = prefill["headers_json"]
+                body = prefill["body"]
+                content_type = prefill["content_type"]
+                reason = prefill["reason"]
+                from_proxy_note = prefill["note"]
+        elif endpoint_id is not None:
             match = next((item for item in picks
                           if item["id"] == endpoint_id), None)
             if match:
@@ -4315,10 +4335,11 @@ def create_app() -> FastAPI:
             "request": request, "project_name": project.name,
             "sessions": sessions.list_sessions(project), "endpoints": picks,
             "endpoint_id": endpoint_id or "", "method": method or "GET",
-            "url": url, "selected_session": "", "headers": "{}", "body": "",
-            "content_type": "application/json",
-            "reason": "manual interceptor", "timeout": 15,
-            "result": None, "error": "",
+            "url": url, "selected_session": "", "headers": headers_text,
+            "body": body, "content_type": content_type, "reason": reason,
+            "timeout": 15, "result": None, "error": error,
+            "from_proxy": from_proxy or "",
+            "from_proxy_note": from_proxy_note,
             "history": interceptor.history(project.name),
         })
 
@@ -4412,6 +4433,170 @@ def create_app() -> FastAPI:
             "content_type": content_type, "reason": reason, "timeout": timeout,
             "result": result, "error": error, **context,
         })
+
+    # ---- MITM proxy (local mitmdump child, project CA, intercept queue) ----
+
+    def _proxy_json_error(message: str, status: int = 400):
+        return JSONResponse({"ok": False, "error": message},
+                            status_code=status,
+                            headers={"Cache-Control": "no-store"})
+
+    def _proxy_redirect(name: str, **params) -> RedirectResponse:
+        query = urllib.parse.urlencode(
+            {key: value for key, value in params.items() if value})
+        target = f"/projects/{name}/proxy"
+        if query:
+            target += "?" + query
+        return RedirectResponse(target, status_code=303)
+
+    @app.get("/projects/{name}/proxy", response_class=HTMLResponse)
+    def proxy_page(request: Request, name: str, error: str = ""):
+        from app import proxy
+        project = get_project_or_404(name)
+        return templates.TemplateResponse(request, "proxy.html", {
+            "request": request, "project_name": project.name,
+            "state": proxy.ui_state(project), "error": error or "",
+        })
+
+    @app.post("/projects/{name}/proxy/start")
+    async def proxy_start(request: Request, name: str):
+        from app import proxy
+        project = get_project_or_404(name)
+        form = await request.form()
+        port = str(form.get("port", "") or "")
+        try:
+            await asyncio.to_thread(proxy.start, project, port or None)
+        except (proxy.ProxyError, ValueError, OSError) as exc:
+            return _proxy_redirect(project.name, error=str(exc))
+        return _proxy_redirect(project.name)
+
+    @app.post("/projects/{name}/proxy/stop")
+    async def proxy_stop(request: Request, name: str):
+        from app import proxy
+        project = get_project_or_404(name)
+        try:
+            await asyncio.to_thread(proxy.stop, project)
+        except (proxy.ProxyError, OSError) as exc:
+            return _proxy_redirect(project.name, error=str(exc))
+        return _proxy_redirect(project.name)
+
+    @app.post("/projects/{name}/proxy/config")
+    async def proxy_config(request: Request, name: str):
+        from app import proxy
+        project = get_project_or_404(name)
+        form = await request.form()
+        truthy = ("on", "1", "true", "yes")
+        try:
+            await asyncio.to_thread(
+                proxy.configure, project,
+                intercept_requests=str(form.get("intercept_requests", ""))
+                in truthy,
+                intercept_responses=str(form.get("intercept_responses", ""))
+                in truthy,
+                skip_static=str(form.get("skip_static", "")) in truthy,
+                timeout=str(form.get("timeout", "") or "") or None)
+        except (proxy.ProxyError, ValueError) as exc:
+            return _proxy_redirect(project.name, error=str(exc))
+        return _proxy_redirect(project.name)
+
+    @app.get("/projects/{name}/proxy/ca/{filename}")
+    def proxy_ca(name: str, filename: str):
+        from app import proxy
+        project = get_project_or_404(name)
+        info = proxy.ca_file(project, filename)
+        if not info:
+            raise HTTPException(
+                404, "CA certificate not available — start the proxy first")
+        path, media_type = info
+        return FileResponse(str(path), media_type=media_type,
+                            filename=filename,
+                            headers={"Cache-Control": "no-store"})
+
+    @app.get("/api/projects/{name}/proxy/state")
+    def proxy_state(name: str):
+        from app import proxy
+        project = get_project_or_404(name)
+        return JSONResponse(proxy.ui_state(project),
+                            headers={"Cache-Control": "no-store"})
+
+    @app.post("/api/projects/{name}/proxy/tx/{tx_id}/forward")
+    async def proxy_tx_forward(request: Request, name: str, tx_id: str):
+        from app import proxy
+        project = get_project_or_404(name)
+        try:
+            edits = await request.json()
+        except Exception:
+            return _proxy_json_error("invalid JSON payload", 400)
+        if not isinstance(edits, dict):
+            return _proxy_json_error("JSON object expected", 400)
+        try:
+            result = await asyncio.to_thread(
+                proxy.decide, project, tx_id, "forward", edits)
+        except (proxy.ProxyError, ValueError) as exc:
+            return _proxy_json_error(str(exc), 400)
+        return JSONResponse({"ok": True, **result},
+                            headers={"Cache-Control": "no-store"})
+
+    @app.post("/api/projects/{name}/proxy/tx/{tx_id}/drop")
+    async def proxy_tx_drop(request: Request, name: str, tx_id: str):
+        from app import proxy
+        project = get_project_or_404(name)
+        try:
+            result = await asyncio.to_thread(
+                proxy.decide, project, tx_id, "drop", {})
+        except (proxy.ProxyError, ValueError) as exc:
+            return _proxy_json_error(str(exc), 400)
+        return JSONResponse({"ok": True, **result},
+                            headers={"Cache-Control": "no-store"})
+
+    # Callback + decision-poll API used only by the local mitmdump addon.
+    # Authentication is the per-run token in X-Udjat-Proxy-Token (the route
+    # also stays behind AccessGuard, so remote peers cannot reach it).
+    @app.post("/api/proxy/{name}/incoming")
+    async def proxy_incoming(request: Request, name: str):
+        from app import proxy
+        project = get_project_or_404(name)
+        token = request.headers.get("x-udjat-proxy-token", "")
+        try:
+            payload = await request.json()
+        except Exception:
+            return _proxy_json_error("invalid JSON payload", 400)
+        try:
+            result = await asyncio.to_thread(
+                proxy.handle_incoming, project, token, payload)
+        except proxy.ProxyAuthError as exc:
+            return _proxy_json_error(str(exc), 403)
+        except (proxy.ProxyError, ValueError) as exc:
+            return _proxy_json_error(str(exc), 400)
+        return JSONResponse(result, headers={"Cache-Control": "no-store"})
+
+    @app.get("/api/proxy/{name}/tx/{tx_id}")
+    async def proxy_tx_poll(request: Request, name: str, tx_id: str):
+        from app import proxy
+        project = get_project_or_404(name)
+        token = request.headers.get("x-udjat-proxy-token", "")
+        try:
+            result = await asyncio.to_thread(
+                proxy.get_decision, project, token, tx_id)
+        except proxy.ProxyAuthError as exc:
+            return _proxy_json_error(str(exc), 403)
+        except (proxy.ProxyError, ValueError) as exc:
+            return _proxy_json_error(str(exc), 404)
+        return JSONResponse(result, headers={"Cache-Control": "no-store"})
+
+    @app.post("/api/proxy/{name}/tx/{tx_id}/timeout")
+    async def proxy_tx_timeout(request: Request, name: str, tx_id: str):
+        from app import proxy
+        project = get_project_or_404(name)
+        token = request.headers.get("x-udjat-proxy-token", "")
+        try:
+            result = await asyncio.to_thread(
+                proxy.timeout_transaction, project, token, tx_id)
+        except proxy.ProxyAuthError as exc:
+            return _proxy_json_error(str(exc), 403)
+        except (proxy.ProxyError, ValueError) as exc:
+            return _proxy_json_error(str(exc), 404)
+        return JSONResponse(result, headers={"Cache-Control": "no-store"})
 
     @app.post("/projects/{name}/ws-probe")
     async def ws_probe_run(request: Request, name: str):

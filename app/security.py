@@ -115,22 +115,31 @@ class AccessGuard:
                 reason = 'Remote access requires UDJAT_ACCESS_TOKEN'
         if scope['type'] == 'websocket' or scope.get('method') not in ('GET', 'HEAD', 'OPTIONS'):
             origin = headers.get('origin')
+            # Our own Referrer-Policy: no-referrer makes Chromium serialize
+            # same-origin form/fetch POST Origin as "null".  Sec-Fetch-Site is
+            # browser-controlled (a cross-site page cannot set same-origin),
+            # so accept Origin: null only for HTTP writes that also carry
+            # Sec-Fetch-Site: same-origin.  Everything else stays refused.
+            null_same_origin = (origin == 'null' and scope['type'] == 'http'
+                                and headers.get('sec-fetch-site') == 'same-origin')
             # Operator A-39/A-40 decision: every WS handshake must supply
             # Origin, including local and authenticated non-browser clients.
             # HTTP writes retain the explicit strict-Origin opt-in.
             fail_closed = scope['type'] == 'websocket' or os.environ.get('UDJAT_REQUIRE_ORIGIN') == '1'
             try:
-                parsed_origin = urlsplit(origin) if origin else None
-                cross_origin = bool(origin and (parsed_origin.scheme not in ('http','https') or
+                parsed_origin = (urlsplit(origin)
+                                 if origin and not null_same_origin else None)
+                cross_origin = bool(origin and not null_same_origin and (
+                    parsed_origin.scheme not in ('http','https') or
                     parsed_origin.netloc.lower() != host.lower()))
-                if origin and scope.get('scheme'):
+                if origin and not null_same_origin and scope.get('scheme'):
                     expected_scheme = 'https' if scope['scheme'] in ('https','wss') else 'http'
                     cross_origin = cross_origin or parsed_origin.scheme != expected_scheme
             except ValueError:
                 cross_origin = True
             if cross_origin:
                 reason, status = 'Cross-origin request refused', 403
-            elif fail_closed and not origin:
+            elif fail_closed and not origin and not null_same_origin:
                 reason, status = 'Origin header required', 403
             if headers.get('sec-fetch-site') == 'cross-site':
                 reason, status = 'Cross-site request refused', 403

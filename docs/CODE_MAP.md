@@ -617,6 +617,8 @@
 - `app/probe_http.py` — Scope-neutral HTTP probe primitives used by the dashboard route.
 - `app/program.py` — Per-project program rules (RoE) read from ``program.yaml``.
 - `app/project_settings.py` — Per-project settings — one file, one format, no per-target glue.
+- `app/proxy.py` — Burp-style MITM proxy: local mitmdump child, project CA, intercept queue.
+- `app/proxy_addon.py` — mitmproxy addon for Udjat's local MITM proxy.
 - `app/prune.py` — Retention: remove old ``projects/<name>/runs/<timestamp>`` directories.
 - `app/race.py` — Opt-in single-use canary race harness; shared-budget reservations only.
 - `app/race_window.py` — Precise-timing request races, measured against an isolated fixture only.
@@ -919,6 +921,7 @@
 - `tests/test_method_tampering_bypass.py` — HEAD-only method tampering, a missing-route control and a hardened twin.
 - `tests/test_mfa_step_skip_probe.py` — MFA step skip: pre-OTP session served, still denied, and an open route.
 - `tests/test_middleware_subrequest_bypass.py` — Three structural shapes of the same middleware bypass, plus controls.
+- `tests/test_mitm_proxy_2026_12_22.py` — MITM proxy (mitmdump child + CA + intercept queue + Repeater hand-off).
 - `tests/test_mixed_content_probe.py` — Mixed content: only an HTTPS page can mix, and the reference is the finding.
 - `tests/test_multi_target.py` — Multi-target projects: one project, one scan per root, grouped results.
 - `tests/test_mutation_gate.py` — The mutation gate: deny by default, never approve itself, always audit.
@@ -1499,13 +1502,24 @@
 - `GET /projects/{name}/http-probe` → `app/web.py:4186` / `create_app.http_probe_page`
 - `POST /projects/{name}/http-probe` → `app/web.py:4198` / `create_app.http_probe_run`
 - `GET /projects/{name}/interceptor` → `app/web.py:4301` / `create_app.interceptor_page`
-- `POST /projects/{name}/interceptor` → `app/web.py:4326` / `create_app.interceptor_run`
-- `POST /projects/{name}/ws-probe` → `app/web.py:4417` / `create_app.ws_probe_run`
-- `GET /metrics/techniques` → `app/web.py:4474` / `create_app.technique_metrics_page`
-- `GET /system` → `app/web.py:4482` / `create_app.system_page`
-- `GET /system/logs` → `app/web.py:4495` / `create_app.system_logs`
-- `GET /api/system/logs` → `app/web.py:4511` / `create_app.system_logs_api`
-- `POST /system/restart` → `app/web.py:4518` / `create_app.system_restart`
+- `POST /projects/{name}/interceptor` → `app/web.py:4347` / `create_app.interceptor_run`
+- `GET /projects/{name}/proxy` → `app/web.py:4453` / `create_app.proxy_page`
+- `POST /projects/{name}/proxy/start` → `app/web.py:4462` / `create_app.proxy_start`
+- `POST /projects/{name}/proxy/stop` → `app/web.py:4474` / `create_app.proxy_stop`
+- `POST /projects/{name}/proxy/config` → `app/web.py:4484` / `create_app.proxy_config`
+- `GET /projects/{name}/proxy/ca/{filename}` → `app/web.py:4503` / `create_app.proxy_ca`
+- `GET /api/projects/{name}/proxy/state` → `app/web.py:4516` / `create_app.proxy_state`
+- `POST /api/projects/{name}/proxy/tx/{tx_id}/forward` → `app/web.py:4523` / `create_app.proxy_tx_forward`
+- `POST /api/projects/{name}/proxy/tx/{tx_id}/drop` → `app/web.py:4541` / `create_app.proxy_tx_drop`
+- `POST /api/proxy/{name}/incoming` → `app/web.py:4556` / `create_app.proxy_incoming`
+- `GET /api/proxy/{name}/tx/{tx_id}` → `app/web.py:4574` / `create_app.proxy_tx_poll`
+- `POST /api/proxy/{name}/tx/{tx_id}/timeout` → `app/web.py:4588` / `create_app.proxy_tx_timeout`
+- `POST /projects/{name}/ws-probe` → `app/web.py:4602` / `create_app.ws_probe_run`
+- `GET /metrics/techniques` → `app/web.py:4659` / `create_app.technique_metrics_page`
+- `GET /system` → `app/web.py:4667` / `create_app.system_page`
+- `GET /system/logs` → `app/web.py:4680` / `create_app.system_logs`
+- `GET /api/system/logs` → `app/web.py:4696` / `create_app.system_logs_api`
+- `POST /system/restart` → `app/web.py:4703` / `create_app.system_restart`
 
 ## Collectors: dependencies and binaries
 
@@ -1562,6 +1576,7 @@
 - `NOTIFY_ON` → `app/notify.py`
 - `NOTIFY_WEBHOOK_URL` → `app/notify.py`
 - `PROGRAMFILES` → `app/collectors/nuclei_scan.py`
+- `UDJAT_ACCESS_TOKEN` → `app/proxy_addon.py`
 - `UDJAT_ACCESS_TOKEN` → `app/security.py`
 - `UDJAT_BRIDGE_QUOTE_PROBE` → `app/scan.py`
 - `UDJAT_BUDGET_DB` → `app/budget.py`
@@ -1599,6 +1614,11 @@
 - `UDJAT_OOB_COUNT_FILE` → `app/techniques/run.py`
 - `UDJAT_POST_ALLOW` → `app/collectors/post_probe.py`
 - `UDJAT_PROBE_MAX_BODY` → `app/probe_http.py`
+- `UDJAT_PROXY_CALLBACK` → `app/proxy.py`
+- `UDJAT_PROXY_CALLBACK` → `app/proxy_addon.py`
+- `UDJAT_PROXY_PROJECT` → `app/proxy_addon.py`
+- `UDJAT_PROXY_TOKEN` → `app/proxy_addon.py`
+- `UDJAT_PROXY_UPSTREAM_CA` → `app/proxy.py`
 - `UDJAT_REQUIRE_ORIGIN` → `app/security.py`
 - `UDJAT_RUN_DIR` → `app/web.py`
 - `UDJAT_SCAN_TECHNIQUES` → `app/techniques/auto.py`
@@ -1946,6 +1966,7 @@ CREATE TABLE IF NOT EXISTS playbook_experience (
 - `templates/priorities.html`
 - `templates/project_detail.html`
 - `templates/projects.html`
+- `templates/proxy.html`
 - `templates/report.html`
 - `templates/scan_detail.html`
 - `templates/scope_import.html`

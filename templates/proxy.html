@@ -1,0 +1,419 @@
+{% extends "base.html" %}
+{% block title %} — MITM proxy{% endblock %}
+{% block body %}
+<style>
+.px-badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;border:1px solid var(--muted);margin-left:6px;vertical-align:middle}
+.px-badge.on{color:#56d364;border-color:#56d364}
+.px-badge.off{color:#ff7b72;border-color:#ff7b72}
+.px-error{color:#ff7b72;border:1px solid var(--red);border-radius:6px;padding:6px 10px;margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.px-inline{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:end;margin:4px 12px 4px 0}
+.px-inline label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--muted)}
+.px-checks{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}
+.px-checks label{display:flex;gap:8px;align-items:center;font-size:13.5px;color:var(--body,inherit)}
+.px-config-row{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-top:8px}
+.px-config-row label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--muted)}
+.px-item{border:1px solid var(--line,#333);border-radius:8px;padding:10px 12px;margin:10px 0;background:rgba(255,255,255,.02)}
+.px-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.px-kind{font-size:11px;text-transform:uppercase;letter-spacing:.04em;padding:1px 6px;border-radius:8px;border:1px solid var(--muted);color:var(--muted)}
+.px-kind.response{color:#d2a8ff;border-color:#d2a8ff}
+.px-line{font-size:12.5px;font-family:monospace;overflow-wrap:anywhere}
+.px-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.px-fields label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--muted)}
+.px-fields label.wide{grid-column:1/-1}
+.px-fields input,.px-fields select,.px-fields textarea{width:100%;font-family:monospace;font-size:12.5px}
+.px-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.px-actions a.btn, .px-actions button{cursor:pointer}
+.px-hint{font-size:12px;color:var(--muted)}
+.px-hist td{font-size:12.5px;vertical-align:top}
+.px-hist .px-url{font-family:monospace;overflow-wrap:anywhere;word-break:break-all}
+.px-hist .px-bad{color:#ff7b72}
+.px-hist .px-ok{color:#56d364}
+.px-ca{margin:8px 0}
+.px-ca a{margin-right:8px}
+.px-code{font-family:monospace;background:rgba(255,255,255,.05);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+</style>
+
+<div class="page-head">
+  <h1>MITM proxy <span class="muted">{{ project_name }}</span></h1>
+</div>
+<p class="muted">A local Burp-style proxy for this project. Point a browser or a tool at the proxy address, trust the project CA certificate, and traffic pauses here so you can edit the request or the response before it continues. Only hosts inside <code>.scope</code> are forwarded; everything else gets a 403 without contacting the target. Non-safe methods (anything except GET/HEAD/OPTIONS) must also pass the mutation gate (System → mutation gate).</p>
+
+{% if error %}<div class="card"><div class="px-error">{{ error }}</div></div>{% endif %}
+{% if not state.engine_available %}<div class="card"><div class="px-error">mitmdump is not installed on the server, so the proxy engine cannot start. Install mitmproxy on the Kali box first.</div></div>{% endif %}
+
+<div class="card">
+  <h3>Proxy status <span id="px-badge" class="px-badge {{ 'on' if state.running else 'off' }}">{{ 'running' if state.running else 'stopped' }}</span></h3>
+  <p id="px-status-line">{% if state.running %}Listening on <code class="px-code">127.0.0.1:{{ state.port }}</code> · pid {{ state.pid }} · started {{ state.started_at }}{% else %}{{ state.last_error or 'Proxy is stopped. Start it to capture traffic.' }}{% endif %}</p>
+
+  <div class="px-ca" id="px-ca">
+    <b>CA certificate</b> —
+    {% if state.ca_ready %}
+      <a class="btn" href="{{ state.ca_urls.cer }}">Download CA (.cer)</a>
+      <a class="btn" href="{{ state.ca_urls.pem }}">Download CA (.pem)</a>
+    {% else %}
+      <span class="muted" id="px-ca-note">Start the proxy once to generate this project's CA certificate.</span>
+    {% endif %}
+  </div>
+
+  <p class="muted" style="font-size:12.5px">1) Start the proxy. 2) Download the CA certificate and import it as a trusted authority in the browser or device. 3) Set the HTTP and HTTPS proxy to <code class="px-code">127.0.0.1:{{ state.port }}</code>. HTTPS interception needs that trusted CA; do not install the CA on machines you do not control.</p>
+
+  {% if state.running %}
+  <form method="post" action="/projects/{{ project_name }}/proxy/stop" class="px-inline">
+    <button type="submit">Stop proxy</button>
+  </form>
+  {% else %}
+  <form method="post" action="/projects/{{ project_name }}/proxy/start" class="px-inline">
+    <label>Listen port
+      <input name="port" type="number" min="1024" max="65535" value="{{ state.port }}" style="width:110px" required>
+    </label>
+    <button type="submit" class="primary">Start proxy</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h3>Intercept rules</h3>
+  <form method="post" action="/projects/{{ project_name }}/proxy/config" id="px-config">
+    <div class="px-checks">
+      <label><input type="checkbox" name="intercept_requests" {% if state.config.intercept_requests %}checked{% endif %}> Pause requests before they go upstream</label>
+      <label><input type="checkbox" name="intercept_responses" {% if state.config.intercept_responses %}checked{% endif %}> Pause responses before they return to the browser</label>
+      <label><input type="checkbox" name="skip_static" {% if state.config.skip_static %}checked{% endif %}> Skip static assets (images, CSS, JS, fonts) and CORS preflight</label>
+    </div>
+    <div class="px-config-row">
+      <label>Wait for operator (seconds)
+        <input name="timeout" type="number" min="5" max="3600" value="{{ state.config.timeout|int }}" style="width:130px" required>
+      </label>
+      <button type="submit" class="primary">Save rules</button>
+    </div>
+    <p class="px-hint">Uncheck <b>Skip static assets</b> if you want to edit JS/CSS/images too. Paused traffic that you do not answer before the timeout gets a 504. Rules apply to the next request without restarting the proxy.</p>
+  </form>
+</div>
+
+<div class="card">
+  <h3>Intercept queue <span class="muted" id="px-queue-count">0 paused</span></h3>
+  <p class="px-hint">Paused requests and responses wait here. Edit the fields and press Forward, or Drop to stop that request/response. Send to Repeater opens the capture in the manual Interceptor. Raw pending headers are visible here only to the local operator.</p>
+  <div id="px-queue"></div>
+  <p id="px-queue-empty" class="muted">No paused traffic. Start the proxy, trust the CA, and send a request to an in-scope host.</p>
+  <p id="px-poll-error" class="px-error" style="display:none"></p>
+</div>
+
+<div class="card">
+  <h3>History <span class="muted">(this server process · last <span id="px-history-count">0</span>)</span></h3>
+  <div class="table-wrap">
+  <table class="px-hist">
+    <thead><tr><th>time (UTC)</th><th>kind</th><th>method</th><th>URL</th><th>status</th><th>action</th><th>details</th><th></th></tr></thead>
+    <tbody id="px-history-body"><tr><td colspan="8" class="muted">No proxy traffic yet.</td></tr></tbody>
+  </table>
+  </div>
+  <p class="px-hint" id="px-log-tail" style="display:none;white-space:pre-wrap"></p>
+</div>
+
+<script>
+(function () {
+  var project = {{ project_name|tojson }};
+  var stateUrl = "/api/projects/" + encodeURIComponent(project) + "/proxy/state";
+  var txBase = "/api/projects/" + encodeURIComponent(project) + "/proxy/tx/";
+  var METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
+  var cards = {};
+  var queueEl = document.getElementById("px-queue");
+  var emptyEl = document.getElementById("px-queue-empty");
+  var countEl = document.getElementById("px-queue-count");
+  var pollErr = document.getElementById("px-poll-error");
+  var badge = document.getElementById("px-badge");
+  var statusLine = document.getElementById("px-status-line");
+  var histBody = document.getElementById("px-history-body");
+  var histCount = document.getElementById("px-history-count");
+  var logTail = document.getElementById("px-log-tail");
+  var lastQueueOrder = "";
+  var lastHistory = "";
+
+  function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function makeField(labelText, input, wide) {
+    var label = el("label", wide ? "wide" : "");
+    label.appendChild(el("span", "", labelText));
+    label.appendChild(input);
+    return label;
+  }
+
+  function showCardError(card, message) {
+    var box = card.querySelector(".px-error");
+    if (!box) return;
+    box.textContent = message || "";
+    box.style.display = message ? "" : "none";
+  }
+
+  function setBusy(card, busy) {
+    var buttons = card.querySelectorAll("button");
+    for (var i = 0; i < buttons.length; i++) buttons[i].disabled = !!busy;
+  }
+
+  function setCardErrorById(id, message) {
+    var card = cards[id];
+    if (card) showCardError(card, message);
+  }
+
+  async function forwardCard(id) {
+    var card = cards[id];
+    if (!card) return;
+    var data = card._fields;
+    var payload;
+    if (data.kind === "request") {
+      payload = {
+        method: data.method.value,
+        url: data.url.value.trim(),
+        headers_text: data.headers.value
+      };
+      if (data.bodyIsText) payload.body = data.body.value;
+    } else {
+      payload = {
+        status: data.status.value,
+        headers_text: data.headers.value
+      };
+      if (data.bodyIsText) payload.body = data.body.value;
+    }
+    setBusy(card, true);
+    showCardError(card, "");
+    try {
+      var resp = await fetch(txBase + encodeURIComponent(id) + "/forward", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        cache: "no-store",
+        body: JSON.stringify(payload)
+      });
+      var result = await resp.json().catch(function () { return {}; });
+      if (!resp.ok || !result.ok) {
+        showCardError(card, result.error || ("HTTP " + resp.status));
+        setBusy(card, false);
+        return;
+      }
+      removeCard(id);
+      load();
+    } catch (err) {
+      showCardError(card, "Forward failed: " + err);
+      setBusy(card, false);
+    }
+  }
+
+  async function dropCard(id) {
+    var card = cards[id];
+    if (!card) return;
+    setBusy(card, true);
+    showCardError(card, "");
+    try {
+      var resp = await fetch(txBase + encodeURIComponent(id) + "/drop", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        cache: "no-store",
+        body: "{}"
+      });
+      var result = await resp.json().catch(function () { return {}; });
+      if (!resp.ok || !result.ok) {
+        showCardError(card, result.error || ("HTTP " + resp.status));
+        setBusy(card, false);
+        return;
+      }
+      removeCard(id);
+      load();
+    } catch (err) {
+      showCardError(card, "Drop failed: " + err);
+      setBusy(card, false);
+    }
+  }
+
+  function removeCard(id) {
+    var card = cards[id];
+    if (!card) return;
+    card.remove();
+    delete cards[id];
+  }
+
+  function buildCard(item) {
+    var card = el("div", "px-item");
+    var head = el("div", "px-head");
+    head.appendChild(el("span", "px-kind " + item.kind, item.kind));
+    var line = item.kind === "response"
+      ? (item.method + " " + item.url + "  ->  " + item.status)
+      : (item.method + " " + item.url);
+    head.appendChild(el("span", "px-line", line));
+    card.appendChild(head);
+    var errBox = el("div", "px-error");
+    errBox.style.display = "none";
+    card.appendChild(errBox);
+
+    var fields = card.appendChild(el("div", "px-fields"));
+    var data = {kind: item.kind, bodyIsText: item.kind === "response" ? item.response_body_is_text : item.request_body_is_text};
+    if (item.kind === "request") {
+      var methodSel = document.createElement("select");
+      METHODS.forEach(function (m) {
+        var opt = document.createElement("option");
+        opt.value = m;
+        opt.textContent = m;
+        methodSel.appendChild(opt);
+      });
+      methodSel.value = METHODS.indexOf(item.method) >= 0 ? item.method : "GET";
+      var urlIn = document.createElement("input");
+      urlIn.value = item.url;
+      var hdr = document.createElement("textarea");
+      hdr.rows = 5;
+      hdr.value = item.request_headers_text;
+      var body = document.createElement("textarea");
+      body.rows = 6;
+      body.value = item.request_body;
+      if (!item.request_body_is_text) {
+        body.disabled = true;
+        body.placeholder = "Binary body (" + item.request_body_len + " bytes) is read-only";
+      }
+      fields.appendChild(makeField("Method", methodSel));
+      fields.appendChild(makeField("URL (must stay inside .scope)", urlIn, true));
+      fields.appendChild(makeField("Request headers", hdr, true));
+      fields.appendChild(makeField("Request body" + (item.request_body_is_text ? "" : " — binary"), body, true));
+      data.method = methodSel;
+      data.url = urlIn;
+      data.headers = hdr;
+      data.body = body;
+    } else {
+      var statusIn = document.createElement("input");
+      statusIn.type = "number";
+      statusIn.min = "100";
+      statusIn.max = "599";
+      statusIn.value = item.status;
+      var rhdr = document.createElement("textarea");
+      rhdr.rows = 5;
+      rhdr.value = item.response_headers_text;
+      var rbody = document.createElement("textarea");
+      rbody.rows = 6;
+      rbody.value = item.response_body;
+      if (!item.response_body_is_text) {
+        rbody.disabled = true;
+        rbody.placeholder = "Binary body (" + item.response_body_len + " bytes) is read-only";
+      }
+      fields.appendChild(makeField("Status code", statusIn));
+      fields.appendChild(makeField("Response headers", rhdr, true));
+      fields.appendChild(makeField("Response body" + (item.response_body_is_text ? "" : " — binary"), rbody, true));
+      data.status = statusIn;
+      data.headers = rhdr;
+      data.body = rbody;
+    }
+    data.kind = item.kind;
+    card._fields = data;
+
+    var actions = el("div", "px-actions");
+    var fwd = el("button", "primary", "Forward");
+    fwd.type = "button";
+    fwd.addEventListener("click", function () { forwardCard(item.id); });
+    var drop = el("button", "", "Drop");
+    drop.type = "button";
+    drop.addEventListener("click", function () { dropCard(item.id); });
+    var rep = el("a", "btn", "Send to Repeater");
+    rep.href = item.repeater_url;
+    rep.target = "_blank";
+    rep.rel = "noopener";
+    var hint = el("span", "px-hint", "paused " + item.created_at);
+    actions.appendChild(fwd);
+    actions.appendChild(drop);
+    actions.appendChild(rep);
+    actions.appendChild(hint);
+    card.appendChild(actions);
+    return card;
+  }
+
+  function syncQueue(items) {
+    var seen = {};
+    items.forEach(function (item) {
+      seen[item.id] = true;
+      if (!cards[item.id]) {
+        cards[item.id] = buildCard(item);
+      }
+    });
+    Object.keys(cards).forEach(function (id) {
+      if (!seen[id]) removeCard(id);
+    });
+    var order = items.map(function (item) { return item.id; }).join(",");
+    if (order !== lastQueueOrder) {
+      items.forEach(function (item) { queueEl.appendChild(cards[item.id]); });
+      lastQueueOrder = order;
+    }
+    countEl.textContent = items.length + " paused";
+    emptyEl.style.display = items.length ? "none" : "";
+  }
+
+  function renderHistory(rows) {
+    var sig = JSON.stringify(rows);
+    if (sig === lastHistory) return;
+    lastHistory = sig;
+    histCount.textContent = String(rows.length);
+    histBody.textContent = "";
+    if (!rows.length) {
+      var trEmpty = el("tr");
+      var tdEmpty = el("td", "muted", "No proxy traffic yet.");
+      tdEmpty.colSpan = 8;
+      trEmpty.appendChild(tdEmpty);
+      histBody.appendChild(trEmpty);
+      return;
+    }
+    rows.forEach(function (row) {
+      var tr = el("tr");
+      tr.appendChild(el("td", "muted", row.at));
+      tr.appendChild(el("td", "", row.kind));
+      tr.appendChild(el("td", "", row.method));
+      var tdUrl = el("td");
+      tdUrl.appendChild(el("span", "px-url", row.url));
+      tr.appendChild(tdUrl);
+      tr.appendChild(el("td", "", row.status === null || row.status === undefined ? "—" : row.status));
+      tr.appendChild(el("td", (row.action === "blocked" || row.action === "dropped" || row.action === "timed out") ? "px-bad" : "px-ok", row.action + (row.edited ? " (edited)" : "")));
+      tr.appendChild(el("td", "muted", row.note || ""));
+      var tdLink = el("td");
+      if (row.tx_id) {
+        var a = el("a", "", "Repeater");
+        a.href = "/projects/" + encodeURIComponent(project) + "/interceptor?from_proxy=" + encodeURIComponent(row.tx_id);
+        a.target = "_blank";
+        a.rel = "noopener";
+        tdLink.appendChild(a);
+      }
+      tr.appendChild(tdLink);
+      histBody.appendChild(tr);
+    });
+  }
+
+  function updateStatus(state) {
+    badge.textContent = state.running ? "running" : "stopped";
+    badge.className = "px-badge " + (state.running ? "on" : "off");
+    if (state.running) {
+      statusLine.textContent = "Listening on 127.0.0.1:" + state.port + " · pid " + state.pid + " · started " + state.started_at;
+    } else {
+      statusLine.textContent = state.last_error || "Proxy is stopped. Start it to capture traffic.";
+    }
+    if (state.log_tail) {
+      logTail.style.display = "";
+      logTail.textContent = "Proxy log tail:\n" + state.log_tail;
+    } else {
+      logTail.style.display = "none";
+    }
+  }
+
+  async function load() {
+    try {
+      var resp = await fetch(stateUrl, {cache: "no-store"});
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      var state = await resp.json();
+      pollErr.style.display = "none";
+      updateStatus(state);
+      syncQueue(state.queue || []);
+      renderHistory(state.history || []);
+    } catch (err) {
+      pollErr.textContent = "Cannot refresh proxy state: " + err;
+      pollErr.style.display = "";
+    }
+  }
+
+  load();
+  setInterval(load, 1000);
+})();
+</script>
+{% endblock %}
