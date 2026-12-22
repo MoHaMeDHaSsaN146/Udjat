@@ -533,6 +533,7 @@
 - `app/collectors/pathways.py` — Path-tree shadow collector.
 - `app/collectors/port_scan.py` — port_scan: naabu for fast discovery, then nmap -sV for service versions.
 - `app/collectors/post_probe.py` — post_probe: POST forms, but only where the operator listed the path.
+- `app/collectors/robots_routes.py` — robots_routes: read robots.txt/sitemap.xml and GET-test the routes they name.
 - `app/collectors/saas_tool_detect.py` — saas_tool_detect: reachable enterprise-tool fingerprinting (detection only).
 - `app/collectors/screenshot.py` — screenshot: gowitness renders each live host (Active -> scope-checked).
 - `app/collectors/subdomain_enum.py` — subdomain_enum: wildcard gate, subfinder first, crt.sh fallback, opt-in depth.
@@ -1251,6 +1252,7 @@
 - `tests/test_retest_report.py` — Phase 17 decision 10 — retest lifecycle and report templates.
 - `tests/test_robots_disclosure_probe.py` — robots.txt: the finding is the disclosed path, not the file's existence.
 - `tests/test_robots_evidence.py` — G-16: a robots.txt is a finding for what it DISALLOWS, not for existing.
+- `tests/test_robots_routes.py` — robots_routes: robots.txt and sitemap routes are extracted and GET-tested.
 - `tests/test_round3_batch.py` — Round-3 batch contract tests: explicit format claims and chain corpus shape.
 - `tests/test_round5_fixes.py` — Regression tests for the 2026-12-09 precision and compliance round.
 - `tests/test_rounding_probe.py` — Rounding: truncating, rounding-up and integer-only quote endpoints.
@@ -1507,19 +1509,19 @@
 - `POST /projects/{name}/proxy/start` → `app/web.py:4462` / `create_app.proxy_start`
 - `POST /projects/{name}/proxy/stop` → `app/web.py:4474` / `create_app.proxy_stop`
 - `POST /projects/{name}/proxy/config` → `app/web.py:4484` / `create_app.proxy_config`
-- `GET /projects/{name}/proxy/ca/{filename}` → `app/web.py:4503` / `create_app.proxy_ca`
-- `GET /api/projects/{name}/proxy/state` → `app/web.py:4516` / `create_app.proxy_state`
-- `POST /api/projects/{name}/proxy/tx/{tx_id}/forward` → `app/web.py:4523` / `create_app.proxy_tx_forward`
-- `POST /api/projects/{name}/proxy/tx/{tx_id}/drop` → `app/web.py:4541` / `create_app.proxy_tx_drop`
-- `POST /api/proxy/{name}/incoming` → `app/web.py:4556` / `create_app.proxy_incoming`
-- `GET /api/proxy/{name}/tx/{tx_id}` → `app/web.py:4574` / `create_app.proxy_tx_poll`
-- `POST /api/proxy/{name}/tx/{tx_id}/timeout` → `app/web.py:4588` / `create_app.proxy_tx_timeout`
-- `POST /projects/{name}/ws-probe` → `app/web.py:4602` / `create_app.ws_probe_run`
-- `GET /metrics/techniques` → `app/web.py:4659` / `create_app.technique_metrics_page`
-- `GET /system` → `app/web.py:4667` / `create_app.system_page`
-- `GET /system/logs` → `app/web.py:4680` / `create_app.system_logs`
-- `GET /api/system/logs` → `app/web.py:4696` / `create_app.system_logs_api`
-- `POST /system/restart` → `app/web.py:4703` / `create_app.system_restart`
+- `GET /projects/{name}/proxy/ca/{filename}` → `app/web.py:4505` / `create_app.proxy_ca`
+- `GET /api/projects/{name}/proxy/state` → `app/web.py:4518` / `create_app.proxy_state`
+- `POST /api/projects/{name}/proxy/tx/{tx_id}/forward` → `app/web.py:4525` / `create_app.proxy_tx_forward`
+- `POST /api/projects/{name}/proxy/tx/{tx_id}/drop` → `app/web.py:4543` / `create_app.proxy_tx_drop`
+- `POST /api/proxy/{name}/incoming` → `app/web.py:4558` / `create_app.proxy_incoming`
+- `GET /api/proxy/{name}/tx/{tx_id}` → `app/web.py:4576` / `create_app.proxy_tx_poll`
+- `POST /api/proxy/{name}/tx/{tx_id}/timeout` → `app/web.py:4590` / `create_app.proxy_tx_timeout`
+- `POST /projects/{name}/ws-probe` → `app/web.py:4604` / `create_app.ws_probe_run`
+- `GET /metrics/techniques` → `app/web.py:4661` / `create_app.technique_metrics_page`
+- `GET /system` → `app/web.py:4669` / `create_app.system_page`
+- `GET /system/logs` → `app/web.py:4682` / `create_app.system_logs`
+- `GET /api/system/logs` → `app/web.py:4698` / `create_app.system_logs_api`
+- `POST /system/restart` → `app/web.py:4705` / `create_app.system_restart`
 
 ## Collectors: dependencies and binaries
 
@@ -1530,6 +1532,7 @@
 | `live_hosts` | subdomain_enum | httpx (fallback: python probe) |
 | `dns_enum` | subdomain_enum | dnsx (fallback: socket) |
 | `crawler` | subdomain_enum | hakrawler (parallel engine), katana (parallel engine; fallback: python crawler) |
+| `robots_routes` | subdomain_enum | py:urllib (GET-only robots.txt/sitemap probe, no external binary) |
 | `crawl_modes` | crawler | py:urllib (anon+auth first-hop probe, no external binary) |
 | `wpscan` | tech_fingerprint | wpscan |
 | `cms_scan` | tech_fingerprint | droopescan (Drupal/Joomla/SilverStripe/Moodle only) |

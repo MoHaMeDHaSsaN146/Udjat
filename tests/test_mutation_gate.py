@@ -93,6 +93,24 @@ class MutationGateTests(unittest.TestCase):
         os.environ[mutation.POLICY_ENV] = "deny"
         self.assertFalse(mutation.permit("POST", "http://localhost/a"))
 
+    def test_explicit_operator_approval_is_allowed_and_audited(self):
+        self.assertTrue(mutation.permit(
+            "POST", "https://shop.test/a", b"x=1", reason="proxy test",
+            approval="MITM proxy: operator enabled"))
+        record = self.records()[-1]
+        self.assertEqual(record["decision"], "allowed")
+        self.assertEqual(record["approval"], "MITM proxy: operator enabled")
+        self.assertIn("operator approved via", record["why"])
+
+    def test_explicit_approval_never_overrides_env_deny(self):
+        os.environ[mutation.POLICY_ENV] = "deny"
+        self.assertFalse(mutation.permit(
+            "POST", "https://shop.test/a", b"x=1",
+            approval="MITM proxy: operator enabled"))
+        record = self.records()[-1]
+        self.assertEqual(record["decision"], "refused")
+        self.assertEqual(record["approval"], "MITM proxy: operator enabled")
+
     def test_checks_http_get_still_reaches_the_transport(self):
         # The gate must not sit in front of ordinary read-only checks.
         self.assertTrue(mutation.permit("GET", "https://shop.test/a"))

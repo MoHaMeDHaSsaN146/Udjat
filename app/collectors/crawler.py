@@ -14,6 +14,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from app import adapters, budget_http, db, origins, scope, runtime, sessions
 from app.collectors import _shell
+from app.collectors import robots_routes
 from app.models import Finding, Project
 from app.normalize import endpoint_path
 from app.sessions import SessionError
@@ -511,7 +512,7 @@ def _python(host, project, auth=True, deadline=None):
         links = [html.unescape(m.group(1)) for m in HREF_RE.finditer(body)]
         links += [html.unescape(m.group(1)) for m in JS_ROUTE_RE.finditer(body)]
         if url.endswith('robots.txt'):
-            links += [line.split(':',1)[1].strip() for line in body.splitlines() if line.lower().startswith(('allow:', 'disallow:', 'sitemap:'))]
+            links += robots_routes.robots_links(body)
         if '<loc' in body or ':loc' in body:
             try:
                 links += [e.text.strip() for e in ET.fromstring(body).iter() if e.tag.split('}')[-1] == 'loc' and e.text]

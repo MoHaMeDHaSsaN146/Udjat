@@ -11,7 +11,11 @@ dashboard before it is forwarded.  The dashboard is the single policy point:
 * **mutation gate** — non-safe methods (anything except GET/HEAD/OPTIONS) must
   pass ``mutation.permit`` before the request is queued and again when the
   operator forwards it, including when an edit turns a safe request into a
-  state-changing one;
+  state-changing one.  The proxy's ``allow_unsafe_methods`` setting (on by
+  default) gives the gate an explicit operator approval for in-scope hosts, so
+  manual work does not need a System-policy change for every host; the gate
+  still audits every decision.  Turn the setting off to fall back to the
+  System policy;
 * **intercept** — requests and/or responses pause in a bounded in-memory queue
   until the operator forwards them (with optional method/URL/headers/body or
   status/headers/body edits), drops them, or the wait timeout expires;
@@ -84,6 +88,7 @@ REPEATER_OMIT_HEADERS = frozenset({
     "content-length", "connection", "accept-encoding", "transfer-encoding",
     "proxy-connection", "expect",
 })
+PROXY_APPROVAL = "MITM proxy: operator enabled non-safe methods for in-scope hosts"
 _HEADER_NAME_RE = re.compile(r"^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$")
 _LOCK = threading.RLock()
 _SESSIONS: dict[str, dict] = {}
@@ -107,6 +112,7 @@ def _default_config() -> dict:
         "intercept_requests": True,
         "intercept_responses": False,
         "skip_static": True,
+        "allow_unsafe_methods": True,
         "timeout": DEFAULT_TIMEOUT,
     }
 
@@ -311,8 +317,9 @@ def _log_tail(project, max_bytes: int = 4000) -> str:
 
 
 def configure(project, *, intercept_requests=None, intercept_responses=None,
-              skip_static=None, timeout=None) -> dict:
-    """Update intercept rules for the next request (no restart needed)."""
+              skip_static=None, allow_unsafe_methods=None,
+              timeout=None) -> dict:
+    """Update intercept/policy rules for the next request (no restart)."""
     value = None
     if timeout is not None:
         try:
@@ -332,6 +339,8 @@ def configure(project, *, intercept_requests=None, intercept_responses=None,
             cfg["intercept_responses"] = bool(intercept_responses)
         if skip_static is not None:
             cfg["skip_static"] = bool(skip_static)
+        if allow_unsafe_methods is not None:
+            cfg["allow_unsafe_methods"] = bool(allow_unsafe_methods)
         if value is not None:
             cfg["timeout"] = value
         return dict(cfg)
@@ -456,11 +465,12 @@ def stop_all() -> None:
     with _LOCK:
         for name, sess in list(_SESSIONS.items()):
             _terminate_process(sess.get("process"))
-            pid_path = Path(sess.get("project_dir") or "") / "proxy.pid"
-            try:
-                pid_path.unlink()
-            except OSError:
-                pass
+            project_dir = sess.get("project_dir")
+            if project_dir:
+                try:
+                    (Path(project_dir) / "proxy.pid").unlink()
+                except OSError:
+                    pass
             _SESSIONS.pop(name, None)
 
 
@@ -621,20 +631,25 @@ def _scope_block(project, url: str) -> str:
     return ""
 
 
-def _gate_block(project, method: str, url: str, body: bytes) -> str:
+def _gate_block(project, method: str, url: str, body: bytes, *,
+                allow_unsafe: bool = False) -> str:
     method = str(method or "").upper()
     if method in mutation.SAFE_METHODS:
         return ""
+    reason = f"MITM proxy ({project.name})"
     try:
-        allowed = mutation.permit(
-            method, url, body, f"MITM proxy ({project.name})")
+        if allow_unsafe:
+            allowed = mutation.permit(method, url, body, reason,
+                                      approval=PROXY_APPROVAL)
+        else:
+            allowed = mutation.permit(method, url, body, reason)
     except Exception as exc:  # fail closed: a broken gate must never approve
         log.exception("mutation gate failed; refusing proxy %s %s", method, url)
         return f"mutation gate failed; request refused ({exc.__class__.__name__})"
     if allowed:
         return ""
-    return ("mutation gate refused this request; set a scoped allow policy "
-            "first (System page)")
+    return ("mutation gate refused this request; enable 'Allow non-safe "
+            "methods' on the proxy page or set a scoped System policy")
 
 
 # ---- intercept rules ----------------------------------------------------
@@ -648,7 +663,7 @@ def is_static_url(url: str) -> bool:
     return suffix in STATIC_EXTENSIONS
 
 
-def is_static_response(url: str, status: int, headers) -> bool:
+def is_static_response(url: str, headers) -> bool:
     if is_static_url(url):
         return True
     ctype = header_value(headers, "content-type").split(";", 1)[0].strip().lower()
@@ -672,7 +687,7 @@ def _should_intercept_response(cfg: dict, url: str, status: int, headers) -> boo
         return False
     if status in (101, 204, 304):
         return False
-    if cfg["skip_static"] and is_static_response(url, status, headers):
+    if cfg["skip_static"] and is_static_response(url, headers):
         return False
     return True
 
@@ -799,6 +814,14 @@ def _require_token(sess: dict | None, token: str) -> None:
         raise ProxyAuthError("invalid or inactive proxy session token")
 
 
+def _require_session(project, token: str) -> dict:
+    sess = _peek(project)
+    if sess is None:
+        raise ProxyAuthError("invalid or inactive proxy session token")
+    _require_token(sess, token)
+    return sess
+
+
 # ---- addon callbacks ----------------------------------------------------
 
 def handle_incoming(project, token: str, payload) -> dict:
@@ -827,9 +850,6 @@ def handle_incoming(project, token: str, payload) -> dict:
         raise ProxyError("unsupported method in response payload")
     headers = normalize_headers(payload.get("headers"))
     if kind == "request":
-        if method not in probe_http.METHODS:
-            return _blocked(project, 405, "method is not supported",
-                            kind=kind, method=method, url=url)
         scope_err = _scope_block(project, url)
         if scope_err:
             return _blocked(project, 403, scope_err, kind=kind,
@@ -840,23 +860,18 @@ def handle_incoming(project, token: str, payload) -> dict:
                 f"request body is larger than the {MAX_BODY}-byte intercept limit",
                 kind=kind, method=method, url=url)
         body = _decode_b64(payload.get("body_b64"))
-        gate_err = _gate_block(project, method, url, body)
+        gate_err = _gate_block(project, method, url, body,
+                               allow_unsafe=bool(cfg.get("allow_unsafe_methods")))
         if gate_err:
             return _blocked(project, 403, gate_err, kind=kind,
                             method=method, url=url)
-        static_skip = cfg["skip_static"] and (is_static_url(url)
-                                               or method == "OPTIONS")
-        if not cfg["intercept_requests"]:
-            _add_history(project, kind=kind, method=method, url=url,
-                         status=None, action="passed", note="intercept off")
-            return {"action": "continue"}
-        if static_skip:
+        if not _should_intercept_request(cfg, url, method):
+            if not cfg["intercept_requests"]:
+                _add_history(project, kind=kind, method=method, url=url,
+                             status=None, action="passed", note="intercept off")
             return {"action": "continue"}
         with _LOCK:
-            sess = _peek(project)
-            if sess is None:
-                raise ProxyAuthError("proxy session is not active")
-            _require_token(sess, token)
+            sess = _require_session(project, token)
             if len(sess["pending"]) >= MAX_QUEUE:
                 return _blocked(
                     project, 429,
@@ -888,10 +903,7 @@ def handle_incoming(project, token: str, payload) -> dict:
     if not _should_intercept_response(cfg, url, status, headers):
         return {"action": "continue"}
     with _LOCK:
-        sess = _peek(project)
-        if sess is None:
-            raise ProxyAuthError("proxy session is not active")
-        _require_token(sess, token)
+        sess = _require_session(project, token)
         if len(sess["pending"]) >= MAX_QUEUE:
             _add_history(project, kind=kind, method=method, url=url,
                          status=status, action="passed",
@@ -912,10 +924,7 @@ def handle_incoming(project, token: str, payload) -> dict:
 def get_decision(project, token: str, tx_id: str) -> dict:
     """Addon poll: pending, or the operator's forward/drop/timeout decision."""
     with _LOCK:
-        sess = _peek(project)
-        if sess is None:
-            raise ProxyAuthError("invalid or inactive proxy session token")
-        _require_token(sess, token)
+        sess = _require_session(project, token)
         tx = sess["pending"].get(tx_id)
         if tx is not None:
             if time.time() >= float(tx["expires_at"]):
@@ -933,10 +942,7 @@ def get_decision(project, token: str, tx_id: str) -> dict:
 def timeout_transaction(project, token: str, tx_id: str) -> dict:
     """Addon reports that it gave up waiting; never overrides a decision."""
     with _LOCK:
-        sess = _peek(project)
-        if sess is None:
-            raise ProxyAuthError("invalid or inactive proxy session token")
-        _require_token(sess, token)
+        sess = _require_session(project, token)
         tx = sess["pending"].get(tx_id)
         if tx is not None:
             _finish_tx(
@@ -996,7 +1002,9 @@ def decide(project, tx_id: str, action: str, edits=None) -> dict:
             else:
                 new_headers = parse_headers_text(headers_text)
             new_body = _resolve_body(edits, tx["request_body"])
-            gate_err = _gate_block(project, new_method, new_url, new_body)
+            gate_err = _gate_block(
+                project, new_method, new_url, new_body,
+                allow_unsafe=bool(sess["config"].get("allow_unsafe_methods")))
             if gate_err:
                 raise ProxyError(gate_err)
             new_edits = {

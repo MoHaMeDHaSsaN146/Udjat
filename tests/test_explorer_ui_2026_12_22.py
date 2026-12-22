@@ -346,7 +346,8 @@ class WebUiTests(ProjectCase):
         for needle in ("Target graph", "Export PNG", "worst category",
                        "Show all operations", "Subdomains", "Directories",
                        "Operations", "tg-show-external", "node.external",
-                       'src="/vendor/vis-network.min.js"'):
+                       "startHostOperations", "getBoundingBox", "opsHost",
+                       "setGrid", 'src="/vendor/vis-network.min.js"'):
             self.assertIn(needle, text)
         self.assertNotIn('id="tg-show-external" checked', text)
 

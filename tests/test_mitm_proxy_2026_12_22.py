@@ -22,7 +22,7 @@ from fastapi.testclient import TestClient
 
 from test_regressions import ProjectCase
 
-from app import proxy, proxy_addon, web
+from app import mutation, proxy, proxy_addon, web
 
 
 class FakeProc:
@@ -77,6 +77,7 @@ class ProxySessionTests(ProjectCase):
         self.assertEqual(state["config"]["intercept_requests"], True)
         self.assertEqual(state["config"]["intercept_responses"], False)
         self.assertEqual(state["config"]["skip_static"], True)
+        self.assertEqual(state["config"]["allow_unsafe_methods"], True)
         self.assertNotIn("token", state)
 
     def test_start_builds_local_command_and_stop_terminates(self):
@@ -152,10 +153,11 @@ class ProxySessionTests(ProjectCase):
     def test_configure_updates_rules_and_validates_timeout(self):
         cfg = proxy.configure(self.project, intercept_requests=False,
                               intercept_responses=True, skip_static=False,
-                              timeout="45")
+                              allow_unsafe_methods=False, timeout="45")
         self.assertFalse(cfg["intercept_requests"])
         self.assertTrue(cfg["intercept_responses"])
         self.assertFalse(cfg["skip_static"])
+        self.assertFalse(cfg["allow_unsafe_methods"])
         self.assertEqual(cfg["timeout"], 45.0)
         with self.assertRaisesRegex(proxy.ProxyError, "timeout must be between"):
             proxy.configure(self.project, timeout="1")
@@ -263,8 +265,9 @@ class ProxyFlowTests(ProjectCase):
         self.assertEqual(result["action"], "block")
         self.assertEqual(result["status"], 403)
         self.assertIn("mutation gate refused", result["message"])
-        permit.assert_called_once_with("POST", self.URL, b"a=1",
-                                       "MITM proxy (fixture)")
+        permit.assert_called_once_with(
+            "POST", self.URL, b"a=1", "MITM proxy (fixture)",
+            approval=proxy.PROXY_APPROVAL)
         self.assertEqual(proxy.ui_state(self.project)["queue"], [])
         with patch("app.mutation.permit", return_value=True) as permit:
             result = self._incoming(self._payload(method="POST", body=b"a=1"))
@@ -272,6 +275,52 @@ class ProxyFlowTests(ProjectCase):
         permit.assert_called_once()
         self.assertEqual(proxy.ui_state(self.project)["history"][0]["action"],
                          "passed")
+        # With the per-proxy approval turned off the gate receives no approval
+        # token and falls back to the System policy.
+        proxy.configure(self.project, allow_unsafe_methods=False)
+        with patch("app.mutation.permit", return_value=False) as permit:
+            result = self._incoming(self._payload(method="POST", body=b"a=1"))
+        self.assertEqual(result["action"], "block")
+        permit.assert_called_once_with("POST", self.URL, b"a=1",
+                                       "MITM proxy (fixture)")
+
+    def test_default_proxy_allows_non_safe_methods_for_in_scope_and_audits(self):
+        policy = self.root / "mutation-policy.json"
+        audit = self.root / "mutations.jsonl"
+        env = {mutation.CONFIG_ENV: str(policy),
+               mutation.AUDIT_ENV: str(audit),
+               mutation.POLICY_ENV: "", mutation.SCOPE_ENV: ""}
+        with patch.dict(os.environ, env):
+            for method in ("POST", "PUT", "PATCH", "DELETE"):
+                with self.subTest(method=method):
+                    result = self._incoming(
+                        self._payload(method=method, body=b"a=1"))
+                    self.assertEqual(result["action"], "intercept")
+                    proxy.decide(self.project, result["tx_id"], "drop")
+        rows = [json.loads(line) for line in
+                audit.read_text(encoding="utf-8").splitlines() if line.strip()]
+        self.assertEqual([row["method"] for row in rows],
+                         ["POST", "PUT", "PATCH", "DELETE"])
+        for row in rows:
+            self.assertEqual(row["decision"], "allowed")
+            self.assertEqual(row["approval"], proxy.PROXY_APPROVAL)
+            self.assertIn("operator approved via", row["why"])
+
+    def test_disabling_allow_unsafe_methods_falls_back_to_system_policy(self):
+        proxy.configure(self.project, allow_unsafe_methods=False)
+        audit = self.root / "mutations.jsonl"
+        env = {mutation.CONFIG_ENV: str(self.root / "mutation-policy.json"),
+               mutation.AUDIT_ENV: str(audit),
+               mutation.POLICY_ENV: "", mutation.SCOPE_ENV: ""}
+        with patch.dict(os.environ, env):
+            blocked = self._incoming(self._payload(method="POST", body=b"a=1"))
+        self.assertEqual(blocked["action"], "block")
+        self.assertEqual(blocked["status"], 403)
+        self.assertIn("mutation gate refused", blocked["message"])
+        self.assertEqual(proxy.ui_state(self.project)["queue"], [])
+        row = json.loads(audit.read_text(encoding="utf-8").splitlines()[-1])
+        self.assertEqual(row["decision"], "refused")
+        self.assertEqual(row["approval"], "")
 
     def test_safe_method_skips_gate_and_requests_are_intercepted(self):
         with patch("app.mutation.permit",
@@ -325,8 +374,9 @@ class ProxyFlowTests(ProjectCase):
                          [["Host", "example.test"], ["X-Test", "1"],
                           ["Content-Length", "999"]])
         self.assertEqual(base64.b64decode(applied["body_b64"]), b"edited=1")
-        permit.assert_called_once_with("POST", new_url, b"edited=1",
-                                       "MITM proxy (fixture)")
+        permit.assert_called_once_with(
+            "POST", new_url, b"edited=1", "MITM proxy (fixture)",
+            approval=proxy.PROXY_APPROVAL)
         polled = proxy.get_decision(self.project, self.token, tx_id)
         self.assertEqual(polled["state"], "forward")
         self.assertEqual(polled["edits"]["url"], new_url)
@@ -590,8 +640,9 @@ class ProxyWebTests(ProjectCase):
         for needle in ("MITM proxy", "Proxy status", "Intercept rules",
                        "Pause requests before they go upstream",
                        "Pause responses before they return to the browser",
-                       "Skip static assets", "Intercept queue", "History",
-                       '"/proxy/state"',
+                       "Skip static assets", "Allow non-safe methods",
+                       'name="allow_unsafe_methods"',
+                       "Intercept queue", "History", '"/proxy/state"',
                        'href="/projects/fixture/proxy"'):
             self.assertIn(needle, text)
         self.assertIn("Start the proxy once to generate", text)
@@ -652,6 +703,23 @@ class ProxyWebTests(ProjectCase):
         self.assertEqual(stopped.status_code, 303)
         self.assertTrue(fake.terminated)
         self.assertFalse(proxy.ui_state(self.project)["running"])
+
+    def test_config_allow_unsafe_methods_checkbox(self):
+        with patch.object(web, "get_project_or_404", return_value=self.project):
+            off = self.client.post(
+                "/projects/fixture/proxy/config",
+                data={"intercept_requests": "on", "timeout": "60"},
+                follow_redirects=False)
+        self.assertEqual(off.status_code, 303)
+        self.assertFalse(proxy.ui_state(self.project)["config"]["allow_unsafe_methods"])
+        with patch.object(web, "get_project_or_404", return_value=self.project):
+            on = self.client.post(
+                "/projects/fixture/proxy/config",
+                data={"intercept_requests": "on", "timeout": "60",
+                      "allow_unsafe_methods": "on"},
+                follow_redirects=False)
+        self.assertEqual(on.status_code, 303)
+        self.assertTrue(proxy.ui_state(self.project)["config"]["allow_unsafe_methods"])
 
     def test_same_origin_form_with_null_origin_is_accepted(self):
         # Chromium sends Origin: null for same-origin POSTs because responses

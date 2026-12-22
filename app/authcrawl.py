@@ -19,6 +19,7 @@ import urllib.request
 
 from app import db, runtime, scope, sessions
 from app.collectors import crawler as _crawler
+from app.collectors import robots_routes
 
 log = logging.getLogger(__name__)
 
@@ -133,8 +134,7 @@ def crawl(project, session_name: str, *, max_pages: int = MAX_AUTH_PAGES,
             continue
         links = [m.group(1) for m in _crawler.HREF_RE.finditer(body)]
         if url.endswith("robots.txt"):
-            links += [line.split(":", 1)[1].strip() for line in body.splitlines()
-                      if line.lower().startswith(("allow:", "disallow:", "sitemap:"))]
+            links += robots_routes.robots_links(body)
         for link in links:
             absolute = urllib.parse.urldefrag(urllib.parse.urljoin(url, link))[0]
             pair = _crawler._pair(absolute, project)

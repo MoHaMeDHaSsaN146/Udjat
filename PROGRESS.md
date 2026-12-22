@@ -1,5 +1,28 @@
 # PROGRESS.md — Udjat build log
 
+## 2026-12-22 — مراجعة MITM proxy + سماح الميثودز + إصلاح الجراف + فحص robots.txt/sitemap
+
+**الطلب:** مراجعة كود الـMITM proxy وتنضيفه، السماح بالميثودز غير GET/HEAD/OPTIONS بدون الرجوع لصفحة System كل مرة، تثبيت شهادة CA، إصلاح صفحة الجراف (أزرار Subdomains/Directories، أماكن المحتوى المتفتّح، Operations/ALL)، وإضافة قراءة `robots.txt` واستخراج مساراته/الـsitemap وفحصها ضمن البرنامج.
+
+- **`app/proxy.py` + `app/mutation.py` + `app/proxy_addon.py` + `app/web.py` + `templates/proxy.html`:**
+  - إعداد `allow_unsafe_methods` (افتراضي `True`) في config الـproxy وcheckbox في صفحة `/projects/<name>/proxy`؛ لما يكون مفعّل، `_gate_block` بيبعت `approval=proxy.PROXY_APPROVAL` لـ`mutation.permit` للهوستات اللي جوه `.scope`، و`mutation.confirm` بيسجل القرار في `mutations.jsonl` بحقل `approval` و`why` واضح. لو الإعداد اتقفل بيرجع للـSystem policy العادي، و`UDJAT_MUTATION_POLICY=deny` الصريح من البيئة يفضل رافض. كل قرار (مسموح/مرفوض) لسه بيتسجل audit.
+  - تنضيف: `_require_session` لتوحيد التحقق من token، إزالة فحص method المكرر واستخدام `_should_intercept_request`، تبسيط `is_static_response`، حماية `stop_all` من `project_dir` فاضي، ودمج `_response_block` في `_block_response` في الـaddon.
+- **`templates/target_graph.html`:**
+  - أزرار Subdomains/Directories كـpills عالية التباين (`#0b3d91` + border ذهبي + نص أبيض) جنب العقدة المختارة، والـnodebar بيعيد التموضع بعد الـfit عشان ما يتراكبش مع العقدة أو الصب-دومينز.
+  - محتوى أي subdomain/dir متفتّح بيتحط في side area على يمين الـgrid مش وسط الصب-دومينز؛ الـgrid بيتحوّل لـ4 أعمدة ويعيد ترتيب الصب-دومينز وقت فتح الـside area عشان الرسم يفضل مقروء، مع تقليل المسافات للـside area.
+  - العقد المختارة بتحافظ على خلفية غامقة وبردر ذهبي (`highlight`/`hover` colors) بدل highlight vis-network الفاتح اللي كان بيخلي النص الأبيض غير مقروء.
+  - Operations بيعرض فقط الفلو المخزّن للـhost المختار: يقفل الصب-دومينز/الدايريكتوريز ويفتح بس الـhosts اللي ليها عمليات معاه (root + peers) في layout نظيف حوله؛ Show all operations بيفتح كل الـhosts فقط ويرسم كل العمليات؛ إزالة متغيرات dead (`opEdges`, `selectedEdgeOp`, `graphEl`, `placeGroup`, `placeRow` القديمة).
+- **`app/collectors/robots_routes.py` (جديد) + `tests/test_robots_routes.py` (جديد) + `app/scan.py` + `app/collectors/crawler.py` + `app/authcrawl.py`:**
+  - Collector جديد في الـdefault plan (`{"subdomain_enum"}` dep، `SEED_ESTIMATES` 30s، `COLLECTOR_BINS` py:urllib): يقرأ `/robots.txt` لكل host داخل `.scope` (https ثم http fallback، حد 20 host)، يستخرج Allow/Disallow/Sitemap، يحوّل wildcard/query patterns لمسارات قابلة للاختبار (`Disallow: /en/register?*` → `/en/register`)، يتبع sitemap index مستوى واحد (حد 4 ملفات / 200 loc)، وبعدها يعمل GET آمن ومحدود لكل مسار (حد 60/host، عبر `scope.urlopen` فقط، timeout 8s، pacing 0.15s، deadline 180s). المسارات اللي ترجع غير 404/410 تتسجل endpoints بـ`endpoint_source` = `robots.txt`/`sitemap.xml` و`method=GET` مع evidence (`status`, `robots_rule`, `robots_pattern`, `robots_url`, `sitemap_url`)، وملخص `robots_routes` واحد لكل host بالـrules والـtested/reachable counts. مفيش mutations ولا طلبات خارج النطاق.
+  - `crawler._python` و`authcrawl` بيستخدموا `robots_routes.robots_links()` عشان قواعد robots ذات الـwildcards/queries تدخل الـcrawl queue كمسارات صحيحة.
+- **التحقق (كله على Kali):**
+  - Targeted tests: `test_robots_routes`, `test_explorer_ui_2026_12_22`, `test_mitm_proxy_2026_12_22`, `test_mutation_gate`, `test_crawler_seed_budget`, `test_auth_crawl_har`, `test_config_surface`, `test_graph_external_2026_12_15` = **126 tests OK**؛ `node --check` للسكربتات inline في `target_graph.html` = OK.
+  - Live proxy end-to-end (mitmdump حقيقي + داشبورد/projects/mutation مؤقتين): scope block، HTTP intercept+edit، HTTPS intercept مع CA، response edit، Drop، Repeater prefill، POST يعدي افتراضيًا ويسجل `approval=PROXY_APPROVAL` في audit، ثم بعد إغلاق `allow_unsafe_methods` يترفض (403 mutation gate) وبعد فتح scoped System policy يعدي = **ALL OK**.
+  - Playwright على السيرفر الحقيقي (Kali، Chromium، 1440x1000): root + nodebar، Subdomains/Directories، `?host=api.bitoasis.net` + فتح المحتوى في الـside area، Operations لـsupport.bitoasis.net (3 nodes/3 edges + ops panel)، Show all operations (34 hosts/7 ops edges/42 ops) — كله 0 page/console errors. الصور: `35_graph_root_new.png` … `41_graph_show_all_ops_new.png` في `agent work/Buffy/screens-2026-12-22/`.
+  - `scripts/update_docs.py` ثم `--check`: `Documentation is current.`
+  - Full suite (Kali، 2026-12-22): **`Ran 5157 tests in 4777.579s` — OK (skipped=2)**، 0 FAIL/ERROR (لوج `/tmp/fullsuite_20261222e.log`).
+
+
 ## 2026-12-22 — MITM proxy محلي مع CA وشاشة اعتراض (Intercept) وRepeater hand-off
 
 **الطلب:** “ابني الـMITM proxy مع شهادة CA وشاشة اعتراض توقف الريكوست والرد وتسمح بتعديلهم وتبعت للـRepeater، مع الالتزام بالنطاق والـmutation gate.”

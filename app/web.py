@@ -4494,6 +4494,8 @@ def create_app() -> FastAPI:
                 intercept_responses=str(form.get("intercept_responses", ""))
                 in truthy,
                 skip_static=str(form.get("skip_static", "")) in truthy,
+                allow_unsafe_methods=str(
+                    form.get("allow_unsafe_methods", "")) in truthy,
                 timeout=str(form.get("timeout", "") or "") or None)
         except (proxy.ProxyError, ValueError) as exc:
             return _proxy_redirect(project.name, error=str(exc))

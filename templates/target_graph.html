@@ -22,9 +22,9 @@
 #tg-detail .ops-item{margin:6px 0;padding:6px 8px;border:1px solid #21262d;border-radius:6px;font-size:12.5px;overflow-wrap:anywhere;word-break:break-word}
 #tg-detail .ops-item code,#tg-detail .line code{white-space:normal;overflow-wrap:anywhere}
 #tg-detail .ops-item b{color:#ffa657}
-#tg-nodebar{position:absolute;display:none;gap:6px;z-index:6;transform:translate(-50%,0);white-space:nowrap}
-#tg-nodebar button,#tg-nodebar a{font-size:12px;font-weight:700;padding:5px 11px;border-radius:15px;background:#161b22;border:1px solid #58a6ff;color:#e6edf3;box-shadow:0 3px 12px rgba(0,0,0,.55);text-decoration:none;cursor:pointer}
-#tg-nodebar button:hover,#tg-nodebar a:hover{background:#1f6feb;color:#fff;text-decoration:none}
+#tg-nodebar{position:absolute;display:none;gap:6px;z-index:6;white-space:nowrap}
+#tg-nodebar button,#tg-nodebar a{font-size:12px;font-weight:800;padding:5px 12px;border-radius:15px;background:#0b3d91;border:1px solid #f0b72f;color:#ffffff;box-shadow:0 4px 14px rgba(0,0,0,.7);text-decoration:none;cursor:pointer}
+#tg-nodebar button:hover,#tg-nodebar a:hover{background:#1f6feb;color:#fff;border-color:#ffd8a8;text-decoration:none}
 #tg-wrap.tg-max{position:fixed;inset:0;z-index:90;background:var(--bg);padding:10px;margin:0;grid-template-columns:minmax(0,1fr) 370px;height:100vh}
 #tg-wrap.tg-max #tg-stage,#tg-wrap.tg-max #tg-detail{height:100%;max-height:none}
 #tg-wrap.tg-max #tg-net{height:100%}
@@ -39,7 +39,7 @@
   <h1>Target graph <span class="muted">{{ project_name }}</span></h1>
   <span class="sub">compact map · icons open details</span>
 </div>
-<p class="muted">Start from the domain. Select any node and use the small icons beside it (or in the right panel): one opens its subdomains, one opens its directories, a directory opens its endpoints. Click the node itself to read its info (WAF, tech, sources, findings). <b>Operations</b> draws the stored page flows between hosts (a login/link/form on one host that calls a subdomain, etc.); <b>Show all operations</b> opens all hosts and draws every stored cross-host operation on the same canvas. <b>Fullscreen</b> gives the graph the whole screen. Looking for the full list instead? Open the <a href="/projects/{{ project_name }}/endpoints">Endpoint explorer</a>.</p>
+<p class="muted">Start from the domain. Select any node and use the small action pills beside it (or in the right panel): one opens its subdomains, one opens its directories, a directory opens its endpoints. Click the node itself to read its info (WAF, tech, sources, findings). <b>Operations</b> shows only the stored page flows for the selected host and closes the other subdomains; <b>Show all operations</b> opens all hosts and draws every stored cross-host operation on a roomy host-only canvas. <b>Fullscreen</b> gives the graph the whole screen. Looking for the full list instead? Open the <a href="/projects/{{ project_name }}/endpoints">Endpoint explorer</a>.</p>
 <div class="card" style="padding:10px 14px;margin:8px 0">
   <details>
     <summary style="cursor:pointer;color:var(--muted)">Filters <span class="muted">(node + edge kinds)</span></summary>
@@ -69,8 +69,8 @@
     <label class="muted" style="font-size:12.5px">worst category: <select id="tg-worst"><option value="">all</option></select></label>
     <input id="tg-search" placeholder="search host, path or label">
     <span class="sep"></span>
-    <button type="button" id="tg-ops-toggle" title="Show stored page flows between hosts">Operations</button>
-    <button type="button" id="tg-show-all" title="Open all hosts and draw every stored operation at once">Show all operations</button>
+    <button type="button" id="tg-ops-toggle" title="Show stored page flows for the selected host only">Operations</button>
+    <button type="button" id="tg-show-all" title="Open every host and draw every stored operation at once">Show all operations</button>
     <button type="button" id="tg-collapse" title="Back to the domain and its subdomains">Collapse</button>
     <span class="sep"></span>
     <button type="button" id="tg-fit">Fit</button>
@@ -117,11 +117,11 @@
   var counts = document.getElementById("tg-counts");
   var nodesDS, edgesDS, network, allNodes = [], allEdges = [], byId = {};
   var childrenOf = {}, parentOf = {};
-  var opIndex = {}, opList = [], opEdges = {};
+  var opIndex = {}, opList = [];
   var posCache = {};
   var openSubs = {}, openDirs = {};
-  var selectedId = "", selectedEdgeOp = "";
-  var showOps = false;
+  var selectedId = "";
+  var showOps = false, opsAll = false, opsHost = "";
   var rootId = "";
 
   function stripAnsi(value){
@@ -182,8 +182,13 @@
   function visNode(node){
     var finding = (node.finding_count || 0) > 0;
     var palette = node.external ? COLORS.external : (COLORS[node.type] || COLORS.page);
-    var color = {background:palette.background, border:palette.border};
-    if (finding) color = {background:"#3d1f24", border:"#f85149"};
+    var baseBg = finding ? "#3d1f24" : palette.background;
+    var baseBorder = finding ? "#f85149" : palette.border;
+    // Keep the dark box readable when vis-network highlights the selection.
+    // The default highlight fill is light blue with white text -> unreadable.
+    var color = {background: baseBg, border: baseBorder,
+      highlight: {background: baseBg, border: "#ffd8a8"},
+      hover: {background: baseBg, border: "#f0b72f"}};
     var size = node.type === "domain" ? 21 : (node.type === "host" ? 17 : (node.type === "dir" ? 14 : 12.5));
     var out = {
       id: node.id,
@@ -305,6 +310,21 @@
       if (LEAF_TYPES[node.type] && f.query) textOk = matches[node.id];
       visible[node.id] = nodeAllowed(node, f) && textOk && pathVisible(node.id);
     });
+    if (showOps && opsAll) {
+      // All-operations view: only hosts (root + subdomains), no directory or
+      // endpoint clutter. External hosts still respect the external filter.
+      allNodes.forEach(function(node){
+        visible[node.id] = nodeAllowed(node, f) && isHostLike(node);
+      });
+    } else if (showOps && opsHost) {
+      // Selected-host view: the selected host plus only the subdomains that
+      // have an operation with it; every other subdomain stays closed.
+      var peers = opsPeers(opsHost, f);
+      allNodes.forEach(function(node){
+        var keep = node.id === opsHost || (peers[node.id] && isHostLike(node));
+        visible[node.id] = nodeAllowed(node, f) && keep;
+      });
+    }
     return visible;
   }
   function expandForQuery(q){
@@ -340,93 +360,137 @@
       });
     } catch (err) {}
   }
-  function placeGroup(ids, center, baseRadius, angleOffset){
-    var fresh = ids.filter(function(id){ return !posCache[id]; });
-    if (!fresh.length) return;
+  function setGrid(ids, centerX, startY, cols, stepX, stepY, direction, overwrite){
+    if (!ids.length) return;
     var count = ids.length;
-    var radius = Math.max(baseRadius, Math.min(1800, baseRadius * 0.65 + count * 24));
+    cols = Math.max(1, Math.min(cols || 1, count));
     ids.forEach(function(id, idx){
-      if (posCache[id]) return;
-      var angle = angleOffset + (2 * Math.PI * idx / Math.max(1, count));
-      posCache[id] = {
-        x: center.x + Math.cos(angle) * radius,
-        y: center.y + Math.sin(angle) * radius
-      };
-    });
-  }
-  function placeGrid(ids, center, cols, stepX, stepY, offsetY){
-    var fresh = ids.filter(function(id){ return !posCache[id]; });
-    if (!fresh.length) return;
-    var count = ids.length;
-    cols = Math.max(1, Math.min(cols, count));
-    var startY = center.y + (offsetY || 0);
-    ids.forEach(function(id, idx){
-      if (posCache[id]) return;
+      if (!overwrite && posCache[id]) return;
       var row = Math.floor(idx / cols);
       var col = idx % cols;
       var inRow = Math.min(cols, count - row * cols);
       posCache[id] = {
-        x: center.x + (col - (inRow - 1) / 2) * stepX,
-        y: startY + row * stepY
+        x: centerX + (col - (inRow - 1) / 2) * stepX,
+        y: startY + direction * row * stepY
       };
     });
   }
-  function placeRow(ids, center, stepX, offsetY){
-    var fresh = ids.filter(function(id){ return !posCache[id]; });
-    if (!fresh.length) return;
-    var count = ids.length;
-    ids.forEach(function(id, idx){
-      if (posCache[id]) return;
-      posCache[id] = {
-        x: center.x + (idx - (count - 1) / 2) * stepX,
-        y: center.y + offsetY
-      };
+  function hostIdFor(nodeId){
+    var cur = nodeId, guard = 0;
+    while (cur && byId[cur] && guard++ < 100) {
+      if (isHostLike(byId[cur])) return cur;
+      cur = parentOf[cur] ? parentOf[cur].parent : "";
+    }
+    return "";
+  }
+  function opKindsOk(op, f){
+    return Object.keys(op.kinds).some(function(kind){ return f.ekinds[kind] !== false; });
+  }
+  function opsPeers(hostId, f){
+    var peers = {};
+    opList.forEach(function(op){
+      if (op.sameHost || (f && !opKindsOk(op, f))) return;
+      if (op.from === hostId && byId[op.to]) peers[op.to] = true;
+      if (op.to === hostId && byId[op.from]) peers[op.from] = true;
     });
+    return peers;
+  }
+  function opsForHost(hostId){
+    return opList.filter(function(op){ return op.from === hostId || op.to === hostId; });
   }
   function computePositions(visible){
     if (!rootId || !byId[rootId]) return;
+    if (showOps && !opsAll && opsHost && visible[opsHost]) {
+      // Selected-host operations: the selected host in the middle and only its
+      // peer hosts around it — clean spokes, no subdomain grid underneath.
+      var peers = [];
+      allNodes.forEach(function(node){
+        if (visible[node.id] && node.id !== opsHost && isHostLike(node)) peers.push(node.id);
+      });
+      peers.sort(function(a, b){
+        return String(byId[a].hostname || "").localeCompare(String(byId[b].hostname || ""));
+      });
+      posCache[opsHost] = {x: 0, y: 0};
+      var cols = peers.length <= 5 ? Math.max(1, peers.length) : 4;
+      setGrid(peers, 0, 170, cols, 260, 100, 1, true);
+      return;
+    }
+    if (showOps && opsAll) {
+      // All-operations view: root at the top and every host in a roomy grid.
+      var hosts = [];
+      allNodes.forEach(function(node){
+        if (visible[node.id] && node.id !== rootId && isHostLike(node)) hosts.push(node.id);
+      });
+      posCache[rootId] = {x: 0, y: 0};
+      setGrid(hosts, 0, 170, 7, 260, 115, 1, true);
+      return;
+    }
     if (!posCache[rootId]) posCache[rootId] = {x: 0, y: 0};
-    var visited = {};
-    var queue = [rootId];
-    visited[rootId] = true;
+    var rootCenter = posCache[rootId];
+    var rootSubs = [], rootContents = [];
+    (childrenOf[rootId] || []).forEach(function(link){
+      if (!visible[link.child] || !byId[link.child]) return;
+      if (link.kind === "contains_host" || link.kind === "references_external") rootSubs.push(link.child);
+      else if (link.kind === "contains") rootContents.push(link.child);
+    });
+    // Expanded children of non-root nodes live in a clean side area on the
+    // right, never in the middle of the subdomain grid.  Their slots are
+    // recomputed on every rebuild so opening another host never overlaps.
+    var sideParents = [], seen = {}, queue = [rootId];
     while (queue.length) {
       var pid = queue.shift();
-      var center = posCache[pid] || {x: 0, y: 0};
-      posCache[pid] = center;
-      var subs = [], contents = [];
+      if (seen[pid]) continue;
+      seen[pid] = 1;
+      if (pid !== rootId && visible[pid] && byId[pid]) sideParents.push(pid);
       (childrenOf[pid] || []).forEach(function(link){
-        if (!visible[link.child]) return;
-        var child = byId[link.child];
-        if (!child) return;
-        if (link.kind === "contains_host" || link.kind === "references_external") subs.push(child.id);
-        else if (link.kind === "contains") contents.push(child.id);
-      });
-      if (pid === rootId) {
-        // Root view: its directories/endpoints sit in one row above the domain
-        // and subdomains fill a readable grid below it (no 1000-unit ring).
-        placeRow(contents, center, 175, -125);
-        if (subs.length > 8) placeGrid(subs, center, 5, 225, 90, 130);
-        else placeGroup(subs, center, 260, 0);
-      } else {
-        placeGroup(subs, center, 190, 0);
-        placeGroup(contents, center, 220, 0.35);
-      }
-      subs.concat(contents).forEach(function(cid){
-        if (!visited[cid]) { visited[cid] = true; queue.push(cid); }
+        if (visible[link.child] && !seen[link.child]) queue.push(link.child);
       });
     }
-    // Visible nodes that are not attached to the root tree (defensive).
+    var sideIds = {};
+    sideParents.forEach(function(pid){
+      (childrenOf[pid] || []).forEach(function(link){
+        if (visible[link.child] && byId[link.child]) sideIds[link.child] = true;
+      });
+    });
+    // Root directories/endpoints: compact grid above the domain.
+    setGrid(rootContents, rootCenter.x, rootCenter.y - 125, 5, 190, 86, -1, false);
+    // Root subdomains: centered grid below the domain.  When a side subtree is
+    // open, use four columns so the whole canvas (grid + right-hand content)
+    // still fits the viewport at a readable zoom.
+    var sideOpen = Object.keys(sideIds).length > 0;
+    var subCols = sideOpen ? 4 : 5;
+    // Reflow the subdomain grid while a side subtree is open so the tighter
+    // columns really take effect (cached 5-column positions would otherwise
+    // keep the canvas too wide and shrink the content to unreadable size).
+    setGrid(rootSubs, rootCenter.x, rootCenter.y + 135, subCols, 230, 92, 1, sideOpen);
+    Object.keys(sideIds).forEach(function(id){ delete posCache[id]; });
+    var mainRight = rootCenter.x + 220;
+    allNodes.forEach(function(node){
+      if (visible[node.id] && !sideIds[node.id] && posCache[node.id]) {
+        mainRight = Math.max(mainRight, posCache[node.id].x + 130);
+      }
+    });
+    var zoneX = mainRight + 100;
+    var cursorY = -220;
+    sideParents.forEach(function(pid){
+      var kids = [];
+      (childrenOf[pid] || []).forEach(function(link){
+        if (visible[link.child] && byId[link.child] && sideIds[link.child]) kids.push(link.child);
+      });
+      if (!kids.length) return;
+      var rows = Math.ceil(kids.length / 1);
+      setGrid(kids, zoneX + 110, cursorY, 1, 240, 86, 1, true);
+      cursorY += rows * 86 + 80;
+    });
     var loose = [];
     allNodes.forEach(function(node){
-      if (visible[node.id] && !visited[node.id]) loose.push(node.id);
+      if (visible[node.id] && !posCache[node.id]) loose.push(node.id);
     });
-    loose.forEach(function(id, idx){
-      if (!posCache[id]) posCache[id] = {x: 320 + (idx % 6) * 220, y: -260 + Math.floor(idx / 6) * 140};
-    });
+    if (loose.length) setGrid(loose, zoneX + 110, cursorY, 1, 240, 86, 1, true);
   }
 
   function buildOperationIndex(){
-    opIndex = {}; opList = []; opEdges = {};
+    opIndex = {}; opList = [];
     allEdges.forEach(function(edge){
       var kind = edge._kind || edge.kind;
       if (!OP_KINDS[kind]) return;
@@ -453,17 +517,12 @@
       }
     });
     opList.sort(function(a, b){ return b.count - a.count || a.key.localeCompare(b.key); });
-    opList.forEach(function(op){
-      if (!op.sameHost) opEdges[op.key] = op;
-    });
-    // Same-host flows can still be drawn between visible endpoints when the
-    // user shows them; the panel lists them with their host pair.
   }
 
   function rebuild(fit){
     if (!network) return;
     var f = filtersState();
-    if (f.query.length >= 2) expandForQuery(f.query);
+    if (!showOps && f.query.length >= 2) expandForQuery(f.query);
     var visible = computeVisible(f);
     syncPositionsFromNetwork();
     computePositions(visible);
@@ -472,27 +531,40 @@
       if (!visible[node.id]) return;
       vnodes.push(visNode(node));
     });
-    var vedges = [];
-    allEdges.forEach(function(edge){
-      if (!edgeVisible(edge, visible, f)) return;
-      vedges.push(visEdge(edge));
-    });
+    var vedges = [], drawnOps = 0;
     if (showOps) {
       opList.forEach(function(op){
         if (op.sameHost) return;
         if (!visible[op.from] || !visible[op.to]) return;
-        var kindsOk = Object.keys(op.kinds).some(function(kind){ return f.ekinds[kind] !== false; });
-        if (!kindsOk) return;
+        if (!opsAll && opsHost && op.from !== opsHost && op.to !== opsHost) return;
+        if (!opKindsOk(op, f)) return;
         vedges.push(opEdgeVis(op));
+        drawnOps += 1;
+      });
+    } else {
+      allEdges.forEach(function(edge){
+        if (!edgeVisible(edge, visible, f)) return;
+        vedges.push(visEdge(edge));
       });
     }
     nodesDS.clear(); nodesDS.add(vnodes);
     edgesDS.clear(); edgesDS.add(vedges);
-    var opCount = showOps ? opList.filter(function(op){ return !op.sameHost && visible[op.from] && visible[op.to]; }).length : 0;
-    counts.textContent = Object.keys(visible).filter(function(id){ return visible[id]; }).length +
-      " / " + allNodes.length + " nodes · " + vedges.length + " edges" +
-      (opList.length ? " · " + opList.length + " operations" + (showOps ? " (" + opCount + " cross-host drawn)" : "") : " · no stored operations");
-    if (fit) setTimeout(function(){ try { network.fit({animation: false}); } catch (err) {} }, 40);
+    var visibleCount = Object.keys(visible).filter(function(id){ return visible[id]; }).length;
+    var opSummary = " · no stored operations";
+    if (opList.length) {
+      opSummary = " · " + opList.length + " operations";
+      if (showOps) {
+        opSummary += opsAll
+          ? " (all hosts, " + drawnOps + " drawn)"
+          : " (for " + ((byId[opsHost] && byId[opsHost].hostname) || opsHost) + ", " + drawnOps + " drawn)";
+      }
+    }
+    counts.textContent = visibleCount + " / " + allNodes.length + " nodes · " + vedges.length + " edges" + opSummary;
+    if (fit) setTimeout(function(){
+      try { network.fit({animation: false}); } catch (err) {}
+      repositionBar();
+      scheduleBar();
+    }, 40);
     repositionBar();
   }
 
@@ -527,23 +599,47 @@
     return actions;
   }
 
+  var barQueued = false;
+  function scheduleBar(){
+    if (barQueued) return;
+    barQueued = true;
+    var run = function(){ barQueued = false; repositionBar(); };
+    if (window.requestAnimationFrame) requestAnimationFrame(run); else setTimeout(run, 16);
+  }
   function repositionBar(){
-    if (!network || !selectedId || !nodesDS || !nodesDS.get(selectedId)) { bar.style.display = "none"; return; }
+    if (showOps || !network || !selectedId || !nodesDS || !nodesDS.get(selectedId)) {
+      bar.style.display = "none";
+      return;
+    }
     try {
       var positions = network.getPositions([selectedId]);
       var pos = positions[selectedId];
       if (!pos) { bar.style.display = "none"; return; }
-      var dom = network.canvasToDOM({x: pos.x, y: pos.y});
-      var left = Math.max(70, Math.min(stage.clientWidth - 70, dom.x));
-      var top = Math.max(6, Math.min(stage.clientHeight - 34, dom.y + 30));
-      bar.style.left = Math.round(left) + "px";
-      bar.style.top = Math.round(top) + "px";
+      bar.style.visibility = "hidden";
       bar.style.display = "flex";
+      var bw = bar.offsetWidth || 160;
+      var bh = bar.offsetHeight || 30;
+      var box = null;
+      try { box = network.getBoundingBox(selectedId); } catch (err) { box = null; }
+      var center = network.canvasToDOM({x: pos.x, y: pos.y});
+      var bottomY = center.y + 30;
+      var topY = center.y - 30;
+      if (box) {
+        bottomY = network.canvasToDOM({x: pos.x, y: box.bottom}).y;
+        topY = network.canvasToDOM({x: pos.x, y: box.top}).y;
+      }
+      var y = bottomY + 8;
+      if (y + bh > stage.clientHeight - 8) y = topY - bh - 8;
+      y = Math.max(8, Math.min(stage.clientHeight - bh - 8, y));
+      var x = Math.max(8, Math.min(stage.clientWidth - bw - 8, center.x - bw / 2));
+      bar.style.left = Math.round(x) + "px";
+      bar.style.top = Math.round(y) + "px";
+      bar.style.visibility = "";
     } catch (err) { bar.style.display = "none"; }
   }
   function renderNodeBar(node){
     bar.innerHTML = "";
-    if (!node) { bar.style.display = "none"; return; }
+    if (showOps || !node) { bar.style.display = "none"; return; }
     var actions = hostActions(node);
     if (!actions.length) { bar.style.display = "none"; return; }
     actions.forEach(function(action){
@@ -575,11 +671,10 @@
   }
   function renderDetail(node){
     detail.innerHTML = "";
-    selectedEdgeOp = "";
     var title = document.createElement("h3");
     title.textContent = iconFor(node) + " " + (node.hostname || node.path || node.label || node.id);
     detail.appendChild(title);
-    var actions = hostActions(node);
+    var actions = showOps ? [] : hostActions(node);
     if (actions.length) {
       var barBox = document.createElement("div");
       barBox.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px";
@@ -657,21 +752,12 @@
         "</div>";
     }).join("");
   }
-  function renderOperations(op){
-    detail.innerHTML = "";
-    selectedEdgeOp = op ? op.key : "";
-    var title = document.createElement("h3");
-    title.textContent = op ? "Operation flow" : "All operations (" + opList.length + ")";
-    detail.appendChild(title);
+  function renderOperationList(list, singleOp, introText){
     var intro = document.createElement("p");
     intro.className = "muted";
-    intro.textContent = "Stored page arrows only (links, calls, submitted forms, redirects) — nothing is inferred. Source → target host, with the endpoint pair that carries the flow.";
+    intro.textContent = introText || "Stored page arrows only (links, calls, submitted forms, redirects) — nothing is inferred. Source → target host, with the endpoint pair that carries the flow.";
     detail.appendChild(intro);
-    var list = op ? [op] : opList;
-    if (!list.length) {
-      intro.textContent = "No stored page operations found in this snapshot yet.";
-      return;
-    }
+    if (!list.length) return;
     list.slice(0, 120).forEach(function(item){
       var box = document.createElement("div");
       box.className = "ops-item";
@@ -683,15 +769,36 @@
         opExamplesHtml(item);
       detail.appendChild(box);
     });
-    if (!op) {
+    if (!singleOp) {
       var more = document.createElement("p");
       more.className = "muted";
       more.textContent = "Click a dashed orange arrow in the graph to filter this list to one host pair.";
       detail.appendChild(more);
     }
   }
-
-  var graphEl = netEl;
+  function renderOperations(op){
+    detail.innerHTML = "";
+    var title = document.createElement("h3");
+    title.textContent = op ? "Operation flow" : "All operations (" + opList.length + ")";
+    detail.appendChild(title);
+    if (!opList.length) {
+      renderOperationList([], null, "No stored page operations found in this snapshot yet.");
+      return;
+    }
+    renderOperationList(op ? [op] : opList, op);
+  }
+  function renderHostOperations(hostId){
+    var node = byId[hostId];
+    var name = node ? (node.hostname || node.label || hostId) : hostId;
+    detail.innerHTML = "";
+    var title = document.createElement("h3");
+    title.textContent = "Operations for " + name;
+    detail.appendChild(title);
+    var list = opsForHost(hostId);
+    renderOperationList(list, null, list.length
+      ? "Only hosts that have stored page flows with " + name + " are shown. Click another host and choose Operations again to switch; Show all operations draws every host pair."
+      : "No stored page operations involve " + name + " in this snapshot yet.");
+  }
   fetch("{{ api_url }}")
     .then(function(response){ if (!response.ok) throw new Error("HTTP " + response.status); return response.json(); })
     .then(function(graph){
@@ -766,7 +873,19 @@
       network.on("click", function(params){
         if (params.nodes && params.nodes.length) {
           var found = byId[params.nodes[0]];
-          if (found) renderDetail(found);
+          if (!found) return;
+          if (showOps && !opsAll) {
+            var clickedHost = hostIdFor(found.id);
+            if (clickedHost && clickedHost !== opsHost) {
+              opsHost = clickedHost; selectedId = clickedHost;
+              openSubs = {}; openDirs = {};
+              rebuild(true);
+              renderHostOperations(clickedHost);
+              try { network.selectNodes([clickedHost]); } catch (err) {}
+              return;
+            }
+          }
+          renderDetail(found);
         } else if (params.edges && params.edges.length && showOps) {
           var edgeId = params.edges[0];
           if (typeof edgeId === "string" && edgeId.indexOf("op:") === 0) {
@@ -775,9 +894,10 @@
           }
         }
       });
-      network.on("zoom", repositionBar);
-      network.on("dragEnd", function(){ syncPositionsFromNetwork(); repositionBar(); });
-      network.on("resize", repositionBar);
+      network.on("zoom", scheduleBar);
+      network.on("dragEnd", function(){ syncPositionsFromNetwork(); scheduleBar(); });
+      network.on("resize", scheduleBar);
+      network.on("afterDrawing", scheduleBar);
 
       function applyFilters(){
         rebuild(false);
@@ -795,28 +915,57 @@
         if (rootId) posCache[rootId] = {x: 0, y: 0};
         rebuild(true);
       };
+      function clearOpsMode(){
+        showOps = false; opsAll = false; opsHost = "";
+        document.getElementById("tg-ops-toggle").classList.remove("active");
+        document.getElementById("tg-show-all").classList.remove("active");
+      }
+      function startHostOperations(){
+        var hostId = hostIdFor(selectedId || rootId) || rootId;
+        if (!hostId || !byId[hostId]) return;
+        showOps = true; opsAll = false; opsHost = hostId; selectedId = hostId;
+        openSubs = {}; openDirs = {};
+        document.getElementById("tg-ops-toggle").classList.add("active");
+        document.getElementById("tg-show-all").classList.remove("active");
+        rebuild(true);
+        renderHostOperations(hostId);
+        try { network.selectNodes([hostId]); } catch (err) {}
+        setTimeout(repositionBar, 80);
+      }
       document.getElementById("tg-ops-toggle").onclick = function(){
-        showOps = !showOps;
-        this.classList.toggle("active", showOps);
-        rebuild(false);
-        if (showOps) renderOperations(null);
+        if (showOps && !opsAll) {
+          var keep = opsHost || selectedId || rootId;
+          clearOpsMode();
+          rebuild(true);
+          if (keep && byId[keep]) {
+            renderDetail(byId[keep]);
+            try { network.selectNodes([keep]); } catch (err) {}
+            setTimeout(repositionBar, 80);
+          } else if (rootId && byId[rootId]) {
+            renderDetail(byId[rootId]);
+          }
+          return;
+        }
+        startHostOperations();
       };
       document.getElementById("tg-show-all").onclick = function(){
-        // Operations are aggregated at host level: opening every host is
-        // enough to draw all of them, and avoids the 500+ endpoint hairball.
+        // Operations are aggregated at host level: open every host, hide all
+        // directories/endpoints, and draw every stored cross-host pair.
+        openSubs = {}; openDirs = {};
         allNodes.forEach(function(node){
           if (isHostLike(node)) openSubs[node.id] = true;
         });
-        showOps = true;
-        document.getElementById("tg-ops-toggle").classList.add("active");
+        showOps = true; opsAll = true; opsHost = "";
+        document.getElementById("tg-ops-toggle").classList.remove("active");
+        document.getElementById("tg-show-all").classList.add("active");
         rebuild(true);
         renderOperations(null);
       };
       document.getElementById("tg-collapse").onclick = function(){
-        openSubs = {}; openDirs = {}; showOps = false;
-        selectedId = ""; selectedEdgeOp = "";
+        openSubs = {}; openDirs = {};
+        clearOpsMode();
+        selectedId = "";
         bar.style.display = "none";
-        document.getElementById("tg-ops-toggle").classList.remove("active");
         rebuild(true);
         if (rootId && byId[rootId]) {
           renderDetail(byId[rootId]);
@@ -839,7 +988,7 @@
         link.href = canvas.toDataURL("image/png");
         link.click();
       };
-      window.addEventListener("resize", function(){ repositionBar(); });
+      window.addEventListener("resize", scheduleBar);
       document.addEventListener("keydown", function(ev){
         if (ev.key === "Escape") {
           var wrap = document.getElementById("tg-wrap");

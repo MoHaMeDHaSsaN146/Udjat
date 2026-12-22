@@ -105,6 +105,7 @@ def _b64(data: bytes | None) -> str:
 
 
 def _block_response(flow, status: int, message: str) -> None:
+    """Replace the flow with a synthetic block response (request or response)."""
     if http is None:  # unit tests patch the reaction, not the response class
         raise RuntimeError("mitmproxy is not available")
     flow.response = http.Response.make(
@@ -163,15 +164,6 @@ def _apply_response_edits(flow, edits: dict) -> None:
     # mitmproxy's content setter re-applies Content-Encoding if it is present
     # and always recalculates Content-Length.
     flow.response.content = body
-
-
-def _response_block(flow, status: int, message: str) -> None:
-    if http is None:
-        raise RuntimeError("mitmproxy is not available")
-    flow.response = http.Response.make(
-        int(status), str(message).encode("utf-8"),
-        {"Content-Type": "text/plain; charset=utf-8",
-         "Cache-Control": "no-store", "X-Udjat-Proxy": "blocked"})
 
 
 class UdjatProxyAddon:
@@ -293,13 +285,13 @@ class UdjatProxyAddon:
         if action == "continue":
             return
         if action == "block":
-            _response_block(
+            _block_response(
                 flow, int(decision.get("status") or 403),
                 str(decision.get("body") or decision.get("message")
                     or "Blocked by Udjat MITM proxy."))
             return
         if action != "intercept":
-            _response_block(flow, 502, "Udjat proxy returned an unknown action.")
+            _block_response(flow, 502, "Udjat proxy returned an unknown action.")
             return
         state = await self._wait(
             str(decision.get("tx_id") or ""),
@@ -309,14 +301,14 @@ class UdjatProxyAddon:
             _apply_response_edits(flow, state.get("edits") or {})
             return
         if outcome == "drop":
-            _response_block(flow, 502, "Response dropped in Udjat Intercept.")
+            _block_response(flow, 502, "Response dropped in Udjat Intercept.")
             return
         if outcome == "timeout":
-            _response_block(
+            _block_response(
                 flow, 504,
                 "Udjat Intercept timed out waiting for the operator.")
             return
-        _response_block(flow, 502, "Udjat Intercept returned an unknown decision.")
+        _block_response(flow, 502, "Udjat Intercept returned an unknown decision.")
 
 
 addons = [UdjatProxyAddon()]

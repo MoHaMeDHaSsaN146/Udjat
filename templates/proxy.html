@@ -36,7 +36,7 @@
 <div class="page-head">
   <h1>MITM proxy <span class="muted">{{ project_name }}</span></h1>
 </div>
-<p class="muted">A local Burp-style proxy for this project. Point a browser or a tool at the proxy address, trust the project CA certificate, and traffic pauses here so you can edit the request or the response before it continues. Only hosts inside <code>.scope</code> are forwarded; everything else gets a 403 without contacting the target. Non-safe methods (anything except GET/HEAD/OPTIONS) must also pass the mutation gate (System → mutation gate).</p>
+<p class="muted">A local Burp-style proxy for this project. Point a browser or a tool at the proxy address, trust the project CA certificate, and traffic pauses here so you can edit the request or the response before it continues. Only hosts inside <code>.scope</code> are forwarded; everything else gets a 403 without contacting the target. Non-safe methods (POST/PUT/PATCH/DELETE) are allowed for in-scope hosts through the mutation gate by default; every one is still written to the mutation audit log.</p>
 
 {% if error %}<div class="card"><div class="px-error">{{ error }}</div></div>{% endif %}
 {% if not state.engine_available %}<div class="card"><div class="px-error">mitmdump is not installed on the server, so the proxy engine cannot start. Install mitmproxy on the Kali box first.</div></div>{% endif %}
@@ -78,6 +78,7 @@
       <label><input type="checkbox" name="intercept_requests" {% if state.config.intercept_requests %}checked{% endif %}> Pause requests before they go upstream</label>
       <label><input type="checkbox" name="intercept_responses" {% if state.config.intercept_responses %}checked{% endif %}> Pause responses before they return to the browser</label>
       <label><input type="checkbox" name="skip_static" {% if state.config.skip_static %}checked{% endif %}> Skip static assets (images, CSS, JS, fonts) and CORS preflight</label>
+      <label><input type="checkbox" name="allow_unsafe_methods" {% if state.config.allow_unsafe_methods %}checked{% endif %}> Allow non-safe methods (POST/PUT/PATCH/DELETE) to in-scope hosts</label>
     </div>
     <div class="px-config-row">
       <label>Wait for operator (seconds)
@@ -85,7 +86,7 @@
       </label>
       <button type="submit" class="primary">Save rules</button>
     </div>
-    <p class="px-hint">Uncheck <b>Skip static assets</b> if you want to edit JS/CSS/images too. Paused traffic that you do not answer before the timeout gets a 504. Rules apply to the next request without restarting the proxy.</p>
+    <p class="px-hint">Uncheck <b>Skip static assets</b> if you want to edit JS/CSS/images too. Uncheck <b>Allow non-safe methods</b> to require a scoped System mutation policy instead (the default in-scope approval is audited on every request). Paused traffic that you do not answer before the timeout gets a 504. Rules apply to the next request without restarting the proxy.</p>
   </form>
 </div>
 
@@ -151,11 +152,6 @@
   function setBusy(card, busy) {
     var buttons = card.querySelectorAll("button");
     for (var i = 0; i < buttons.length; i++) buttons[i].disabled = !!busy;
-  }
-
-  function setCardErrorById(id, message) {
-    var card = cards[id];
-    if (card) showCardError(card, message);
   }
 
   async function forwardCard(id) {
@@ -300,7 +296,6 @@
       data.headers = rhdr;
       data.body = rbody;
     }
-    data.kind = item.kind;
     card._fields = data;
 
     var actions = el("div", "px-actions");

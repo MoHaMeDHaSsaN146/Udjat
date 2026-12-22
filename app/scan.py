@@ -61,6 +61,7 @@ from app.collectors import (
     osint_metadata,
     param_discovery,
     port_scan,
+    robots_routes,
     saas_tool_detect,
     screenshot,
     subdomain_enum,
@@ -126,6 +127,7 @@ COLLECTORS: dict[str, CollectorFn] = {
     # the collector records them before parameters are mined.
     "menu_routes": menu_routes.run,
     "config_surface": config_surface.run,
+    "robots_routes": robots_routes.run,
     "post_probe": post_probe.run,
     "github_recon": github_recon.run,
     "cloud_storage_recon": cloud_storage_recon.run,
@@ -170,6 +172,7 @@ COLLECTOR_DEPS: dict[str, set[str]] = {
     "live_hosts": {"subdomain_enum"},
     "dns_enum": {"subdomain_enum"},
     "crawler": {"subdomain_enum"},
+    "robots_routes": {"subdomain_enum"},
     "crawl_modes": {"crawler"},
     "wpscan": {"tech_fingerprint"},
     "cms_scan": {"tech_fingerprint"},
@@ -277,6 +280,7 @@ SEED_ESTIMATES: dict[str, float] = {
     "saas_tool_detect": 30,
     "mail_hygiene": 10,
     "cname_policy": 10,
+    "robots_routes": 30,
 }
 
 # Binary each collector shells out to (stdlib-only collectors: []). Used by
@@ -330,6 +334,7 @@ COLLECTOR_BINS: dict[str, list[str]] = {
     "github_actions_audit": ["gato (needs GITHUB_TOKEN; skipped if missing)"],
     "saas_tool_detect": [],
     "mail_hygiene": ["py:dnspython"],
+    "robots_routes": ["py:urllib (GET-only robots.txt/sitemap probe, no external binary)"],
 }
 
 

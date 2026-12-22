@@ -183,11 +183,19 @@ def _audit(record: dict) -> None:
 
 
 def confirm(method: str, url: str, body: bytes | None = None,
-            reason: str = "", *, prompt=None) -> bool:
-    """Decide one non-safe request, and record the decision either way."""
+            reason: str = "", *, prompt=None, approval: str = "") -> bool:
+    """Decide one non-safe request, and record the decision either way.
+
+    ``approval`` is an explicit operator approval from a trusted local
+    surface (for example the MITM proxy's allow-non-safe-methods setting).
+    The caller is responsible for checking the target against its own scope
+    first; the decision is still audited, and an explicit environment
+    ``deny`` policy still wins over it.
+    """
     body = body or b""
     method = method.upper()
     host = _host_of(url)
+    operator_approval = str(approval or "").strip()
     record = {
         "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "method": method,
@@ -198,6 +206,7 @@ def confirm(method: str, url: str, body: bytes | None = None,
         "body_sha256": hashlib.sha256(body).hexdigest()[:16] if body else "",
         "policy": policy(),
         "scope": scope(),
+        "approval": operator_approval,
     }
     if method in SAFE_METHODS:
         record["decision"] = "safe-method"
@@ -207,7 +216,11 @@ def confirm(method: str, url: str, body: bytes | None = None,
     choice = policy()
     approved = False
     why = ""
-    if (choice == "deny" and _configured_policy() is None
+    env_deny = os.environ.get(POLICY_ENV, "").strip().lower() == "deny"
+    if operator_approval and not env_deny:
+        approved = True
+        why = f"operator approved via {operator_approval}"
+    elif (choice == "deny" and _configured_policy() is None
             and _host_of(url) in LOOPBACK_HOSTS):
         approved = True
         why = ("loopback lab target: not a live target (an explicit "
@@ -250,11 +263,15 @@ def _read_tty(prompt_text: str) -> str:
 
 
 def permit(method: str, url: str, body: bytes | None = None,
-           reason: str = "") -> bool:
-    """True for a safe method, otherwise the gate's decision."""
+           reason: str = "", *, approval: str = "") -> bool:
+    """True for a safe method, otherwise the gate's decision.
+
+    ``approval`` carries an explicit operator approval from a trusted local
+    surface; see :func:`confirm`.
+    """
     if method.upper() in SAFE_METHODS:
         return True
-    return confirm(method, url, body, reason)
+    return confirm(method, url, body, reason, approval=approval)
 
 
 def readonly(method: str, url: str, body: bytes | None,
